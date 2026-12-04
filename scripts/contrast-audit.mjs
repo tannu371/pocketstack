@@ -12,7 +12,7 @@ const HELPERS = readFileSync(join(here, 'contrast.mjs'), 'utf8').replace(/^expor
 
 const SELECTORS = {
   page: '.title, .counter, .bar .btn, .o-button, .o-text, .o-field, .stage input, .stage textarea, .toast',
-  dialog: 'dialog[open] .dlg-head, dialog[open] .btn, dialog[open] label, dialog[open] h3, dialog[open] .help, dialog[open] select, dialog[open] input[type=text], dialog[open] .look-tile, dialog[open] .look-tile small',
+  dialog: 'dialog[open] .dlg-head, dialog[open] .btn, dialog[open] label, dialog[open] h3, dialog[open] .help, dialog[open] select, dialog[open] input[type=text], dialog[open] .look-tile, dialog[open] .look-tile small, dialog[open] .sample-card span, dialog[open] .sample-card small, dialog[open] .back-tile span, dialog[open] .help-list li div, dialog[open] .imgpick-zone span, dialog[open] .imgpick-zone small, dialog[open] .dlg-x',
 };
 
 // Runs in the page: find every text box to measure.
@@ -79,7 +79,7 @@ export async function auditContrast(browser, url, looks, log = () => {}) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, reducedMotion: 'reduce', hasTouch: true });
   const page = await ctx.newPage();
   await page.goto(url); await page.waitForSelector('.obj');
-  await page.click('#menuBtn'); await page.selectOption('#sampleSel', 'Reading Log');
+  await page.click('#menuBtn'); await page.click('#sampleBtn'); await page.click('.sample-card[data-sample="Reading Log"]');
   await page.addScriptTag({ content: HELPERS });
   const rows = []; const failures = [];
   const measure = async (sel, label) => {
@@ -97,8 +97,11 @@ export async function auditContrast(browser, url, looks, log = () => {}) {
     await page.click('#modeBtn'); all.push(...await measure(SELECTORS.page, 'edit')); await page.click('#modeBtn');
     await page.click('#menuBtn'); all.push(...await measure(SELECTORS.dialog, 'menu'));
     await page.evaluate(() => { document.querySelector('dialog[open] .dlg-body').scrollTop = 99999; }); all.push(...await measure(SELECTORS.dialog, 'menu (scrolled)'));
+    await page.click('#sampleBtn'); all.push(...await measure(SELECTORS.dialog, 'sample picker')); await page.click('#sampleDlg .dlg-x');
+    await page.click('#backBtn'); all.push(...await measure(SELECTORS.dialog, 'background gallery')); await page.click('#backDlg .dlg-x');
+    await page.click('#helpMenuBtn'); all.push(...await measure(SELECTORS.dialog, 'help')); await page.click('#helpDlg .dlg-x');
     await page.click('#lookBtn'); all.push(...await measure(SELECTORS.dialog, 'look sheet'));
-    await page.click('#lookDlg .btn.primary');
+    await page.click('#lookDlg .btn.primary'); await page.click('#menuDlg .btn.primary');
     let body = Infinity, large = Infinity, worst = '';
     for (const r of all) {
       if (r.ratio === null) { failures.push(l.id + ' ' + scheme + ': unreadable colour ' + r.color + ' on ' + r.name); continue; }

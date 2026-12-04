@@ -88,3 +88,9 @@ test('Clinic Triage gives the right risk and advice', () => {
   assert.equal(P.cur, 0);
   assert.equal(P.objs().find((o) => o.name === 'Name').text, '');
 });
+
+test('every built-in sample has a one-line description for the picker', async () => {
+  const { SAMPLE_INFO } = await import('../src/samples');
+  assert.deepEqual(Object.keys(SAMPLE_INFO).sort(), Object.keys(SAMPLES).sort());
+  for (const t of Object.values(SAMPLE_INFO)) assert.ok(t.length > 10 && t.length <= 70);
+});

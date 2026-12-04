@@ -23,6 +23,10 @@ No feature without a fallback for these targets. Add the fallback in the same ch
 | Download via `<a download>` | iOS Safari, in-app browsers, WebView | `chooseExportRoute`: download, else `navigator.share` with a File, else open the file in the page with a "long-press to save" hint |
 | Import | no File System Access API needed | plain `<input type=file>` |
 | Missing essentials | anything older | a plain-language message instead of a blank page (`missingFeatures`) |
+| `history.pushState` / Back to close a dialog | file:// restrictions, in-app browsers | wrapped in try/catch; without it Back leaves the page, X, Done, Escape and tap-outside still close |
+| `<dialog>` backdrop tap | engines using the shim | the shim has no `::backdrop`, so a capture click listener closes the top dialog |
+| Drag and drop of a picture | touch phones have none | the zone is also a normal file picker (Photos, Camera, Files) |
+| `conic-gradient`, inline SVG `feTurbulence` in backgrounds | Safari < 12.1 | textures and the checker pattern fall back to their plain base color |
 | `prefers-reduced-motion` | any | all animation, scanlines, aurora and 3D camera moves are off or still |
 
 ## How it was tested

@@ -4,14 +4,14 @@ A tiny HyperCard for your phone. Build a stack of cards with buttons, text, fiel
 
 ## Use it
 1. Open `dist/pocketstack.html` (double-click on a computer, or open it from your phone's Files app or a chat).
-2. It opens a sample stack. Open **Menu > Open a sample** to try *Flashcards*, *Tiny Adventure*, *Reading Log* (a classroom reading tracker with a running total) or *Clinic Triage* (a 6-card field notebook).
+2. It opens a sample stack. Open **Menu > Open a sample** and tap a card to try *Flashcards*, *Tiny Adventure*, *Reading Log* (a classroom reading tracker with a running total) or *Clinic Triage* (a 6-card field notebook). Tap **?** at any time for a short Help.
 3. **Play:** tap buttons. Swipe left or right (or use the arrow buttons or keys) to change cards.
 4. **Edit:** tap **Edit**. Add a Button, Field, Text or Image. Drag to move. Drag the round handle to resize. Double-tap an object, or tap **Props**, to set its name, text, position and script.
-5. **Cards:** Menu has Add, Duplicate, Delete, Rename and Move for cards, and New or Rename for backgrounds. The **Layer** button chooses whether you edit the card or its shared background.
+5. **Cards:** Menu has Add, Duplicate, Delete, Rename and Move for cards (the menu stays open while you work), **Background of this card** (colors, gradients, patterns, textures or your own picture; "Use on all cards"), and New or Rename for shared layers. The **Layer** button chooses whether you edit the card or its shared background.
 6. **Undo / Redo** are in the tool bar. Your work saves automatically in this browser (localStorage).
 
 ## Looks and colors
-Menu > Look and color picks one of 15 looks (Old Computer, Tidy Boxes, Clean Grid, Warm Paper, Gadget Panel, Midnight Glow, Floating Glass, Neon Command, Chunky Outline, Squishy Toy, Sketchbook, Cutout Collage, Shiny 2000, Green Screen, Cinema Scroll) and an accent color. The choice is saved in the browser and inside the stack, so an exported file opens with the same look. Details: `docs/design.md`.
+Menu > Look and color (a sheet that leaves the card visible) picks Light, Dark or Auto and one of 15 looks (Old Computer, Tidy Boxes, Clean Grid, Warm Paper, Gadget Panel, Midnight Glow, Floating Glass, Neon Command, Chunky Outline, Squishy Toy, Sketchbook, Cutout Collage, Shiny 2000, Green Screen, Cinema Scroll) and an accent color that shows in every look (Midnight Glow, Neon Command and Green Screen are always dark). The choice is saved in the browser and inside the stack, so an exported file opens with the same look. Details: `docs/design.md`.
 
 ## Scripts
 ```
@@ -24,7 +24,7 @@ end mouseUp
 Commands: `go next/previous card`, `go to card 3`, `show`/`hide`, `set ... of ... to`, `put ... into`, `play beep`, `ask`, `answer`, `global`, `if/else`, `repeat`. Variables are shared by all cards and saved with the stack. Full list: `docs/script-language.md`.
 
 ## Share it
-Menu > **Export HTML** saves your stack as a single `.html` file (the player and your stack data are inside). Send that file by chat, email or AirDrop. On a phone, **Share file** appears when the browser supports it. Your friend opens it and can play right away. They can also tap Edit to change their own copy; to keep changes they export again. **Export JSON** (`.stack.json`) / **Import JSON** move just the stack data, including saved variables.
+Menu > **Export HTML** saves your stack as a single `.html` file (the player and your stack data are inside). Send that file by chat, email or AirDrop. On a phone, **Share file** appears when the browser supports it. Your friend opens it and can play right away. They can also tap Edit to change their own copy; to keep changes they export again. **Export JSON** / **Import JSON** (the file ends in `.stack.json`) move just the stack data, including saved variables.
 
 Notes: the saved copy in a browser is per browser and per file location, so export to keep a safe copy. Some in-app browsers block the pop-up boxes used by `ask`/`answer`; open the file in Safari or Chrome.
 

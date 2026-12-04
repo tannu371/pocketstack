@@ -194,3 +194,11 @@ function clinicTriage(): Stack {
 }
 
 export const SAMPLES: Record<string, () => Stack> = { 'Flashcards': flashcards, 'Tiny Adventure': adventure, 'Reading Log': readingLog, 'Clinic Triage': clinicTriage };
+
+// One plain line for the sample picker.
+export const SAMPLE_INFO: Record<string, string> = {
+  'Flashcards': 'Flip cards to study. Tap to see the answer.',
+  'Tiny Adventure': 'A short story where you choose the path.',
+  'Reading Log': 'Write down books and count the pages you read.',
+  'Clinic Triage': 'Answer a few questions to see how urgent a case is.',
+};

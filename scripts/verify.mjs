@@ -7,6 +7,7 @@ import { mkdirSync, readFileSync } from 'node:fs';
 import { writeFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { auditContrast } from './contrast-audit.mjs';
+import { verifyUi } from './verify-ui.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const pw = createRequire(import.meta.url)(process.env.PLAYWRIGHT_CORE || 'playwright-core');
@@ -29,6 +30,12 @@ for (const engine of ENGINES) {
 console.log('verify ok: ' + results.join('; '));
 
 async function runEngine(engine, browser, mk) {
+// Opens a sample from the picker (confirms when the current stack has unexported changes).
+const sample = async (pg, name) => {
+  await pg.click('#menuBtn'); await pg.click('#sampleBtn'); await pg.click('.sample-card[data-sample="' + name + '"]');
+  try { await pg.waitForSelector('#msgDlg[open]', { timeout: 300 }); await pg.click('#msgOk'); } catch (e) { /* no confirm needed */ }
+  await pg.waitForFunction((n) => document.getElementById('title').textContent === n, name);
+};
 const shot = (page, n) => engine === 'chromium' ? page.screenshot({ path: join(root, 'shots', n + '.png') }) : Promise.resolve();
 const ctx = await mk({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
 const page = await ctx.newPage();
@@ -61,7 +68,7 @@ const small = await page.evaluate(() => [...document.querySelectorAll('.bar .btn
 console.log('targets below 44px:', JSON.stringify(small));
 
 // adventure sample with ask
-await page.click('#menuBtn'); await page.selectOption('#sampleSel', 'Tiny Adventure');
+await sample(page, 'Tiny Adventure');
 assert.equal(await page.textContent('#title'), 'Tiny Adventure');
 await page.click('.o-button:has-text("Tell me your name")');
 await page.waitForSelector('#msgDlg[open]'); await page.fill('#msgInput', 'Zed'); await page.click('#msgOk');
@@ -100,7 +107,7 @@ assert.equal(await page.textContent('#title'), 'Tiny Adventure');
 
 
 // Reading Log: running total across cards, saved with the stack
-await page.click('#menuBtn'); await page.selectOption('#sampleSel', 'Reading Log'); 
+await sample(page, 'Reading Log');
 assert.equal(await page.textContent('#title'), 'Reading Log');
 await page.fill('input[aria-label="Student"]', 'Ana'); await page.fill('input[aria-label="Book"]', 'Matilda'); await page.fill('input[aria-label="Pages"]', '30');
 await page.click('.o-button:has-text("Add entry")');
@@ -117,7 +124,7 @@ assert.ok(await page.isVisible('.o-text:has-text("Total pages: 50")'), 'variable
 assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'overflow reading log');
 
 // Clinic Triage: 6 cards, scripted risk result
-await page.click('#menuBtn'); await page.selectOption('#sampleSel', 'Clinic Triage');
+await sample(page, 'Clinic Triage');
 assert.equal(await page.textContent('#counter'), '1 / 6');
 await page.fill('input[aria-label="Name"]', 'Raj'); await page.fill('input[aria-label="Age"]', '4');
 await page.click('.o-button:has-text("Start")');
@@ -136,11 +143,10 @@ await page.click('#menuBtn');
 const [jd] = await Promise.all([page.waitForEvent('download'), page.click('#exportJsonBtn')]);
 const jpath = join(root, 'shots', 'clinic.stack.json'); await jd.saveAs(jpath);
 assert.ok(jd.suggestedFilename().endsWith('.stack.json'));
-await page.click('#menuBtn'); await page.selectOption('#sampleSel', 'Flashcards');
+await sample(page, 'Flashcards');
 await page.click('#menuBtn'); await page.setInputFiles('#importFile', jpath);
 await page.waitForFunction(() => document.getElementById('title').textContent === 'Clinic Triage');
-await page.click('#menuBtn'); await page.selectOption('#sampleSel', 'Tiny Adventure');
-
+await sample(page, 'Tiny Adventure');
 // export -> open exported file offline
 await page.click('#menuBtn');
 const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#exportBtn')]);
@@ -169,13 +175,13 @@ p4.on('pageerror', (e) => errors.push('looks ' + e.message));
 p4.on('console', (m) => { if (m.type() === 'error') errors.push('looks ' + m.text()); });
 p4.on('dialog', (d) => { nativeDialogs.push(d.type()); d.dismiss(); });
 await p4.goto(url); await p4.waitForSelector('.obj');
-await p4.click('#menuBtn'); await p4.selectOption('#sampleSel', 'Reading Log');
+await sample(p4, 'Reading Log');
 const lookDir = join(root, 'shots', engine === 'chromium' ? 'looks' : 'looks-' + engine); mkdirSync(lookDir, { recursive: true });
 const problems = async (p, label) => {
   const r = await p.evaluate(() => {
     const out = [];
     if (document.documentElement.scrollWidth > innerWidth) out.push('sideways scroll');
-    const q = document.querySelector('dialog[open]') ? 'dialog[open] button, dialog[open] input:not([type=checkbox]):not([type=file]), dialog[open] select, dialog[open] textarea' : '.bar button, .o-button';
+    const q = document.querySelector('dialog[open]') ? 'dialog[open] button, dialog[open] input:not([type=checkbox]):not([type=file]):not(.sr), dialog[open] select, dialog[open] textarea' : '.bar button, .o-button';
     for (const e of document.querySelectorAll(q)) {
       const b = e.getBoundingClientRect();
       if (b.width > 0 && e.offsetParent !== null && (b.height < 43.5 || b.width < 43.5)) out.push('small target ' + (e.id || e.className || e.tagName) + ' ' + Math.round(b.width) + 'x' + Math.round(b.height));
@@ -193,7 +199,8 @@ for (const [id, name] of LOOKS) {
   assert.equal(await p4.evaluate(() => document.documentElement.dataset.look), id);
   await problems(p4, name + ' sheet');
   await p4.click('#lookDlg .btn.primary');
-  await p4.click('#menuBtn'); await problems(p4, name + ' menu'); await p4.click('#menuDlg .btn.primary');
+  await p4.waitForSelector('#menuDlg', { state: 'visible', timeout: 2000 }); // the menu stays open behind the look sheet
+  await problems(p4, name + ' menu'); await p4.click('#menuDlg .btn.primary');
   await problems(p4, name + ' play');
   if (await p4.textContent('#modeBtn') === 'Edit') await p4.click('#modeBtn');
   await p4.click('.obj:not(.dim) >> nth=0'); if (!(await p4.isVisible('#propsDlg'))) await p4.click('#propsBtn');
@@ -211,7 +218,7 @@ assert.equal(await p4.evaluate(() => document.documentElement.style.getPropertyV
 assert.equal(await p4.evaluate(() => getComputedStyle(document.body, '::after').animationName), 'none', 'green screen holds still with reduced motion');
 await p4.click('.look-tile[data-look-id="neon"]');
 assert.equal(await p4.evaluate(() => document.documentElement.dataset.scheme), 'dark', 'neon is always dark');
-await p4.click('#lookDlg .btn.primary');
+await p4.click('#lookDlg .btn.primary'); await p4.click('#menuDlg .btn.primary');
 // look + accent are saved in the browser and travel inside the exported file
 await p4.click('#menuBtn');
 const [dl4] = await Promise.all([p4.waitForEvent('download'), p4.click('#exportBtn')]);
@@ -241,6 +248,9 @@ const audit = await auditContrast(browser, url, lookDefs);
 writeFileSync(join(root, 'shots', 'contrast.json'), JSON.stringify(audit.rows, null, 1));
 console.log('contrast: ' + audit.rows.length + ' look/scheme pairs, lowest body text ' + Math.min(...audit.rows.map((r) => r.body ?? 99)) + ':1');
 assert.deepEqual(audit.failures, [], 'text contrast below the limit');
+
+await verifyUi({ engine, mk, url, errors, root });
+console.log('ui ok');
 
 // ---- Browser quirks: storage that throws, in-app browsers without downloads, keyboard focus ----
 {

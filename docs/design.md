@@ -82,3 +82,25 @@ Header (title, Edit/Play, Menu), tool bar (edit only, scrolls sideways), the car
 
 ## Interaction
 Play: tap buttons; swipe left/right or use arrow keys to change cards. Edit: tap to select, drag to move, round handle to resize, double-tap or Props for the script, arrow keys nudge the selected object.
+
+## Dialogs, sheets and Help
+- Every dialog has a real close button (X, 44px, in the title bar), a Done or Cancel button, Escape, a tap outside, and Android Back. Before, only Old Computer drew a fake "x" that did nothing (a `::after` on the header).
+- While any dialog is open one history entry is held, so Back closes the top dialog (`openDlg`, `popstate` in `app.ts`). If history is not available Back simply leaves the page.
+- The menu stays open while you work in it (add, duplicate, delete, rename, move, shared layer, background, sample preview). Only Open sample, Import, Export, New stack, Done, X, Escape or a tap outside close it.
+- **Sheets** (Look and color, Background of this card, Help) are bottom panels with no dimming. The card shrinks to the free space above, so a change shows at once. A sheet hides the menu under it and the menu comes back when the sheet closes.
+- Help (`?` in the top bar, or Menu > Help): 8 one-line steps with an inline SVG icon, words in `src/help.ts` and `docs/help-text.md`. A one-time "New here? Tap Help" chip (key `pocketstack.helpseen`, memory fallback) sits above the bottom bar, hides itself after 15 seconds and can be dismissed.
+
+## Accent in every look
+Any accent (swatch or custom color) shows in every look in at least these places: the 4px strip under the top bar, the pressed Edit/Layer/Light-Dark buttons, the underline of card buttons, the title bar of every dialog, and the heading marks in dialogs. Neon Command also ties its glowing edge to the accent and Green Screen its text color. Text on the accent always uses `--on-accent` (black or white, at least 4.5:1). `scripts/verify-ui.mjs` applies two accents in each of the 15 looks and fails unless at least 3 of those 5 places change color.
+
+## Light, dark and auto
+Light, Dark and Auto are three buttons in the Look and color sheet. Auto follows the system setting and updates live. Midnight Glow, Neon Command and Green Screen are always dark: the buttons are disabled and the sheet says "This look is always dark." For the 12 other looks verify checks that the surface and ink colors of Light and Dark differ by at least 3:1.
+
+## Open a sample
+A grid of cards (small preview drawn from the first card with the look's own colors, name, one line, card count). Tapping a card opens it; if the current stack has changes that were not exported, a confirm comes first. Samples and their lines are in `src/samples.ts` (`SAMPLE_INFO`).
+
+## Pictures
+One chooser (`makePicker`) is used for Image properties and for card backgrounds: a big tap or drop zone with a picture icon and "Choose a picture", a thumbnail of the current picture, Replace and Remove. A plain `<input type=file accept="image/*">` inside a label, so phones offer Photos, Camera and Files, and it works from the keyboard. Pictures are shrunk to 800px.
+
+## Card backgrounds
+Menu > Background of this card opens a gallery: None (the look's own paper), 10 colors plus your own, 6 gradients, 9 patterns (dots, grid, lines, graph paper, notebook, checker, stripes, night grid, night dots), 4 textures (paper, linen, grain, noise; CSS gradients and an inline SVG noise filter) and My picture (Fill, Fit inside, Repeat). "Use on all cards" copies the choice to every card. Text on a card (`--card-ink`) is chosen automatically: black or white, whichever has the higher worst-case contrast over the colors of that background (at least 4.5:1, tested for every preset and any custom color). A picture gets a white or black veil whose strength is picked from 16x16 sampled pixels so the worst pixel still gives 5:1. Buttons and fields keep their own look colors. See `src/backs.ts`.

@@ -17,6 +17,7 @@
 <header class="bar">
   <div class="title" id="title">PocketStack</div>
   <button class="btn" id="modeBtn" type="button" aria-pressed="false">Edit</button>
+  <button class="btn" id="helpBtn" type="button" aria-haspopup="dialog" aria-label="Help">?</button>
   <button class="btn" id="menuBtn" type="button" aria-haspopup="dialog">Menu</button>
 </header>
 <div class="bar tools" id="tools" hidden role="toolbar" aria-label="Editing tools">
@@ -38,21 +39,22 @@
   <button class="btn" id="nextBtn" type="button" aria-label="Next card">&#9654;</button>
   <button class="btn" id="layerBtn" type="button" hidden aria-pressed="false">Card layer</button>
 </nav>
+<div class="chip" id="helpChip" hidden><button class="btn" type="button" id="helpChipGo">New here? Tap Help</button><button class="btn" type="button" id="helpChipX" aria-label="Hide this hint">&times;</button></div>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
-<dialog id="menuDlg" aria-labelledby="menuH"><form method="dialog">
-  <div class="dlg-head" id="menuH">Menu</div>
+<dialog id="menuDlg" aria-labelledby="menuH"><form method="dialog" onsubmit="return false">
+  <div class="dlg-head"><span id="menuH">Menu</span><button class="btn dlg-x" type="button" data-close aria-label="Close">&times;</button></div>
   <div class="dlg-body">
     <h3>Stack</h3>
     <label>Stack name <input type="text" id="stackName" maxlength="60"></label>
     <div class="row">
       <button class="btn" type="button" id="exportBtn">Export HTML</button>
       <button class="btn" type="button" id="shareBtn" hidden>Share file</button>
-      <button class="btn" type="button" id="exportJsonBtn">Export JSON (.stack.json)</button>
+      <button class="btn" type="button" id="exportJsonBtn">Export JSON</button>
       <button class="btn" type="button" id="importBtn">Import JSON</button>
     </div>
-    <label>Open a sample <select id="sampleSel"></select></label>
-    <div class="row"><button class="btn" type="button" id="newBtn">New empty stack</button><button class="btn" type="button" id="themeBtn">Light or dark: auto</button><button class="btn" type="button" id="lookBtn">Look and color</button></div>
+    <div class="row"><button class="btn" type="button" id="sampleBtn" aria-haspopup="dialog">Open a sample</button><button class="btn" type="button" id="newBtn">New empty stack</button></div>
+    <div class="row"><button class="btn" type="button" id="lookBtn" aria-haspopup="dialog">Look and color</button><button class="btn" type="button" id="helpMenuBtn" aria-haspopup="dialog">Help</button></div>
     <h3>Cards and backgrounds</h3>
     <div class="row">
       <button class="btn" type="button" id="addCardBtn">Add card</button>
@@ -62,35 +64,63 @@
       <button class="btn" type="button" id="moveLBtn">Move earlier</button>
       <button class="btn" type="button" id="moveRBtn">Move later</button>
     </div>
-    <label>Background of this card <select id="bgSel"></select></label>
-    <div class="row"><button class="btn" type="button" id="addBgBtn">New background</button><button class="btn" type="button" id="renBgBtn">Rename background</button></div>
+    <div class="row"><button class="btn" type="button" id="backBtn" aria-haspopup="dialog">Background of this card</button></div>
+    <label>Shared layer of this card <select id="bgSel"></select></label>
+    <div class="row"><button class="btn" type="button" id="addBgBtn">New shared layer</button><button class="btn" type="button" id="renBgBtn">Rename shared layer</button></div>
     <p class="help">Edit mode: tap an object to select it, drag to move, drag the round handle to resize. Use Props for the script.</p>
   </div>
-  <div class="dlg-foot"><button class="btn primary" value="close">Close</button></div>
+  <div class="dlg-foot"><button class="btn primary" type="button" data-close id="menuDone">Done</button></div>
 </form></dialog>
 
-<dialog id="lookDlg" aria-labelledby="lookH"><form method="dialog">
-  <div class="dlg-head" id="lookH">Look and color</div>
+<dialog id="lookDlg" class="sheet" aria-labelledby="lookH"><form method="dialog" onsubmit="return false">
+  <div class="dlg-head"><span id="lookH">Look and color</span><button class="btn dlg-x" type="button" data-close aria-label="Close">&times;</button></div>
   <div class="dlg-body">
-    <h3>Look</h3>
-    <div class="look-grid" id="lookGrid" role="group" aria-label="Looks"></div>
+    <h3>Light or dark</h3>
+    <div class="seg" id="modeSeg" role="group" aria-label="Light or dark">
+      <button class="btn" type="button" data-mode="auto" aria-pressed="false">Auto</button>
+      <button class="btn" type="button" data-mode="light" aria-pressed="false">Light</button>
+      <button class="btn" type="button" data-mode="dark" aria-pressed="false">Dark</button>
+    </div>
+    <p class="help" id="modeNote" role="status" hidden>This look is always dark.</p>
     <h3>Color</h3>
     <div class="swatches" id="swatches" role="group" aria-label="Colors"></div>
     <div class="row">
       <label class="inline">Your own color <input type="color" id="customColor" value="#8a2b1d"></label>
       <button class="btn" type="button" id="resetColor">Use the look's own color</button>
     </div>
-    <p class="help">Light or dark is in the Menu. Your pick is saved in this browser and inside the stack, so a friend sees the same look.</p>
+    <h3>Look</h3>
+    <div class="look-grid" id="lookGrid" role="group" aria-label="Looks"></div>
+    <p class="help">Your pick is saved in this browser and inside the stack, so a friend sees the same look.</p>
   </div>
-  <div class="dlg-foot"><button class="btn primary" value="close">Close</button></div>
+  <div class="dlg-foot"><button class="btn primary" type="button" data-close id="lookDone">Done</button></div>
+</form></dialog>
+
+<dialog id="sampleDlg" aria-labelledby="sampleH"><form method="dialog" onsubmit="return false">
+  <div class="dlg-head"><span id="sampleH">Open a sample</span><button class="btn dlg-x" type="button" data-close aria-label="Close">&times;</button></div>
+  <div class="dlg-body">
+    <div class="sample-grid" id="sampleGrid" role="group" aria-label="Samples"></div>
+  </div>
+  <div class="dlg-foot"><button class="btn" type="button" data-close>Cancel</button></div>
+</form></dialog>
+
+<dialog id="backDlg" class="sheet" aria-labelledby="backH"><form method="dialog" onsubmit="return false">
+  <div class="dlg-head"><span id="backH">Background of this card</span><button class="btn dlg-x" type="button" data-close aria-label="Close">&times;</button></div>
+  <div class="dlg-body" id="backBody"></div>
+  <div class="dlg-foot"><button class="btn" type="button" id="backAll">Use on all cards</button><button class="btn primary" type="button" data-close id="backDone">Done</button></div>
+</form></dialog>
+
+<dialog id="helpDlg" class="sheet" aria-labelledby="helpH"><form method="dialog" onsubmit="return false">
+  <div class="dlg-head"><span id="helpH">Help</span><button class="btn dlg-x" type="button" data-close aria-label="Close">&times;</button></div>
+  <div class="dlg-body"><ol class="help-list" id="helpList"></ol></div>
+  <div class="dlg-foot"><button class="btn primary" type="button" data-close id="helpDone">Done</button></div>
 </form></dialog>
 
 <dialog id="propsDlg" aria-labelledby="propsH"><form method="dialog" id="propsForm">
-  <div class="dlg-head" id="propsH">Properties</div>
+  <div class="dlg-head"><span id="propsH">Properties</span><button class="btn dlg-x" type="button" data-close aria-label="Close without saving">&times;</button></div>
   <div class="dlg-body">
     <label>Name <input type="text" id="pName" maxlength="40"></label>
     <label id="pTextL">Text <textarea id="pText" rows="2"></textarea></label>
-    <label id="pImgL">Picture <input type="file" id="pImg" accept="image/*"></label>
+    <div id="pImgL"><h3>Picture</h3><div id="pImgPick"></div></div>
     <div class="grid4">
       <label>X <input type="number" id="pX" inputmode="numeric"></label>
       <label>Y <input type="number" id="pY" inputmode="numeric"></label>
@@ -108,7 +138,7 @@
   </div>
 </form></dialog>
 <dialog id="msgDlg" aria-labelledby="msgH"><form method="dialog" id="msgForm">
-  <div class="dlg-head" id="msgH">PocketStack</div>
+  <div class="dlg-head"><span id="msgH">PocketStack</span><button class="btn dlg-x" type="button" data-close aria-label="Close">&times;</button></div>
   <div class="dlg-body">
     <p id="msgText" class="msg"></p>
     <input type="text" id="msgInput" maxlength="500" autocomplete="off" hidden>

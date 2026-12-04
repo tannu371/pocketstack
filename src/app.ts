@@ -1,6 +1,8 @@
 // PocketStack app: player + editor. Runs fully offline, no network calls.
 import { CARD_W, CARD_H, jsonForHtml, newObject, newStack, normalizeStack, parseStack, uid, type Card, type ObjectType, type Stack, type StackObject } from './format';
-import { SAMPLES } from './samples';
+import { SAMPLES, SAMPLE_INFO } from './samples';
+import { HELP_STEPS } from './help';
+import { INK_DARK, PRESETS, readableOverPicture, resolveBack, presetById, type Back, type BackFit } from './backs';
 import { DEFAULT_LOOK, LOOKS, SWATCHES, cleanTheme, lookById, onAccent, phosphor, type Theme } from './themes';
 import { ScriptError, parseScript, runHandlerAsync, type Host, type HostRef, type Parsed } from './script';
 import { chooseExportRoute, createStore, detectExportEnv, installDialogShim, missingFeatures, readText, setViewportUnit, supportsFlexGap } from './compat';
@@ -9,6 +11,7 @@ const PRISTINE = '<!DOCTYPE html>\n' + document.documentElement.outerHTML; // te
 const LS_KEY = 'pocketstack.v1';
 const LS_THEME = 'pocketstack.theme';
 const LS_LOOK = 'pocketstack.look';
+const LS_HELP = 'pocketstack.helpseen';
 // The template (pocketstack.html) guarantees every id used below exists; elements are typed loosely on purpose.
 const $ = (id: string): any => document.getElementById(id);
 const MIN_SIZE = 44;
@@ -16,9 +19,9 @@ const MIN_SIZE = 44;
 interface State {
   stack: Stack; cur: number; mode: 'play' | 'edit'; layer: 'card' | 'bg'; sel: string | null;
   undo: string[]; redo: string[]; scale: number; embedded: boolean;
-  edited: boolean;
+  edited: boolean; unsaved: boolean; // unsaved: changed since it was opened or last exported
 }
-const S: State = { stack: newStack(), cur: 0, mode: 'play', layer: 'card', sel: null, undo: [], redo: [], scale: 1, embedded: false, edited: false };
+const S: State = { stack: newStack(), cur: 0, mode: 'play', layer: 'card', sel: null, undo: [], redo: [], scale: 1, embedded: false, edited: false, unsaved: false };
 
 // ---------- storage ----------
 // localStorage can throw (Safari private mode, blocked cookies): the store then keeps everything in memory for this visit.
@@ -52,11 +55,57 @@ function uiDialog(o: DlgOpts): Promise<{ ok: boolean; value: string }> {
     const onCancel = () => { result = { ok: false, value: '' }; d.close(); };
     const onClose = () => { form.removeEventListener('submit', onSubmit); $('msgCancel').removeEventListener('click', onCancel); d.removeEventListener('close', onClose); resolve(result); };
     form.addEventListener('submit', onSubmit); $('msgCancel').addEventListener('click', onCancel); d.addEventListener('close', onClose);
-    d.showModal();
+    openDlg(d);
     (o.input !== undefined ? inp : $('msgOk')).focus();
   });
   const p = dlgQueue.then(show); dlgQueue = p; // one dialog at a time
   return p;
+}
+
+// ---------- dialogs: open, stack, and every way to close (X, Done, Escape, tap outside, Android Back) ----------
+const dlgStack: HTMLDialogElement[] = [];
+// One history entry is held while any dialog is open, so Android Back closes the top dialog instead of leaving the page.
+let ignorePops = 0; // popstate events we caused ourselves with history.back()
+let histHeld = false;
+function holdHistory(): void { if (histHeld) return; try { history.pushState({ ps: 1 }, ''); histHeld = true; } catch (e) { /* history unavailable: Back just leaves the page */ } }
+function releaseHistory(): void { if (dlgStack.length || !histHeld) return; histHeld = false; ignorePops++; try { history.back(); } catch (e) { ignorePops--; } }
+function syncDialogs(): void {
+  const top = dlgStack[dlgStack.length - 1];
+  const sheet = !!top && top.classList.contains('sheet');
+  dlgStack.forEach((d, i) => d.classList.toggle('under', !!top && top.id !== 'msgDlg' && i < dlgStack.length - 1)); // a sheet hides the dialog below it, so the page shows
+  document.body.classList.toggle('sheet-open', sheet);
+}
+function openDlg(d: HTMLDialogElement): void {
+  if (dlgStack.indexOf(d) >= 0) return;
+  d.showModal(); dlgStack.push(d); holdHistory(); syncDialogs();
+}
+function closeAll(): void { for (const d of dlgStack.slice()) d.close(); }
+function installDialogs(): void {
+  window.addEventListener('popstate', () => {
+    if (ignorePops > 0) { ignorePops--; return; }
+    if (!histHeld) return;
+    histHeld = false; // the user's Back used up our entry
+    const top = dlgStack[dlgStack.length - 1];
+    if (top) { if (dlgStack.length > 1) holdHistory(); top.close(); }
+  });
+  for (const d of Array.from(document.querySelectorAll('dialog')) as HTMLDialogElement[]) {
+    d.addEventListener('close', () => {
+      const i = dlgStack.indexOf(d); if (i >= 0) dlgStack.splice(i, 1);
+      syncDialogs();
+      if (!dlgStack.length) setTimeout(releaseHistory, 80); // a dialog opened right after (Menu to Help) keeps the entry
+    });
+    for (const b of Array.from(d.querySelectorAll('[data-close]'))) b.addEventListener('click', () => d.close());
+    // tap outside: a native dialog gets the click itself (target = dialog, outside its box); a pointer that started inside must not close it
+    let downOutside = false;
+    const outside = (e: MouseEvent) => { const r = d.getBoundingClientRect(); return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom; };
+    d.addEventListener('pointerdown', (e) => { downOutside = e.target === d && outside(e); });
+    d.addEventListener('click', (e) => { if (e.target === d && downOutside && outside(e)) d.close(); downOutside = false; });
+  }
+  // the <dialog> shim has no real backdrop: a click outside the top dialog closes it
+  document.addEventListener('click', (e) => {
+    const top = dlgStack[dlgStack.length - 1];
+    if (top && top.classList.contains('ps-modal') && !top.contains(e.target as Node)) { e.stopPropagation(); e.preventDefault(); top.close(); }
+  }, true);
 }
 
 // ---------- model helpers ----------
@@ -70,14 +119,15 @@ const selObj = () => (S.sel ? findById(S.sel) : null);
 
 function snapshot() { return JSON.stringify(S.stack); }
 function pushUndo(snap: string): void { S.undo.push(snap); if (S.undo.length > 100) S.undo.shift(); S.redo = []; }
-function mutate(fn: () => void): void { pushUndo(snapshot()); fn(); S.edited = true; persist(); render(); }
+function mutate(fn: () => void): void { pushUndo(snapshot()); fn(); S.edited = true; S.unsaved = true; persist(); render(); }
 function undo() { if (!S.undo.length) return; S.redo.push(snapshot()); S.stack = JSON.parse(S.undo.pop() as string); afterHistory(); }
 function redo() { if (!S.redo.length) return; S.undo.push(snapshot()); S.stack = JSON.parse(S.redo.pop() as string); afterHistory(); }
 function afterHistory() { S.cur = Math.min(S.cur, S.stack.cards.length - 1); if (!findById(S.sel)) S.sel = null; S.edited = true; if (S.stack.theme) setTheme(S.stack.theme); persist(); render(); }
 
 // ---------- rendering ----------
 function fit() {
-  const w = $('wrap'); const aw = w.clientWidth - 22, ah = w.clientHeight - 22;
+  const w = $('wrap'); const cs = getComputedStyle(w);
+  const aw = w.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 10, ah = w.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - 10;
   S.scale = Math.max(0.3, Math.min(aw / CARD_W, ah / CARD_H, 1.8));
   $('box').style.width = CARD_W * S.scale + 'px';
   $('box').style.height = CARD_H * S.scale + 'px';
@@ -119,6 +169,13 @@ function render() {
   const st = $('stage'); const editing = S.mode === 'edit';
   st.className = 'stage' + (editing ? ' edit' : '');
   st.textContent = '';
+  const rb = resolveBack(card().back);
+  if (rb) {
+    const lay = document.createElement('div'); lay.className = 'stage-back'; lay.setAttribute('aria-hidden', 'true');
+    const sty = rb.style; lay.style.backgroundColor = sty.color;
+    if (sty.image) { lay.style.backgroundImage = sty.image; if (sty.size) lay.style.backgroundSize = sty.size; if (sty.repeat) lay.style.backgroundRepeat = sty.repeat; if (sty.position) lay.style.backgroundPosition = sty.position; }
+    st.appendChild(lay); st.style.setProperty('--card-ink', rb.ink);
+  } else st.style.removeProperty('--card-ink');
   const cardActive = !editing || S.layer === 'card';
   for (const o of bg().objects) if (editing || o.visible) st.appendChild(makeObj(o, editing && S.layer === 'bg', editing && cardActive));
   for (const o of card().objects) if (editing || o.visible) st.appendChild(makeObj(o, editing && S.layer === 'card', editing && !cardActive));
@@ -135,6 +192,7 @@ function render() {
   $('propsBtn').disabled = $('delBtn').disabled = !selObj();
   $('undoBtn').disabled = !S.undo.length; $('redoBtn').disabled = !S.redo.length;
   fit();
+  if (dlgStack.indexOf($('menuDlg')) >= 0) fillMenuLive();
 }
 
 // ---------- navigation ----------
@@ -301,16 +359,72 @@ function addObject(type: ObjectType): void {
 }
 function deleteSel() { const o = selObj(); if (!o) return; mutate(() => { for (const l of [card().objects, bg().objects]) { const i = l.indexOf(o); if (i >= 0) l.splice(i, 1); } S.sel = null; }); }
 
+// ---------- picture chooser: one big tap/drop zone, a preview, Replace and Remove. Used by Image properties and card backgrounds ----------
+const SVG_NS = 'http://www.w3.org/2000/svg';
+function icon(paths: string): SVGElement {
+  const s = document.createElementNS(SVG_NS, 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); s.setAttribute('focusable', 'false');
+  for (const d of paths.split('|')) { const p = document.createElementNS(SVG_NS, 'path'); p.setAttribute('d', d); s.appendChild(p); }
+  return s;
+}
+const PICTURE_ICON = 'M3 5h18v14H3z|M3 16l5-5 4 4 3-3 6 6|M16 9.5h.01';
+// Reads a picture file and shrinks it to at most 800px. Rejects with a plain message.
+function readPicture(f: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    if (f.type && !/^image\//.test(f.type)) { reject(new Error('That file is not a picture.')); return; }
+    const r = new FileReader();
+    r.onerror = () => reject(new Error('Could not read that file.'));
+    r.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const k = Math.min(1, 800 / Math.max(img.width, img.height, 1));
+        const cv = document.createElement('canvas'); cv.width = Math.max(1, Math.round(img.width * k)); cv.height = Math.max(1, Math.round(img.height * k));
+        const g = cv.getContext('2d'); if (!g) { reject(new Error('This browser cannot shrink pictures.')); return; }
+        g.drawImage(img, 0, 0, cv.width, cv.height);
+        resolve(cv.toDataURL(f.type === 'image/png' ? 'image/png' : 'image/jpeg', 0.82));
+      };
+      img.onerror = () => reject(new Error('That file is not a picture I can read.'));
+      img.src = String(r.result);
+    };
+    r.readAsDataURL(f);
+  });
+}
+function makePicker(onPick: (src: string) => void, onRemove: () => void): { el: HTMLElement; set: (src: string) => void } {
+  const el = document.createElement('div'); el.className = 'imgpick';
+  const zone = document.createElement('label'); zone.className = 'imgpick-zone';
+  const input = document.createElement('input'); input.type = 'file'; input.accept = 'image/*'; // phones offer Photos, Camera and Files
+  const t1 = document.createElement('span'); t1.textContent = 'Choose a picture';
+  const t2 = document.createElement('small'); t2.textContent = 'Tap to use your photos or camera. On a computer you can also drop a picture here.';
+  zone.append(icon(PICTURE_ICON), t1, t2, input);
+  const cur = document.createElement('div'); cur.className = 'imgpick-cur'; cur.hidden = true;
+  const thumb = document.createElement('img'); thumb.className = 'imgpick-thumb'; thumb.alt = 'The picture you chose'; thumb.draggable = false;
+  const mkBtn = (text: string) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = text; return b; };
+  const replace = mkBtn('Replace'), remove = mkBtn('Remove');
+  cur.append(thumb, replace, remove);
+  el.append(zone, cur);
+  const set = (src: string) => { if (src) thumb.src = src; else thumb.removeAttribute('src'); cur.hidden = !src; };
+  const take = (f: File | null | undefined) => { if (f) readPicture(f).then((src) => { set(src); onPick(src); }).catch((e: Error) => toast(e.message)); };
+  input.addEventListener('change', () => { take(input.files && input.files[0]); input.value = ''; });
+  replace.addEventListener('click', () => input.click());
+  remove.addEventListener('click', () => { set(''); onRemove(); });
+  zone.addEventListener('dragover', (e) => { e.preventDefault(); zone.classList.add('over'); });
+  zone.addEventListener('dragleave', () => zone.classList.remove('over'));
+  zone.addEventListener('drop', (e) => { e.preventDefault(); zone.classList.remove('over'); take(e.dataTransfer && e.dataTransfer.files[0]); });
+  return { el, set };
+}
+
+// pendingSrc: null = keep the picture, '' = remove it, anything else = the new picture (applied when Done is tapped)
 let pendingSrc: string | null = null;
+const propPicker = makePicker((src) => { pendingSrc = src; }, () => { pendingSrc = ''; });
+$('pImgPick').appendChild(propPicker.el);
 function openProps() {
   const o = selObj(); if (!o) return;
   pendingSrc = null;
   $('propsH').textContent = o.type + ' properties';
   $('pName').value = o.name; $('pText').value = o.text;
-  $('pTextL').hidden = o.type === 'image'; $('pImgL').hidden = o.type !== 'image'; $('pImg').value = '';
+  $('pTextL').hidden = o.type === 'image'; $('pImgL').hidden = o.type !== 'image'; propPicker.set(o.src);
   $('pX').value = o.x; $('pY').value = o.y; $('pW').value = o.w; $('pH').value = o.h;
   $('pVis').checked = o.visible; $('pScript').value = o.script; showScriptErrors();
-  $('propsDlg').showModal();
+  openDlg($('propsDlg'));
 }
 function showScriptErrors() {
   const e = parseScript($('pScript').value).errors;
@@ -318,23 +432,6 @@ function showScriptErrors() {
 }
 $('pScript').addEventListener('input', showScriptErrors);
 $('pCancel').addEventListener('click', () => $('propsDlg').close());
-$('pImg').addEventListener('change', () => {
-  const f = $('pImg').files[0]; if (!f) return;
-  const r = new FileReader();
-  r.onload = () => {
-    const img = new Image();
-    img.onload = () => {
-      const k = Math.min(1, 800 / Math.max(img.width, img.height));
-      const cv = document.createElement('canvas'); cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k);
-      cv.getContext('2d')?.drawImage(img, 0, 0, cv.width, cv.height);
-      pendingSrc = cv.toDataURL(f.type === 'image/png' ? 'image/png' : 'image/jpeg', 0.82);
-      toast('Picture ready. Tap Done.');
-    };
-    img.onerror = () => toast('That file is not a picture I can read.');
-    img.src = String(r.result);
-  };
-  r.readAsDataURL(f);
-});
 $('propsForm').addEventListener('submit', (e: Event) => {
   e.preventDefault();
   const o = selObj(); if (!o) { $('propsDlg').close(); return; }
@@ -344,7 +441,7 @@ $('propsForm').addEventListener('submit', (e: Event) => {
     o.w = Math.max(MIN_SIZE, Math.min(CARD_W, num('pW', o.w))); o.h = Math.max(MIN_SIZE, Math.min(CARD_H, num('pH', o.h)));
     o.x = Math.max(0, Math.min(CARD_W - o.w, num('pX', o.x))); o.y = Math.max(0, Math.min(CARD_H - o.h, num('pY', o.y)));
     o.visible = $('pVis').checked; o.script = $('pScript').value;
-    if (pendingSrc) o.src = pendingSrc;
+    if (pendingSrc !== null) o.src = pendingSrc;
   });
   $('propsDlg').close();
 });
@@ -359,16 +456,14 @@ function fillMenu() {
   for (const id of ['addCardBtn', 'dupCardBtn', 'delCardBtn', 'renCardBtn', 'moveLBtn', 'moveRBtn', 'addBgBtn', 'renBgBtn', 'newBtn']) $(id).disabled = $(id).disabled || !edit;
   $('bgSel').disabled = !edit; $('stackName').disabled = !edit;
 }
-function openMenu() {
-  for (const b of $('menuDlg').querySelectorAll('button')) b.disabled = false;
-  fillMenu(); $('menuDlg').showModal();
-}
-const closeMenu = () => $('menuDlg').close();
+function fillMenuLive() { for (const b of $('menuDlg').querySelectorAll('button')) b.disabled = false; fillMenu(); }
+function openMenu() { fillMenuLive(); openDlg($('menuDlg')); }
+const closeMenu = closeAll; // only for actions that leave the screen; tweaks keep the menu open
 const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x));
 const reid = (c: Card): Card => { c.id = uid('c'); c.objects.forEach((o) => { o.id = uid('o'); }); return c; };
 
 function loadStack(stack: Stack, cur = 0): void {
-  pushUndo(snapshot()); S.stack = stack; S.cur = cur || 0; S.sel = null; S.edited = true; if (stack.theme) setTheme(stack.theme); persist(); render();
+  pushUndo(snapshot()); S.stack = stack; S.cur = cur || 0; S.sel = null; S.edited = true; S.unsaved = false; if (stack.theme) setTheme(stack.theme); persist(); render();
 }
 // Save a file in whatever way this browser can: download link, then the share sheet with a File, then a link in the page to long-press.
 function saveFile(name: string, text: string, type: string): void {
@@ -412,18 +507,18 @@ $('delBtn').addEventListener('click', deleteSel);
 document.querySelectorAll('[data-add]').forEach((b) => b.addEventListener('click', () => addObject((b as HTMLElement).dataset.add as ObjectType)));
 
 $('stackName').addEventListener('change', () => mutate(() => { S.stack.name = $('stackName').value.trim() || 'Untitled Stack'; }));
-$('addCardBtn').addEventListener('click', () => { closeMenu(); mutate(() => { const c = { id: uid('c'), name: 'Card ' + (S.stack.cards.length + 1), bg: card().bg, objects: [] }; S.stack.cards.splice(S.cur + 1, 0, c); S.cur++; S.sel = null; }); });
-$('dupCardBtn').addEventListener('click', () => { closeMenu(); mutate(() => { const c = reid(clone(card())); c.name = card().name + ' copy'; S.stack.cards.splice(S.cur + 1, 0, c); S.cur++; S.sel = null; }); });
-$('delCardBtn').addEventListener('click', () => { if (S.stack.cards.length < 2) return; closeMenu(); mutate(() => { S.stack.cards.splice(S.cur, 1); S.cur = Math.min(S.cur, S.stack.cards.length - 1); S.sel = null; }); toast('Card deleted. Undo is in the tool bar.'); });
-$('renCardBtn').addEventListener('click', () => { void uiDialog({ text: 'Card name', input: card().name, cancel: true }).then((r) => { if (r.ok) { closeMenu(); mutate(() => { card().name = r.value.trim(); }); } }); });
-$('moveLBtn').addEventListener('click', () => { if (S.cur > 0) { closeMenu(); mutate(() => { const [c] = S.stack.cards.splice(S.cur, 1); S.stack.cards.splice(--S.cur, 0, c); }); } });
-$('moveRBtn').addEventListener('click', () => { if (S.cur < S.stack.cards.length - 1) { closeMenu(); mutate(() => { const [c] = S.stack.cards.splice(S.cur, 1); S.stack.cards.splice(++S.cur, 0, c); }); } });
-$('bgSel').addEventListener('change', () => { closeMenu(); mutate(() => { card().bg = $('bgSel').value; S.sel = null; }); });
-$('addBgBtn').addEventListener('click', () => { closeMenu(); mutate(() => { const b = { id: uid('b'), name: 'Background ' + (S.stack.backgrounds.length + 1), objects: [] }; S.stack.backgrounds.push(b); card().bg = b.id; S.sel = null; }); });
-$('renBgBtn').addEventListener('click', () => { void uiDialog({ text: 'Background name', input: bg().name, cancel: true }).then((r) => { if (r.ok) { closeMenu(); mutate(() => { bg().name = r.value.trim() || 'Background'; }); } }); });
+$('addCardBtn').addEventListener('click', () => { mutate(() => { const c = { id: uid('c'), name: 'Card ' + (S.stack.cards.length + 1), bg: card().bg, objects: [] }; S.stack.cards.splice(S.cur + 1, 0, c); S.cur++; S.sel = null; }); });
+$('dupCardBtn').addEventListener('click', () => { mutate(() => { const c = reid(clone(card())); c.name = card().name + ' copy'; S.stack.cards.splice(S.cur + 1, 0, c); S.cur++; S.sel = null; }); });
+$('delCardBtn').addEventListener('click', () => { if (S.stack.cards.length < 2) return; mutate(() => { S.stack.cards.splice(S.cur, 1); S.cur = Math.min(S.cur, S.stack.cards.length - 1); S.sel = null; }); toast('Card deleted. Undo is in the tool bar.'); });
+$('renCardBtn').addEventListener('click', () => { void uiDialog({ text: 'Card name', input: card().name, cancel: true }).then((r) => { if (r.ok) { mutate(() => { card().name = r.value.trim(); }); } }); });
+$('moveLBtn').addEventListener('click', () => { if (S.cur > 0) { mutate(() => { const [c] = S.stack.cards.splice(S.cur, 1); S.stack.cards.splice(--S.cur, 0, c); }); } });
+$('moveRBtn').addEventListener('click', () => { if (S.cur < S.stack.cards.length - 1) { mutate(() => { const [c] = S.stack.cards.splice(S.cur, 1); S.stack.cards.splice(++S.cur, 0, c); }); } });
+$('bgSel').addEventListener('change', () => { mutate(() => { card().bg = $('bgSel').value; S.sel = null; }); });
+$('addBgBtn').addEventListener('click', () => { mutate(() => { const b = { id: uid('b'), name: 'Background ' + (S.stack.backgrounds.length + 1), objects: [] }; S.stack.backgrounds.push(b); card().bg = b.id; S.sel = null; }); });
+$('renBgBtn').addEventListener('click', () => { void uiDialog({ text: 'Background name', input: bg().name, cancel: true }).then((r) => { if (r.ok) { mutate(() => { bg().name = r.value.trim() || 'Background'; }); } }); });
 $('newBtn').addEventListener('click', () => { void uiDialog({ text: 'Start a new empty stack? You can undo this.', cancel: true, ok: 'Start new' }).then((r) => { if (r.ok) { closeMenu(); loadStack(newStack('My Stack')); } }); });
-$('exportBtn').addEventListener('click', () => { closeMenu(); saveFile(slug() + '.html', exportHtml(), 'text/html'); toast('Exporting ' + slug() + '.html. Send that one file to a friend.'); });
-$('exportJsonBtn').addEventListener('click', () => { S.stack.theme = { ...theme }; closeMenu(); saveFile(slug() + '.stack.json', JSON.stringify(S.stack, null, 1), 'application/json'); toast('Exporting ' + slug() + '.stack.json'); });
+$('exportBtn').addEventListener('click', () => { S.unsaved = false; closeMenu(); saveFile(slug() + '.html', exportHtml(), 'text/html'); toast('Exporting ' + slug() + '.html. Send that one file to a friend.'); });
+$('exportJsonBtn').addEventListener('click', () => { S.stack.theme = { ...theme }; S.unsaved = false; closeMenu(); saveFile(slug() + '.stack.json', JSON.stringify(S.stack, null, 1), 'application/json'); toast('Exporting ' + slug() + '.stack.json'); });
 $('importBtn').addEventListener('click', () => $('importFile').click());
 $('importFile').addEventListener('change', () => {
   const f = $('importFile').files[0]; if (!f) return;
@@ -436,10 +531,104 @@ $('importFile').addEventListener('change', () => {
     navigator.share({ files: [file], title: S.stack.name }).catch(() => { /* cancelled */ });
   });
 })();
-for (const name of Object.keys(SAMPLES)) { const op = document.createElement('option'); op.textContent = name; $('sampleSel').appendChild(op); }
-$('sampleSel').insertBefore(Object.assign(document.createElement('option'), { textContent: 'Choose...', value: '' }), $('sampleSel').firstChild);
-$('sampleSel').value = '';
-$('sampleSel').addEventListener('change', () => { const mk = SAMPLES[$('sampleSel').value]; if (mk) { closeMenu(); loadStack(mk()); } $('sampleSel').value = ''; });
+// ---------- sample picker ----------
+function samplePreview(st: Stack): SVGElement {
+  const s = document.createElementNS(SVG_NS, 'svg'); s.setAttribute('viewBox', '0 0 360 400'); s.setAttribute('class', 'sample-pv'); s.setAttribute('aria-hidden', 'true'); s.setAttribute('preserveAspectRatio', 'xMidYMin meet');
+  const c = st.cards[0]; const layer = st.backgrounds.find((b) => b.id === c.bg) || st.backgrounds[0];
+  for (const o of layer.objects.concat(c.objects)) {
+    if (!o.visible) continue;
+    const r = document.createElementNS(SVG_NS, 'rect');
+    const thin = o.type === 'text'; const hh = thin ? Math.min(o.h, 14) : o.h;
+    r.setAttribute('x', String(o.x)); r.setAttribute('y', String(o.y + (thin ? 4 : 0))); r.setAttribute('width', String(thin ? o.w * 0.8 : o.w)); r.setAttribute('height', String(hh)); r.setAttribute('rx', thin ? '4' : '8');
+    r.setAttribute('class', { button: 'pv-b', field: 'pv-f', text: 'pv-t', image: 'pv-i' }[o.type]);
+    s.appendChild(r);
+  }
+  return s;
+}
+function openSample(name: string): void {
+  const go = () => { closeAll(); loadStack(SAMPLES[name]()); };
+  if (!S.unsaved) { go(); return; }
+  void uiDialog({ text: 'Open "' + name + '"? The stack you have now has changes you have not exported. You can undo this.', cancel: true, ok: 'Open sample' }).then((r) => { if (r.ok) go(); });
+}
+function buildSamplePicker(): void {
+  for (const name of Object.keys(SAMPLES)) {
+    const st = SAMPLES[name]();
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'sample-card'; b.dataset.sample = name;
+    const n = st.cards.length;
+    b.append(samplePreview(st), span('', name), Object.assign(document.createElement('small'), { textContent: SAMPLE_INFO[name] || '' }), span('count', n + (n === 1 ? ' card' : ' cards')));
+    b.addEventListener('click', () => openSample(name));
+    $('sampleGrid').appendChild(b);
+  }
+  $('sampleBtn').addEventListener('click', () => openDlg($('sampleDlg')));
+}
+
+// ---------- card background gallery ----------
+let backFit: BackFit = 'cover';
+const backTiles: { b: HTMLElement; on: (x?: Back) => boolean }[] = [];
+const backPicker = makePicker((src) => {
+  const img = new Image();
+  img.onload = () => {
+    const cv = document.createElement('canvas'); cv.width = cv.height = 16; const g = cv.getContext('2d', { willReadFrequently: true } as CanvasRenderingContext2DSettings);
+    let px: string[] = [];
+    if (g) { g.drawImage(img, 0, 0, 16, 16); const d = g.getImageData(0, 0, 16, 16).data; for (let i = 0; i < d.length; i += 4) px.push('#' + [d[i], d[i + 1], d[i + 2]].map((v) => v.toString(16).padStart(2, '0')).join('')); }
+    const r = readableOverPicture(px);
+    setBack({ t: 'image', src, fit: backFit, ink: r.ink, veil: r.veil });
+  };
+  img.src = src;
+}, () => { if (card().back && card().back?.t === 'image') setBack(undefined); });
+function setBack(b: Back | undefined): void { mutate(() => { if (b) card().back = b; else delete card().back; }); refreshBack(); }
+function refreshBack(): void {
+  const cur = card().back;
+  for (const t of backTiles) t.b.setAttribute('aria-pressed', String(t.on(cur)));
+  backPicker.set(cur && cur.t === 'image' ? cur.src : '');
+  if (cur && cur.t === 'image') backFit = cur.fit; else if (cur && cur.t === 'color') $('backColor').value = cur.color;
+  document.querySelectorAll('#backFit .btn').forEach((b) => b.setAttribute('aria-pressed', String((b as HTMLElement).dataset.fit === backFit)));
+}
+function buildBackGallery(): void {
+  const body = $('backBody');
+  const tile = (name: string, paint: (sw: HTMLElement) => void, on: (x?: Back) => boolean, pick: () => void, id: string): HTMLElement => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'back-tile'; b.dataset.back = id;
+    const sw = span('back-swatch'); paint(sw); b.append(sw, span('', name)); b.setAttribute('aria-pressed', 'false');
+    b.addEventListener('click', pick); backTiles.push({ b, on }); return b;
+  };
+  const group = (title: string, grid?: HTMLElement) => { const h = document.createElement('h3'); h.textContent = title; body.appendChild(h); const g = grid || Object.assign(document.createElement('div'), { className: 'back-grid' }); body.appendChild(g); return g; };
+  const paintPreset = (sw: HTMLElement, id: string) => { const st = (presetById(id) as NonNullable<ReturnType<typeof presetById>>).style; sw.style.backgroundColor = st.color; if (st.image) { sw.style.backgroundImage = st.image; if (st.size) sw.style.backgroundSize = st.size; } };
+  const basics = group('Basics');
+  basics.appendChild(tile('None', (sw) => { sw.style.backgroundImage = 'linear-gradient(135deg, transparent 46%, currentColor 46% 54%, transparent 54%)'; }, (x) => !x, () => setBack(undefined), 'none'));
+  const mk = (grp: string, host: HTMLElement) => { for (const p of PRESETS.filter((q) => q.group === grp)) host.appendChild(tile(p.name, (sw) => paintPreset(sw, p.id), (x) => !!x && x.t === 'preset' && x.id === p.id, () => setBack({ t: 'preset', id: p.id }), p.id)); };
+  mk('color', basics);
+  const custom = document.createElement('label'); custom.className = 'back-tile';
+  const csw = span('back-swatch'); csw.style.backgroundImage = 'linear-gradient(90deg, #e8478b, #f2b705, #2fc7a0, #0f6fb5)';
+  const ci = document.createElement('input'); ci.type = 'color'; ci.id = 'backColor'; ci.value = '#cfe8ff'; ci.className = 'sr';
+  ci.addEventListener('input', () => setBack({ t: 'color', color: ci.value }));
+  custom.append(csw, span('', 'Your color'), ci); basics.appendChild(custom);
+  mk('gradient', group('Soft gradients')); mk('pattern', group('Patterns')); mk('texture', group('Textures'));
+  const h = document.createElement('h3'); h.textContent = 'My picture'; body.append(h, backPicker.el);
+  const fit = document.createElement('div'); fit.className = 'seg'; fit.id = 'backFit'; fit.setAttribute('role', 'group'); fit.setAttribute('aria-label', 'How the picture fits');
+  for (const [k, label] of [['cover', 'Fill'], ['contain', 'Fit inside'], ['tile', 'Repeat']] as const) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.dataset.fit = k; b.textContent = label; b.setAttribute('aria-pressed', 'false');
+    b.addEventListener('click', () => { backFit = k; const cur = card().back; if (cur && cur.t === 'image') setBack({ ...cur, fit: k }); else refreshBack(); });
+    fit.appendChild(b);
+  }
+  body.appendChild(fit);
+  $('backBtn').addEventListener('click', () => { refreshBack(); openDlg($('backDlg')); });
+  $('backAll').addEventListener('click', () => { const b = card().back; mutate(() => { for (const c of S.stack.cards) { if (b) c.back = clone(b); else delete c.back; } }); toast('Used on all ' + S.stack.cards.length + ' cards.'); });
+}
+
+// ---------- help ----------
+function buildHelp(): void {
+  for (const st of HELP_STEPS) {
+    const li = document.createElement('li'); const box = document.createElement('div');
+    const b = document.createElement('b'); b.textContent = st.title + '. ';
+    box.append(b, document.createTextNode(st.text));
+    if (st.code) { const c = document.createElement('code'); c.textContent = st.code; box.appendChild(c); }
+    li.append(icon(st.icon), box); $('helpList').appendChild(li);
+  }
+  const open = () => { $('helpChip').hidden = true; openDlg($('helpDlg')); };
+  $('helpBtn').addEventListener('click', open); $('helpMenuBtn').addEventListener('click', open); $('helpChipGo').addEventListener('click', open);
+  $('helpChipX').addEventListener('click', () => { $('helpChip').hidden = true; });
+  if (!lsGet(LS_HELP)) { lsSet(LS_HELP, '1'); $('helpChip').hidden = false; setTimeout(() => { $('helpChip').hidden = true; }, 15000); } // a small hint, shown once, never blocking
+}
 
 // ---------- looks and colors ----------
 let theme: Theme = { look: DEFAULT_LOOK };
@@ -461,6 +650,10 @@ function paint(el: HTMLElement, t: Theme): void {
   const ph = ['--ink', '--ink-soft', '--edge', '--bar-ink', '--focus'];
   if (t.look === 'terminal' && t.accent) { const c = phosphor(t.accent); el.style.setProperty('--ink', c.ink); el.style.setProperty('--ink-soft', c.soft); el.style.setProperty('--edge', c.ink); el.style.setProperty('--bar-ink', c.ink); }
   else for (const k of ph) if (k !== '--focus') el.style.removeProperty(k);
+  // Neon Command: the glowing edge follows the accent too
+  const ne = ['--edge', '--shade', '--edge-rgb', '--shade-rgb'];
+  if (t.look === 'neon' && t.accent) { const n = parseInt(t.accent.slice(1), 16); const rgb = ((n >> 16) & 255) + ', ' + ((n >> 8) & 255) + ', ' + (n & 255); el.style.setProperty('--edge', t.accent); el.style.setProperty('--shade', t.accent); el.style.setProperty('--edge-rgb', rgb); el.style.setProperty('--shade-rgb', rgb); }
+  else if (t.look !== 'terminal') for (const k of ne) el.style.removeProperty(k);
 }
 function setTheme(t: Theme): void {
   theme = cleanTheme(t) || { look: DEFAULT_LOOK };
@@ -475,10 +668,11 @@ function setTheme(t: Theme): void {
     b.setAttribute('aria-pressed', String(on)); b.textContent = on ? '\u2713' : '';
   });
   if (theme.accent) $('customColor').value = theme.accent;
+  refreshMode();
 }
 function chooseTheme(t: Theme): void {
   setTheme(t); lsSet(LS_LOOK, JSON.stringify(theme));
-  S.stack.theme = { ...theme }; S.edited = true; persist();
+  S.stack.theme = { ...theme }; S.edited = true; S.unsaved = true; persist();
 }
 function span(cls: string, text?: string): HTMLElement { const e = document.createElement('span'); e.className = cls; if (text) e.textContent = text; return e; }
 function buildLookSheet(): void {
@@ -501,7 +695,8 @@ function buildLookSheet(): void {
   }
   $('customColor').addEventListener('input', () => chooseTheme({ look: theme.look, accent: $('customColor').value }));
   $('resetColor').addEventListener('click', () => chooseTheme({ look: theme.look }));
-  $('lookBtn').addEventListener('click', () => { closeMenu(); $('lookDlg').showModal(); });
+  $('lookBtn').addEventListener('click', () => openDlg($('lookDlg')));
+  document.querySelectorAll('#modeSeg .btn').forEach((b) => b.addEventListener('click', () => { const m = (b as HTMLElement).dataset.mode as string; lsSet(LS_THEME, m); applyMode(m); }));
   if (darkQuery) {
     const again = () => setTheme(theme);
     if (typeof darkQuery.addEventListener === 'function') darkQuery.addEventListener('change', again); else if (typeof darkQuery.addListener === 'function') darkQuery.addListener(again); // Safari 13/14
@@ -509,24 +704,25 @@ function buildLookSheet(): void {
 }
 function applyMode(t: string | null): void {
   if (t === 'light' || t === 'dark') root.dataset.theme = t; else delete root.dataset.theme;
-  $('themeBtn').textContent = 'Light or dark: ' + (t === 'light' || t === 'dark' ? t : 'auto');
   setTheme(theme);
 }
-$('themeBtn').addEventListener('click', () => {
-  const cur = (root.dataset.theme || 'auto') as 'auto' | 'light' | 'dark'; const next = { auto: 'light', light: 'dark', dark: 'auto' }[cur];
-  lsSet(LS_THEME, next); applyMode(next);
-});
+// Light / Dark / Auto buttons: always-dark looks disable them and say why.
+function refreshMode(): void {
+  const m = root.dataset.theme || 'auto'; const fixed = !!lookById(theme.look).dark;
+  document.querySelectorAll('#modeSeg .btn').forEach((b) => { const x = b as HTMLButtonElement; x.disabled = fixed; x.setAttribute('aria-pressed', String(!fixed && x.dataset.mode === m)); });
+  $('modeNote').hidden = !fixed;
+}
 
 // ---------- boot ----------
 (function boot() {
   const missing = missingFeatures(window);
   if (missing.length) { $('unsupportedList').textContent = missing.join(', '); $('unsupported').hidden = false; return; }
-  installDialogShim(document);
+  installDialogShim(document); installDialogs();
   if (!supportsFlexGap(document)) root.classList.add('no-flex-gap');
   setViewportUnit(window);
   window.addEventListener('resize', () => setViewportUnit(window)); window.addEventListener('orientationchange', () => setViewportUnit(window));
   if (!store.persistent) toast('Saving is off in this browser (private mode or blocked storage). Your work stays only until you close the page. Use Menu > Export to keep it.', 9000);
-  buildLookSheet();
+  buildLookSheet(); buildSamplePicker(); buildBackGallery(); buildHelp();
   try { theme = cleanTheme(JSON.parse(lsGet(LS_LOOK) || 'null')) || theme; } catch (e) { /* bad saved look: keep default */ }
   applyMode(lsGet(LS_THEME) || 'auto');
   let stack = null, cur = 0;
@@ -536,6 +732,7 @@ $('themeBtn').addEventListener('click', () => {
     else { const saved = JSON.parse(lsGet(LS_KEY) || 'null'); if (saved && saved.stack) { stack = normalizeStack(saved.stack); cur = saved.cur || 0; } }
   } catch (e) { stack = null; }
   S.stack = stack || SAMPLES.Flashcards();
+  S.unsaved = !!stack && !S.embedded && !Object.values(SAMPLES).some((mk) => JSON.stringify(mk()) === JSON.stringify(stack)); // saved work that is not a pristine sample
   if (S.stack.theme) setTheme(S.stack.theme); // a theme saved in the stack wins on open
   S.cur = Math.max(0, Math.min(cur, S.stack.cards.length - 1));
   render();

@@ -64,7 +64,9 @@ body {
   overflow: hidden; touch-action: pan-y; user-select: none; -webkit-user-select: none;
 }
 .stage::before { content: ""; position: absolute; inset: 0; pointer-events: none; background: var(--corners); }
-.stage.edit { touch-action: none; background-image: linear-gradient(var(--gridc) 1px, transparent 1px), linear-gradient(90deg, var(--gridc) 1px, transparent 1px); background-size: 20px 20px; }
+.stage.edit { touch-action: none; }
+.stage.edit::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background-image: linear-gradient(var(--gridc) 1px, transparent 1px), linear-gradient(90deg, var(--gridc) 1px, transparent 1px); background-size: 20px 20px; }
+.stage-back { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
 @media (prefers-reduced-motion: no-preference) {
   .stage.slide-next { animation: slideNext .18s ease-out; }
   .stage.slide-prev { animation: slidePrev .18s ease-out; }
@@ -86,9 +88,9 @@ body {
   font: 17px var(--font-ui); color: var(--ink); background: var(--field-bg); border: var(--border);
   border-radius: var(--radius-field); padding: 6px 8px; resize: none; box-shadow: var(--field-shadow);
 }
-.o-text { font: 700 19px/1.35 var(--font-text); color: var(--ink); white-space: pre-wrap; overflow: hidden; overflow-wrap: anywhere; text-shadow: var(--text-shadow); }
+.o-text { font: 700 19px/1.35 var(--font-text); color: var(--card-ink, var(--ink)); white-space: pre-wrap; overflow: hidden; overflow-wrap: anywhere; text-shadow: var(--text-shadow); }
 .o-image { object-fit: contain; display: block; border-radius: var(--radius-field); box-shadow: var(--img-shadow); }
-.o-image-empty { display: flex; align-items: center; justify-content: center; text-align: center; border: 2px dashed var(--ink-soft); border-radius: var(--radius-field); color: var(--ink-soft); font-size: 13px; padding: 4px; }
+.o-image-empty { display: flex; align-items: center; justify-content: center; text-align: center; border: 2px dashed var(--card-ink, var(--ink-soft)); border-radius: var(--radius-field); color: var(--card-ink, var(--ink-soft)); font-size: 13px; padding: 4px; }
 
 .stage.edit .obj > * { pointer-events: none; }
 .stage.edit .obj { cursor: move; touch-action: none; }
@@ -157,7 +159,7 @@ dialog.ps-modal { position: fixed; top: 50%; left: 50%; margin: 0; transform: tr
 .unsupported h1 { font-size: 18px; margin: 0 0 6px; }
 .unsupported p { margin: 0; }
 /* Flex gap is missing before Safari 14.1: space with margins instead (root gets .no-flex-gap) */
-.no-flex-gap .bar > * + *, .no-flex-gap .dlg-foot > * + * { margin-left: var(--space); }
+.no-flex-gap .bar > * + *, .no-flex-gap .dlg-foot > * + *, .no-flex-gap .dlg-head > * + * { margin-left: var(--space); }
 .no-flex-gap .btn > * + * { margin-left: 6px; }
 .no-flex-gap .row, .no-flex-gap .swatches { margin: -4px; }
 .no-flex-gap .row > *, .no-flex-gap .swatches > * { margin: 4px; }
@@ -165,3 +167,69 @@ dialog.ps-modal { position: fixed; top: 50%; left: 50%; margin: 0; transform: tr
 .no-flex-gap label > * + * { margin-top: 3px; }
 .no-flex-gap label.inline > * + * { margin-top: 0; margin-left: 8px; }
 .no-flex-gap .look-tile > * + * { margin-top: 4px; }
+
+/* Dialog header: title plus a real close button (X). Escape, tapping outside and Android Back also close; see app.ts. */
+.dlg-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; box-shadow: inset 0 -4px 0 var(--accent); }
+.dlg-head > span { min-width: 0; overflow-wrap: anywhere; }
+.dlg-x { font: 700 24px/1 var(--font-ui); padding: 0; text-transform: none; letter-spacing: 0; flex: none; }
+.dlg-x::before, .dlg-x::after { content: none !important; }
+
+/* Sheets: bottom panels that leave the page visible, so a change shows at once. */
+:root { --sheet-h: min(calc(var(--vh, 1vh) * 50), 440px); }
+dialog.sheet { top: auto; bottom: 0; left: 0; right: 0; margin: 0 auto; width: min(100vw, 520px); max-width: 100vw; max-height: var(--sheet-h); border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
+dialog.sheet::backdrop { background: transparent; }
+dialog.sheet form { max-height: var(--sheet-h); }
+dialog.sheet.ps-modal { top: auto; bottom: 0; left: 50%; transform: translateX(-50%); box-shadow: var(--dlg-shadow); }
+dialog.under { visibility: hidden; }
+dialog.under::backdrop { background: transparent; }
+body.sheet-open .stage-wrap { padding-bottom: calc(var(--sheet-h) + 6px); }
+.seg { display: flex; gap: 6px; }
+.seg .btn { flex: 1 1 0; }
+.btn[aria-pressed="true"] { background-color: var(--accent) !important; background-image: none !important; color: var(--on-accent) !important; text-shadow: none !important; }
+
+/* The accent shows in every look: header strip, selected buttons, card buttons, dialog headers and headings. */
+header.bar { position: relative; }
+header.bar::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: var(--accent); pointer-events: none; }
+.o-button { border-bottom: calc(var(--bw) + 3px) solid var(--accent); }
+.dlg-body h3 { border-left: 4px solid var(--accent); padding-left: 6px; }
+
+/* Help */
+.help-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.help-list li { display: flex; gap: 12px; align-items: flex-start; font-size: 15px; line-height: 1.35; }
+.help-list svg { flex: none; width: 28px; height: 28px; fill: none; stroke: var(--ink); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.help-list code { display: block; margin-top: 4px; padding: 4px 8px; font: 14px/1.4 var(--font-mono); white-space: pre; overflow-x: auto; background: var(--field-bg); border: 1px solid var(--edge); border-radius: var(--radius-field); }
+.chip { position: fixed; bottom: 70px; left: 50%; transform: translateX(-50%); z-index: 40; display: flex; gap: 4px; align-items: center; max-width: calc(100vw - 16px); }
+.no-flex-gap .chip > * + * { margin-left: 4px; }
+
+/* Samples */
+.sample-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+.sample-card { display: flex; flex-direction: column; gap: 4px; min-height: var(--touch); padding: 8px; text-align: left; color: var(--ink); background: var(--btn-bg); border: var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow); font: 700 16px/1.25 var(--font-title); cursor: pointer; }
+.sample-card:active { transform: var(--press-t); box-shadow: var(--shadow-press); }
+.sample-card small { display: block; font: 400 13px/1.3 var(--font-ui); }
+.sample-card .count { font: 700 12px var(--font-ui); }
+.sample-pv { display: block; width: 100%; height: 108px; background: var(--fill); border: 1px solid var(--edge); border-radius: var(--radius-field); }
+.pv-b { fill: var(--btn-bg); stroke: var(--edge); stroke-width: 4; }
+.pv-t { fill: var(--ink-soft); }
+.pv-f { fill: var(--field-bg); stroke: var(--edge); stroke-width: 3; }
+.pv-i { fill: var(--accent); opacity: .55; }
+.no-flex-gap .sample-card > * + * { margin-top: 4px; }
+
+/* Picture chooser (Image properties and card background) */
+.imgpick { display: flex; flex-direction: column; gap: 8px; }
+.imgpick-zone { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 120px; padding: 12px; text-align: center; font: 700 16px var(--font-ui); color: var(--ink); background: var(--field-bg); border: 2px dashed var(--ink-soft); border-radius: var(--radius-lg); cursor: pointer; }
+.imgpick-zone:focus-within { outline: 3px solid var(--focus); outline-offset: 2px; }
+.imgpick-zone.over { border-style: solid; border-color: var(--accent); }
+.imgpick-zone svg { width: 44px; height: 44px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.imgpick-zone small { font: 400 13px var(--font-ui); }
+.imgpick-zone input { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
+.imgpick-cur { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.imgpick-thumb { width: 88px; height: 88px; object-fit: contain; background: repeating-conic-gradient(#ccc 0 25%, #fff 0 50%) 0 0 / 16px 16px; border: var(--border); border-radius: var(--radius-field); }
+.no-flex-gap .imgpick > * + * { margin-top: 8px; }
+
+/* Card background gallery */
+.back-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 8px; }
+.back-tile { display: flex; flex-direction: column; gap: 3px; min-height: var(--touch); padding: 4px; text-align: center; color: var(--ink); background: transparent; border: 2px solid transparent; border-radius: 10px; font: 600 12px/1.2 var(--font-ui); cursor: pointer; }
+.back-tile[aria-pressed="true"] { border-color: var(--focus); }
+.back-swatch { display: block; height: 48px; border: 1px solid var(--edge); border-radius: 8px; background-color: var(--fill); }
+.no-flex-gap .back-tile > * + * { margin-top: 3px; }
+@media (prefers-reduced-motion: reduce) { .sample-card:active, .btn:active { transform: none !important; } }

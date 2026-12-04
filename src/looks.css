@@ -41,8 +41,6 @@
   --page-bg: repeating-conic-gradient(#1c1c1c 0 25%, #2a2a2a 0 50%) 0 0 / 4px 4px; }
 [data-look="retro"] .bar.tools, [data-look="retro"] .bar.bottom { --bar-fill: var(--btn-bg); --bar-ink: var(--ink); }
 [data-look="retro"] .bar { border-bottom-color: var(--edge); }
-[data-look="retro"] .dlg-head { display: flex; justify-content: space-between; align-items: center; }
-[data-look="retro"] .dlg-head::after { content: "x"; width: 18px; height: 18px; font: 700 12px/16px var(--font-pixel); text-align: center; text-transform: none; color: var(--ink); background: var(--btn-bg); box-shadow: inset 1px 1px 0 var(--hi), inset -1px -1px 0 var(--lo); }
 html[data-look="retro"], [data-look="retro"] body { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' shape-rendering='crispEdges'%3E%3Cpath d='M1 1h2v12H1zM3 3h2v2H3zM5 5h2v2H5zM7 7h2v2H7zM3 9h2v2H3zM5 11h2v2H5zM3 5h2v4H3z' fill='%23fff' stroke='%23000'/%3E%3C/svg%3E") 1 1, default; }
 
 /* ---- 2. Tidy Boxes: bento tiles of different sizes, soft and flat ---- */
@@ -125,7 +123,7 @@ html[data-look="retro"], [data-look="retro"] body { cursor: url("data:image/svg+
 [data-look="gadget"] .btn:disabled::before { display: none; }
 [data-look="gadget"] .counter { color: #b9ff9e; background: #16210f; padding: 6px 8px; border-radius: 3px; box-shadow: inset 0 2px 5px #000; font-family: var(--font-mono); text-shadow: 0 0 5px rgba(150, 255, 120, .7); letter-spacing: .1em; }
 [data-look="gadget"] .title::after { content: " MK-II"; font-size: 10px; letter-spacing: .1em; opacity: .85; }
-[data-look="gadget"] .dlg-head::after { content: "  PS-200 / REV B"; font-size: 10px; opacity: .85; }
+[data-look="gadget"] .dlg-head > span::after { content: "  PS-200 / REV B"; font-size: 10px; opacity: .85; }
 [data-look="gadget"] .swatch { box-shadow: inset 0 0 0 3px rgba(255, 255, 255, .35), inset 0 -4px 6px rgba(0, 0, 0, .35), 0 3px 4px rgba(0, 0, 0, .5); }
 [data-look="gadget"][data-scheme="light"] { --paper: #8f8f88; --paper-2: #cfcdc4; --surface: #e8e6dc; --ink: #1a1a18; --ink-soft: #46463f; --edge: #55554d; --shade: #1a1a18; --hi: #ffffff; --lo: #a5a398; --accent: #c43a12; --on-accent: #ffffff; --bar-ink: #1a1a18; --btn-bg: #d7d5ca; --field-bg: #f5f4ec; --danger: #a01010; --focus: #0b3fa8;
   --page-bg: repeating-linear-gradient(90deg, rgba(255, 255, 255, .07) 0 1px, transparent 1px 3px), #8f8f88; --bar-fill: linear-gradient(#dcdad0, #b9b7ac); }
@@ -319,7 +317,7 @@ html[data-look="retro"], [data-look="retro"] body { cursor: url("data:image/svg+
 [data-look="terminal"] .btn::before, [data-look="terminal"] .o-button::before { content: "[ "; white-space: pre; }
 [data-look="terminal"] .btn::after, [data-look="terminal"] .o-button::after { content: " ]"; white-space: pre; }
 [data-look="terminal"] .btn:active:not(:disabled), [data-look="terminal"] .o-button:active { background: var(--ink); color: var(--paper); text-shadow: none; }
-[data-look="terminal"] .btn.primary, [data-look="terminal"] .btn.on { background: var(--ink); color: var(--paper); text-shadow: none; }
+[data-look="terminal"] .btn.primary, [data-look="terminal"] .btn.on, [data-look="terminal"] .btn[aria-pressed="true"] { background: var(--ink); color: var(--paper); text-shadow: none; }
 [data-look="terminal"] .btn:disabled { border: 0; text-decoration: line-through; }
 [data-look="terminal"] .stage { border: 4px double var(--edge); }
 [data-look="terminal"] dialog { border: 4px double var(--edge); }
