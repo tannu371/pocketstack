@@ -14,34 +14,27 @@ Menu > **Look and color** opens a sheet with a preview tile per look, 10 named c
 
 Looks are CSS-variable packs in `src/looks.css`: root `data-look="<id>"` plus `data-scheme="light|dark"`, a shared token set (color and shape tokens), and a few look-specific rules. One layout lives in `src/style.css`. The picked color sets `--accent`; `--on-accent` is black or white, whichever has more contrast (`onAccent` in `src/themes.ts`, always at least 4.5:1). The pick is saved in localStorage (`pocketstack.look`) and in the stack (`theme`), which wins on open. Northern Lights animates only under `prefers-reduced-motion: no-preference`.
 
-| Plain name | id | Style |
+| Plain name | id | Based on |
 |---|---|---|
-| Paper & Ink | paper | Default retro-Mac |
-| Squishy | squishy | Claymorphism |
-| Bold Blocks | blocks | Vibrant flat blocks |
-| Soft Pillow | pillow | Soft UI / neumorphism |
-| Real Life | reallife | Skeuomorphism |
-| Clean Paper | clean | Minimal / Swiss |
-| Tidy Boxes | boxes | Bento grid |
-| Flat Color | flat | Flat design |
-| Cards & Shadows | cards | Material elevation |
-| Frosted Glass | frosted | Glassmorphism |
-| Water Drops | drops | Liquid glass |
-| Northern Lights | aurora | Animated aurora glow |
-| Midnight | midnight | True-black OLED dark |
-| Chunky Outline | chunky | Neubrutalism |
-| Shiny 2000 | shiny | Retro Y2K |
-| Neon Control Room | neon | Cyberpunk HUD |
-| Floating Layers | layers | Spatial / organic depth |
+| Old Computer (default) | retro | 90s desktop OS, Win95, Classic Mac, pixel art |
+| Tidy Boxes | boxes | Bento grid, Flat 2.0, Material |
+| Clean Grid | grid | Swiss / typographic grid, minimalism, monochrome |
+| Warm Paper | warm | Warm editorial, magazine, archival, Japandi |
+| Gadget Panel | gadget | Industrial hardware UI, skeuomorphism, functionalist |
+| Midnight Glow | glow | Obsidian / dark SaaS glow, OLED dark, aurora (always dark) |
+| Floating Glass | glass | Spatial / liquid glass, glassmorphism, holographic |
+| Neon Command | neon | Cyberpunk / tactical HUD (always dark) |
+| Chunky Outline | chunky | Neubrutalism, vibrant block, Memphis, anti-design |
+| Squishy Toy | toy | Claymorphism / 3D toy, neumorphism, gamified UI |
+| Sketchbook | sketch | Hand-drawn, doodle, sticker UI |
+| Cutout Collage | collage | Zine, maximalism, acid graphics |
+| Shiny 2000 | shiny | Y2K / Frutiger Aero gloss, vaporwave |
+| Green Screen | terminal | Terminal / ASCII TUI, cassette futurism / CRT (always dark; text follows the accent) |
+| Cinema Scroll | cinema | Scrollytelling / 3D, isometric 3D, kinetic type (CSS 3D only, no WebGL; flat without 3D support or with reduced motion) |
 
-What sets the six near-neighbours apart:
+Old look ids from earlier versions (saved in the browser or in a stack) are mapped by `LOOK_MIGRATION` in `src/themes.ts`: paper to retro, squishy and pillow to toy, blocks and chunky to chunky, reallife to gadget, clean to grid, boxes/flat/cards to boxes, frosted and drops to glass, aurora and midnight to glow, shiny to shiny, neon to neon, layers to cinema. Unknown ids become Old Computer.
 
-- **Clean Paper**: airy. 1px light hairlines, wider spacing (`--space` 14px, bar and dialog padding 14-20px), serif italic titles and card text over sans buttons, transparent buttons, one accent (red, only on primary buttons).
-- **Flat Color**: solid saturated fills (blue page, green bar, yellow buttons), no shadows, no borders, 2px corners, heavy uppercase type.
-- **Cards & Shadows**: white cards with layered shadows, 8px corners, uppercase buttons, and the "+ Button" tool becomes a round floating action button (56px, bottom right) in edit mode.
-- **Frosted Glass**: 18px blur with 38-50% translucent panels and 1px light borders. No gloss, no heavy shadows.
-- **Water Drops**: pill shapes (999px), a white specular oval at the top of every button, and a cyan and pink inner glow.
-- **Northern Lights**: always dark. Three blurred color bands drift behind everything (`body::before`, transform animation, still under `prefers-reduced-motion: reduce`). Panels and buttons have accent-colored glowing edges.
+The 15 are told apart by shape, type and surface: grid tiles, hairlines, serif paper, LED panel, black glow, blurred glass, clipped HUD, thick outlines, clay, wobbly pen, torn paper, gel gloss, terminal text, 3D camera.
 
 ## Disabled controls
 A disabled button has no fill, no shadow and a 2px dashed border in the text color, so it reads as "not available" by shape, not by fading. Text keeps at least 3:1 (it uses `--ink-soft`, or `--bar-ink` inside bars). Opacity is not used.
@@ -51,37 +44,33 @@ A disabled button has no fill, no shadow and a 2px dashed border in the text col
 
 | Look | Scheme | Lowest body text | Lowest large text / disabled | Weakest element |
 |---|---|---|---|---|
-| Paper & Ink | light | 8.26:1 | 6.36:1 | menu button.btn "Close" |
-| Paper & Ink | dark | 8.59:1 | 7:1 | menu button.btn "Close" |
-| Squishy | light | 7.09:1 | 4.82:1 | menu button.btn "Close" |
-| Squishy | dark | 6.87:1 | 5.94:1 | menu h3 "Cards and backgrounds" |
-| Bold Blocks | light | 5.52:1 | 6.75:1 | menu button.btn "Close" |
-| Bold Blocks | dark | 5.49:1 | 6.12:1 | play #modeBtn "Edit" |
-| Soft Pillow | light | 5.62:1 | 4.03:1 | menu button.btn "Close" |
-| Soft Pillow | dark | 7.04:1 | 6.08:1 | menu h3 "Cards and backgrounds" |
-| Real Life | light | 7.07:1 | 5.79:1 | menu button.btn "Close" |
-| Real Life | dark | 7.23:1 | 6.53:1 | menu #exportJsonBtn "Export JSON (.stack.json" |
-| Clean Paper | light | 6.2:1 | 6.41:1 | menu button.btn "Close" |
-| Clean Paper | dark | 7.6:1 | 7.99:1 | menu button.btn "Close" |
-| Tidy Boxes | light | 6.02:1 | 5.71:1 | menu button.btn "Close" |
-| Tidy Boxes | dark | 7.61:1 | 7.62:1 | menu button.btn "Close" |
-| Flat Color | light | 5.27:1 | 5.27:1 | play #title "Reading Log" |
-| Flat Color | dark | 6.88:1 | 6.81:1 | play #title "Reading Log" |
-| Cards & Shadows | light | 7.05:1 | 5.79:1 | menu h3 "Cards and backgrounds" |
-| Cards & Shadows | dark | 7.88:1 | 7.4:1 | menu h3 "Cards and backgrounds" |
-| Frosted Glass | light | 5.71:1 | 6.03:1 | menu button.btn "Close" |
-| Frosted Glass | dark | 7.83:1 | 6.21:1 | menu p.help "Edit mode: tap an object" |
-| Water Drops | light | 5.11:1 | 5.58:1 | menu button.btn "Close" |
-| Water Drops | dark | 4.65:1 | 6.93:1 | menu (scrolled) #exportJsonBtn "Export JSON (.stack.json" |
-| Northern Lights | dark | 11.07:1 | 8.65:1 | look sheet h3 "Look" |
-| Midnight | dark | 8:1 | 8.87:1 | menu button.btn "Close" |
+| Old Computer | light | 6.25:1 | 6.25:1 | menu h3 "Stack" |
+| Old Computer | dark | 7.13:1 | 7.17:1 | look sheet #lookH "Look and color" |
+| Tidy Boxes | light | 6.02:1 | 5.62:1 | menu button.btn "Close" |
+| Tidy Boxes | dark | 7.61:1 | 7.61:1 | menu button.btn "Close" |
+| Clean Grid | light | 4.96:1 | 7.39:1 | menu button.btn "Close" |
+| Clean Grid | dark | 7.38:1 | 8.9:1 | menu button.btn "Close" |
+| Warm Paper | light | 6.32:1 | 5.76:1 | menu button.btn "Close" |
+| Warm Paper | dark | 7.86:1 | 6.94:1 | menu h3 "Cards and backgrounds" |
+| Gadget Panel | light | 5.28:1 | 5.72:1 | menu button.btn "Close" |
+| Gadget Panel | dark | 6.29:1 | 6.29:1 | menu h3 "Cards and backgrounds" |
+| Midnight Glow | dark | 7.59:1 | 8.98:1 | menu button.btn "Close" |
+| Floating Glass | light | 6.86:1 | 6.51:1 | menu button.btn "Close" |
+| Floating Glass | dark | 9.51:1 | 7.96:1 | play #counter "1 / 2" |
+| Neon Command | dark | 11.48:1 | 8.56:1 | menu h3 "Cards and backgrounds" |
 | Chunky Outline | light | 5.14:1 | 8.52:1 | menu button.btn "Close" |
 | Chunky Outline | dark | 6.27:1 | 6.27:1 | play #title "Reading Log" |
-| Shiny 2000 | light | 5.79:1 | 5.93:1 | menu button.btn "Close" |
-| Shiny 2000 | dark | 5.91:1 | 7.5:1 | menu #exportJsonBtn "Export JSON (.stack.json" |
-| Neon Control Room | dark | 11.48:1 | 8.56:1 | menu h3 "Cards and backgrounds" |
-| Floating Layers | light | 6.14:1 | 5.54:1 | menu button.btn "Close" |
-| Floating Layers | dark | 6.88:1 | 7.28:1 | menu button.btn "Close" |
+| Squishy Toy | light | 6.67:1 | 4.9:1 | menu button.btn "Close" |
+| Squishy Toy | dark | 5.43:1 | 5.94:1 | edit button.btn "+ Text" |
+| Sketchbook | light | 4.82:1 | 5.78:1 | menu button.btn "Close" |
+| Sketchbook | dark | 6.7:1 | 6.29:1 | play #menuBtn "Menu" |
+| Cutout Collage | light | 5.11:1 | 7.12:1 | menu button.btn "Close" |
+| Cutout Collage | dark | 5.26:1 | 7.9:1 | play #title "Reading Log" |
+| Shiny 2000 | light | 7.85:1 | 5.61:1 | menu #exportJsonBtn "Export JSON (.stack.json" |
+| Shiny 2000 | dark | 5.34:1 | 6.81:1 | play #modeBtn "Edit" |
+| Green Screen | dark | 9.62:1 | 7.48:1 | menu h3 "Cards and backgrounds" |
+| Cinema Scroll | light | 5.04:1 | 7.02:1 | menu button.btn "Close" |
+| Cinema Scroll | dark | 8.75:1 | 8.23:1 | menu h3 "Cards and backgrounds" |
 
 Body text is 4.5:1 or better everywhere; large text and disabled controls are 3:1 or better. Pure helper functions are tested in `test/contrast.test.ts`.
 

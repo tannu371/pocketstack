@@ -11,7 +11,7 @@ A tiny HyperCard for your phone. Build a stack of cards with buttons, text, fiel
 6. **Undo / Redo** are in the tool bar. Your work saves automatically in this browser (localStorage).
 
 ## Looks and colors
-Menu > Look and color picks one of 17 looks (Paper & Ink, Squishy, Bold Blocks, Soft Pillow, Real Life, Clean Paper, Tidy Boxes, Flat Color, Cards & Shadows, Frosted Glass, Water Drops, Northern Lights, Midnight, Chunky Outline, Shiny 2000, Neon Control Room, Floating Layers) and an accent color. The choice is saved in the browser and inside the stack, so an exported file opens with the same look. Details: `docs/design.md`.
+Menu > Look and color picks one of 15 looks (Old Computer, Tidy Boxes, Clean Grid, Warm Paper, Gadget Panel, Midnight Glow, Floating Glass, Neon Command, Chunky Outline, Squishy Toy, Sketchbook, Cutout Collage, Shiny 2000, Green Screen, Cinema Scroll) and an accent color. The choice is saved in the browser and inside the stack, so an exported file opens with the same look. Details: `docs/design.md`.
 
 ## Scripts
 ```

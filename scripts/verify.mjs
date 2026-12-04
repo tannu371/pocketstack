@@ -161,7 +161,7 @@ await shot(p3, '07-dark');
 
 // ---- Looks: every look at 390x844 (no sideways scroll, targets >= 44px, no console errors), one screenshot each ----
 const LOOKS = await page.evaluate(() => [...document.querySelectorAll('.look-tile')].map((b) => [b.dataset.lookId, b.querySelector('.pv-page').nextElementSibling.textContent]));
-assert.equal(LOOKS.length, 17, 'looks in the sheet');
+assert.equal(LOOKS.length, 15, 'looks in the sheet');
 const ctx4 = await mk({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true, reducedMotion: 'reduce', colorScheme: 'light' });
 const p4 = await ctx4.newPage();
 p4.on('pageerror', (e) => errors.push('looks ' + e.message));
@@ -203,11 +203,11 @@ for (const [id, name] of LOOKS) {
 }
 // accent: swatch + custom color, on-accent text stays readable, reduced motion holds still
 await p4.click('#menuBtn'); await p4.click('#lookBtn');
-await p4.click('.look-tile[data-look-id="aurora"]'); await p4.click('.swatch[aria-label="Mint"]');
+await p4.click('.look-tile[data-look-id="terminal"]'); await p4.click('.swatch[aria-label="Mint"]');
 assert.equal(await p4.evaluate(() => document.documentElement.style.getPropertyValue('--accent')), '#2fc7a0');
 await p4.fill('#customColor', '#102a43');
 assert.equal(await p4.evaluate(() => document.documentElement.style.getPropertyValue('--on-accent')), '#ffffff');
-assert.equal(await p4.evaluate(() => getComputedStyle(document.body).animationName), 'none', 'northern lights holds still with reduced motion');
+assert.equal(await p4.evaluate(() => getComputedStyle(document.body, '::after').animationName), 'none', 'green screen holds still with reduced motion');
 await p4.click('.look-tile[data-look-id="neon"]');
 assert.equal(await p4.evaluate(() => document.documentElement.dataset.scheme), 'dark', 'neon is always dark');
 await p4.click('#lookDlg .btn.primary');
@@ -220,8 +220,8 @@ const p5 = await ctx5.newPage(); p5.on('pageerror', (e) => errors.push('p5 ' + e
 await p5.goto(pathToFileURL(out4).href); await p5.waitForSelector('.obj');
 assert.equal(await p5.evaluate(() => document.documentElement.dataset.look), 'neon', 'friend sees the same look');
 assert.equal(await p5.evaluate(() => document.documentElement.style.getPropertyValue('--accent')), '#102a43');
-await p5.click('#menuBtn'); await p5.click('#lookBtn'); await p5.click('.look-tile[data-look-id="clean"]');
-assert.equal(await p5.evaluate(() => document.documentElement.dataset.look), 'clean', 'viewer can still change it');
+await p5.click('#menuBtn'); await p5.click('#lookBtn'); await p5.click('.look-tile[data-look-id="grid"]');
+assert.equal(await p5.evaluate(() => document.documentElement.dataset.look), 'grid', 'viewer can still change it');
 await p4.reload(); await p4.waitForSelector('.obj');
 assert.equal(await p4.evaluate(() => document.documentElement.dataset.look), 'neon', 'look is remembered');
 await ctx5.close();
@@ -235,7 +235,7 @@ console.log('looks ok: ' + LOOKS.length);
 // ---- Real rendered text contrast of every look (screenshot pixels under the text), fails below 4.5:1 (3:1 for large text and disabled controls) ----
 const themeSrc = readFileSync(join(root, 'src', 'themes.ts'), 'utf8');
 const lookDefs = [...themeSrc.matchAll(/id: '(\w+)', name: '([^']+)'[^}]*?(dark: true)?\s*\}/g)].map((m) => ({ id: m[1], name: m[2], dark: !!m[3] }));
-assert.equal(lookDefs.length, 17);
+assert.equal(lookDefs.length, 15);
 const audit = await auditContrast(browser, url, lookDefs);
 writeFileSync(join(root, 'shots', 'contrast.json'), JSON.stringify(audit.rows, null, 1));
 console.log('contrast: ' + audit.rows.length + ' look/scheme pairs, lowest body text ' + Math.min(...audit.rows.map((r) => r.body ?? 99)) + ':1');

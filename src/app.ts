@@ -1,7 +1,7 @@
 // PocketStack app: player + editor. Runs fully offline, no network calls.
 import { CARD_W, CARD_H, jsonForHtml, newObject, newStack, normalizeStack, parseStack, uid, type Card, type ObjectType, type Stack, type StackObject } from './format';
 import { SAMPLES } from './samples';
-import { DEFAULT_LOOK, LOOKS, SWATCHES, cleanTheme, lookById, onAccent, type Theme } from './themes';
+import { DEFAULT_LOOK, LOOKS, SWATCHES, cleanTheme, lookById, onAccent, phosphor, type Theme } from './themes';
 import { ScriptError, parseScript, runHandlerAsync, type Host, type HostRef, type Parsed } from './script';
 import { chooseExportRoute, createStore, detectExportEnv, installDialogShim, missingFeatures, readText, setViewportUnit, supportsFlexGap } from './compat';
 
@@ -81,7 +81,6 @@ function fit() {
   S.scale = Math.max(0.3, Math.min(aw / CARD_W, ah / CARD_H, 1.8));
   $('box').style.width = CARD_W * S.scale + 'px';
   $('box').style.height = CARD_H * S.scale + 'px';
-  $('stage').style.transform = 'scale(' + S.scale + ')';
   $('stage').style.setProperty('--s', S.scale);
 }
 
@@ -458,6 +457,10 @@ function paint(el: HTMLElement, t: Theme): void {
     el.style.setProperty('--accent', t.accent); el.style.setProperty('--on-accent', onAccent(t.accent));
     el.style.setProperty('--accent-rgb', ((n >> 16) & 255) + ', ' + ((n >> 8) & 255) + ', ' + (n & 255)); // for the rgba() fallback of color-mix()
   } else { el.style.removeProperty('--accent'); el.style.removeProperty('--on-accent'); el.style.removeProperty('--accent-rgb'); }
+  // Green Screen: all text follows the accent (lightened until it reads on black)
+  const ph = ['--ink', '--ink-soft', '--edge', '--bar-ink', '--focus'];
+  if (t.look === 'terminal' && t.accent) { const c = phosphor(t.accent); el.style.setProperty('--ink', c.ink); el.style.setProperty('--ink-soft', c.soft); el.style.setProperty('--edge', c.ink); el.style.setProperty('--bar-ink', c.ink); }
+  else for (const k of ph) if (k !== '--focus') el.style.removeProperty(k);
 }
 function setTheme(t: Theme): void {
   theme = cleanTheme(t) || { look: DEFAULT_LOOK };
