@@ -46,5 +46,13 @@ User request: "Writing script for non-technical people will be difficult. Can we
 2. A browser check SHALL build a button from steps, switch to Advanced, edit text, Play, and also run after export and reopen from `file://`, in Chromium, Firefox and WebKit.
 3. A 6 MB image and a 40-step button SHALL not make the dialog slow.
 
+### R6. Share and open (added 2026-12-04, during the work, from a second request)
+1. THE SYSTEM SHALL add the commands `open link <value>` and `copy <value>` and the value `all fields` to PocketTalk, and every earlier script SHALL stay valid.
+2. IF a link does not start with http, https, mailto or tel, or has a space, or is over 2048 characters THEN THE SYSTEM SHALL stop the script with a plain error and SHALL NOT open anything.
+3. WHEN a script opens a link THE SYSTEM SHALL ask "This stack wants to open ... Open it?" with Open and Cancel every time, and SHALL open nothing on Cancel.
+4. WHEN a script copies text THE SYSTEM SHALL use the clipboard, else the old copy command, else show a box with the text and a Select all button, and SHALL say "Copied" when it worked.
+5. WHEN either command runs from a card opening THE SYSTEM SHALL stop with a plain error (only a tap may start them).
+6. THE SYSTEM SHALL offer the steps "Open a web link" and "Copy my answers to the clipboard" in a "Share and open" group, and the recipe "Copy all answers".
+
 ## Out of scope
 New script commands, changing sizes or positions by step, arithmetic other than "add", comments in steps, the Kiro IDE spec review flow.

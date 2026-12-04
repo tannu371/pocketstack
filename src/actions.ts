@@ -6,7 +6,7 @@ export type ActionEvent = 'mouseUp' | 'openCard';
 export type Dir = 'next' | 'prev' | 'first' | 'last';
 export type ObjKind = 'button' | 'field' | 'text' | 'image';
 export type Obj = { kind: 'me' } | { kind: ObjKind; name: string };
-export type Value = { t: 'text'; v: string } | { t: 'num'; v: number } | { t: 'field'; name: string } | { t: 'counter'; name: string };
+export type Value = { t: 'text'; v: string } | { t: 'num'; v: number } | { t: 'field'; name: string } | { t: 'counter'; name: string } | { t: 'allfields' };
 export type Target = Obj | { kind: 'counter'; name: string };
 export type CondOp = 'is' | 'isnot' | 'contains' | 'more' | 'less';
 export interface Cond { left: Value; op: CondOp; right: Value }
@@ -21,13 +21,15 @@ export type Step =
   | { k: 'answer'; value: Value }
   | { k: 'ask'; question: Value; keep?: Target }
   | { k: 'beep' }
+  | { k: 'openLink'; url: Value }
+  | { k: 'copy'; value: Value }
   | { k: 'if'; cond: Cond; then: Step[]; else: Step[] }
   | { k: 'repeat'; count: Value; body: Step[] };
 export type StepsResult = { ok: true; event: ActionEvent; steps: Step[] } | { ok: false; reason: string };
 
 export const OBJ_KINDS: readonly ObjKind[] = ['button', 'field', 'text', 'image'];
 // Words PocketTalk already uses. A counter cannot have one of these names.
-const RESERVED = new Set('it me true false empty random number of cards card field button text image not and or contains is then else end times to into go show hide set put add global play beep ask answer if repeat on next prev previous first last name visible left top width height'.split(' '));
+const RESERVED = new Set('it me all fields link open copy true false empty random number of cards card field button text image not and or contains is then else end times to into go show hide set put add global play beep ask answer if repeat on next prev previous first last name visible left top width height'.split(' '));
 
 // "Total pages" -> "total_pages". Always a valid, one-word counter name.
 export function counterName(label: string): string {
@@ -42,7 +44,7 @@ export const counterLabel = (name: string): string => name.replace(/_/g, ' ').tr
 const nameCode = (n: string): string => (/^[a-z_][a-z0-9_]*$/.test(n) && !RESERVED.has(n) ? n : counterName(n));
 const q = (s: string): string => '"' + String(s).replace(/"/g, "'").replace(/[\r\n]+/g, ' ') + '"';
 const numText = (n: number): string => { const v = Number.isFinite(n) && n >= 0 ? n : 0; const s = String(v); return /e/i.test(s) ? v.toFixed(6).replace(/0+$/, '').replace(/\.$/, '') : s; };
-const valueCode = (v: Value): string => v.t === 'text' ? q(v.v) : v.t === 'num' ? numText(v.v) : v.t === 'field' ? 'field ' + q(v.name) : nameCode(v.name);
+const valueCode = (v: Value): string => v.t === 'text' ? q(v.v) : v.t === 'num' ? numText(v.v) : v.t === 'field' ? 'field ' + q(v.name) : v.t === 'allfields' ? 'all fields' : nameCode(v.name);
 const objCode = (o: Obj): string => o.kind === 'me' ? 'me' : o.kind + ' ' + q(o.name);
 const targetCode = (t: Target): string => t.kind === 'counter' ? nameCode(t.name) : objCode(t);
 const OPS: Record<CondOp, string> = { is: '=', isnot: '<>', contains: 'contains', more: '>', less: '<' };
@@ -60,6 +62,8 @@ function lines(steps: Step[], pad: string, out: string[]): void {
       case 'answer': out.push(pad + 'answer ' + valueCode(s.value)); break;
       case 'ask': out.push(pad + 'ask ' + valueCode(s.question)); if (s.keep) out.push(pad + 'put it into ' + targetCode(s.keep)); break;
       case 'beep': out.push(pad + 'play beep'); break;
+      case 'openLink': out.push(pad + 'open link ' + valueCode(s.url)); break;
+      case 'copy': out.push(pad + 'copy ' + valueCode(s.value)); break;
       case 'if':
         out.push(pad + 'if ' + valueCode(s.cond.left) + ' ' + OPS[s.cond.op] + ' ' + valueCode(s.cond.right) + ' then');
         lines(s.then, pad + '  ', out);
@@ -100,6 +104,7 @@ function value(e: Expr): Value {
     if (typeof e.v === 'number') return { t: 'num', v: e.v };
     return no('it uses true or false');
   }
+  if (e.k === 'allfields') return { t: 'allfields' };
   if (e.k === 'var') { if (RESERVED.has(e.n)) return no('it uses the last answer'); return { t: 'counter', name: e.n }; }
   if (e.k === 'get' && e.ref.kind === 'field' && e.prop === 'text' && e.ref.name && e.ref.name.k === 'lit' && typeof e.ref.name.v === 'string') return { t: 'field', name: e.ref.name.v };
   return no('it joins words or does math');
@@ -145,6 +150,8 @@ function convert(list: Stmt[]): Step[] {
         out.push(step); break;
       }
       case 'beep': out.push({ k: 'beep' }); break;
+      case 'open': out.push({ k: 'openLink', url: value(s.e) }); break;
+      case 'copy': out.push({ k: 'copy', value: value(s.e) }); break;
       case 'global': return no('it sets up counters with a global line');
       case 'if': {
         const c = s.cond;
@@ -180,7 +187,7 @@ export function scriptToSteps(text: string): StepsResult {
 
 // Plain words for a step, used for screen reader names.
 export function valueWords(v: Value): string {
-  return v.t === 'text' ? '"' + v.v + '"' : v.t === 'num' ? String(v.v) : v.t === 'field' ? 'the text of ' + v.name : counterLabel(v.name);
+  return v.t === 'text' ? '"' + v.v + '"' : v.t === 'num' ? String(v.v) : v.t === 'field' ? 'the text of ' + v.name : v.t === 'allfields' ? 'all fields on this card' : counterLabel(v.name);
 }
 export const objWords = (o: Obj): string => (o.kind === 'me' ? 'this button' : o.name);
 export function stepWords(s: Step): string {
@@ -195,6 +202,8 @@ export function stepWords(s: Step): string {
     case 'answer': return 'Show the message ' + valueWords(s.value);
     case 'ask': return 'Ask ' + valueWords(s.question);
     case 'beep': return 'Play a beep';
+    case 'openLink': return 'Open the web link ' + valueWords(s.url);
+    case 'copy': return 'Copy ' + valueWords(s.value) + ' to the clipboard';
     case 'if': return 'If ' + valueWords(s.cond.left) + ' ' + ({ is: 'is', isnot: 'is not', contains: 'contains', more: 'is more than', less: 'is less than' } as Record<CondOp, string>)[s.cond.op] + ' ' + valueWords(s.cond.right);
     case 'repeat': return 'Repeat ' + valueWords(s.count) + ' times';
   }

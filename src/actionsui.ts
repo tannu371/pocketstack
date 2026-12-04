@@ -21,6 +21,7 @@ const I = {
   next: 'M5 12h14|M13 6l6 6-6 6', prev: 'M19 12H5|M11 6l-6 6 6 6', first: 'M6 5v14|M18 12H9|M13 7l-5 5 5 5', last: 'M18 5v14|M6 12h9|M11 7l5 5-5 5', card: 'M6 3h12v18H6z|M9 8h6', pick: 'M5 5h14v14H5z|M9 12h6',
   show: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z|M12 9a3 3 0 100 6 3 3 0 000-6z', hide: 'M3 3l18 18|M10 6a9 9 0 0112 6 12 12 0 01-3 3.5|M6 7.5A12 12 0 002 12s4 7 10 7a9 9 0 004-1',
   text: 'M5 6h14|M12 6v12|M9 18h6', mem: 'M4 7h16v10H4z|M8 11h8', add: 'M12 5v14|M5 12h14', msg: 'M4 5h16v11H9l-5 4z', ask: 'M9 9a3 3 0 116 0c0 2-3 2-3 4|M12 17v1', beep: 'M4 10v4h4l5 4V6L8 10z|M16 9a4 4 0 010 6', iff: 'M6 4v8a4 4 0 004 4h8|M14 12l4 4-4 4', rep: 'M17 2l4 4-4 4|M3 11V9a3 3 0 013-3h15|M7 22l-4-4 4-4|M21 13v2a3 3 0 01-3 3H3',
+  copy: 'M8 8h12v12H8z|M4 16V4h12', link: 'M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1|M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1',
   button: 'M4 8h16v8H4z', field: 'M4 7h16v10H4z|M8 12h4', image: 'M4 5h16v14H4z|M4 16l5-5 4 4 3-3 4 4', me: 'M4 8h16v8H4z|M8 12h8', count: 'M4 4h16v16H4z|M9 9v6|M13 9v6|M17 9v6', clear: 'M4 7h16|M9 7V4h6v3|M6 7l1 13h10l1-13', total: 'M5 5h14l-7 7 7 7H5',
 };
 const KIND_ICON: Record<string, string> = { button: I.button, field: I.field, text: I.text, image: I.image, me: I.me };
@@ -81,8 +82,8 @@ export function makeActionsEditor(ctx: ActionsCtx, area: HTMLElement, ta: HTMLTe
     if (!opts.some((o) => o.value === val)) { opts.push({ value: val, label: v.t === 'num' ? 'Card number ' + v.v : v.t === 'text' ? cur || 'No card' : v.t === 'counter' ? 'Card named by ' + counterLabel(v.name) : 'Card named in a field', hint: 'Not in this stack', icon: I.card }); }
     return choice('Which card', opts, val, (nv) => { set({ t: 'text', v: nv.slice(2) }); change(fk); }, fk);
   }
-  const KIND_LABEL: Record<Value['t'], string> = { text: 'Words', num: 'A number', field: 'Text of a field', counter: 'A counter' };
-  const KIND_ICON2: Record<Value['t'], string> = { text: I.text, num: I.count, field: I.field, counter: I.mem };
+  const KIND_LABEL: Record<Value['t'], string> = { text: 'Words', num: 'A number', field: 'Text of a field', counter: 'A counter', allfields: 'All fields on this card' };
+  const KIND_ICON2: Record<Value['t'], string> = { text: I.text, num: I.count, field: I.field, counter: I.mem, allfields: I.field };
   // A value: typed words, a number, the text of a field, or a counter.
   function valueEditor(label: string, v: Value, kinds: Value['t'][], set: (v: Value) => void, fk: string): HTMLElement {
     const w = mk('div', 'act-val');
@@ -90,7 +91,7 @@ export function makeActionsEditor(ctx: ActionsCtx, area: HTMLElement, ta: HTMLTe
     w.appendChild(choice(label + ': kind of value', kopts, v.t, (k) => {
       const nk = k as Value['t'];
       const f = firstField();
-      set(nk === 'text' ? { t: 'text', v: '' } : nk === 'num' ? { t: 'num', v: 1 } : nk === 'field' ? { t: 'field', name: f ? f.name : '' } : { t: 'counter', name: firstCounter() });
+      set(nk === 'text' ? { t: 'text', v: '' } : nk === 'num' ? { t: 'num', v: 1 } : nk === 'allfields' ? { t: 'allfields' } : nk === 'field' ? { t: 'field', name: f ? f.name : '' } : { t: 'counter', name: firstCounter() });
       change(fk + 'k');
     }, fk + 'k'));
     if (v.t === 'text') {
@@ -104,10 +105,11 @@ export function makeActionsEditor(ctx: ActionsCtx, area: HTMLElement, ta: HTMLTe
       const opts: ChoiceOption[] = fs.map((o) => ({ value: o.name, label: o.name, hint: 'Field', icon: I.field }));
       if (!opts.some((o) => o.value === v.name)) opts.push({ value: v.name, label: v.name || 'No field yet', hint: 'Not on this card or backdrop', icon: I.field });
       w.appendChild(choice(label + ': which field', opts, v.name, (nv) => { set({ t: 'field', name: nv }); change(fk); }, fk));
-    } else w.appendChild(counterPicker(label + ': which counter', v.name, (n) => set({ t: 'counter', name: n }), fk));
+    } else if (v.t === 'allfields') { w.appendChild(mk('span', 'help', 'One line for each field: Name: value')); } else w.appendChild(counterPicker(label + ': which counter', v.name, (n) => set({ t: 'counter', name: n }), fk));
     return w;
   }
   const ALL: Value['t'][] = ['text', 'num', 'field', 'counter'];
+const WITH_ALL: Value['t'][] = ['text', 'num', 'field', 'counter', 'allfields'];
   const NUMS: Value['t'][] = ['num', 'field', 'counter'];
   const lead = (t: string) => mk('span', 'act-lead', t);
 
@@ -120,10 +122,10 @@ export function makeActionsEditor(ctx: ActionsCtx, area: HTMLElement, ta: HTMLTe
       case 'go': a(lead('Go to the ' + (s.dir === 'prev' ? 'previous' : s.dir) + ' card')); break;
       case 'goCard': a(lead('Go to'), cardPicker(s.card, (v) => { s.card = v; }, key('c'))); break;
       case 'show': case 'hide': a(lead(s.k === 'show' ? 'Show' : 'Hide'), objPicker('Which thing to ' + s.k, s.obj, (o) => { s.obj = o; }, key('o'))); break;
-      case 'setText': a(lead('Set the text of'), objPicker('Whose text to set', s.obj, (o) => { s.obj = o; }, key('o')), lead('to'), valueEditor('New text', s.value, ALL, (v) => { s.value = v; }, key('v'))); break;
+      case 'setText': a(lead('Set the text of'), objPicker('Whose text to set', s.obj, (o) => { s.obj = o; }, key('o')), lead('to'), valueEditor('New text', s.value, WITH_ALL, (v) => { s.value = v; }, key('v'))); break;
       case 'remember': a(lead('Remember'), valueEditor('What to remember', s.value, ALL, (v) => { s.value = v; }, key('v')), lead('in'), counterPicker('Which counter to put it in', s.counter, (n) => { s.counter = n; }, key('n'))); break;
       case 'addTo': a(lead('Add'), valueEditor('What to add', s.value, NUMS, (v) => { s.value = v; }, key('v')), lead('to'), counterPicker('Which counter to add to', s.counter, (n) => { s.counter = n; }, key('n'))); break;
-      case 'answer': a(lead('Show the message'), valueEditor('Message', s.value, ALL, (v) => { s.value = v; }, key('v'))); break;
+      case 'answer': a(lead('Show the message'), valueEditor('Message', s.value, WITH_ALL, (v) => { s.value = v; }, key('v'))); break;
       case 'ask': {
         a(lead('Ask'), valueEditor('Question', s.question, ALL, (v) => { s.question = v; }, key('v')), lead('and keep the answer in'));
         const none: ChoiceOption = { value: 'none', label: 'Nowhere', hint: 'The answer is not kept', icon: I.hide };
@@ -142,6 +144,8 @@ export function makeActionsEditor(ctx: ActionsCtx, area: HTMLElement, ta: HTMLTe
         break;
       }
       case 'beep': a(lead('Play a beep')); break;
+      case 'openLink': a(lead('Open the web link'), valueEditor('Web address', s.url, ALL, (v) => { s.url = v; }, key('v')), mk('span', 'help act-hint', 'It asks before opening.')); break;
+      case 'copy': a(lead('Copy'), valueEditor('What to copy', s.value, WITH_ALL, (v) => { s.value = v; }, key('v')), lead('to the clipboard')); break;
       case 'if': {
         const ops: ChoiceOption[] = [['is', 'is'], ['isnot', 'is not'], ['contains', 'contains'], ['more', 'is more than'], ['less', 'is less than']].map(([value, label]) => ({ value, label, icon: I.iff }));
         a(lead('If'), valueEditor('First value', s.cond.left, ALL, (v) => { s.cond.left = v; }, key('l')),
@@ -188,7 +192,7 @@ export function makeActionsEditor(ctx: ActionsCtx, area: HTMLElement, ta: HTMLTe
   }
 
   // ----- the sheet of steps -----
-  const g = (id: string) => ({ move: 'Move around', show: 'Show and hide', change: 'Change things', mem: 'Remember', talk: 'Ask and tell', decide: 'Decide', rep: 'Repeat' })[id] as string;
+  const g = (id: string) => ({ move: 'Move around', show: 'Show and hide', change: 'Change things', mem: 'Remember', talk: 'Ask and tell', share: 'Share and open', decide: 'Decide', rep: 'Repeat' })[id] as string;
   const KINDS: Kind[] = [
     { id: 'go-next', group: g('move'), label: 'Go to the next card', hint: 'After the last card it wraps to the first.', icon: I.next, make: () => ({ k: 'go', dir: 'next' }) },
     { id: 'go-prev', group: g('move'), label: 'Go to the previous card', hint: 'Back one card.', icon: I.prev, make: () => ({ k: 'go', dir: 'prev' }) },
@@ -203,6 +207,8 @@ export function makeActionsEditor(ctx: ActionsCtx, area: HTMLElement, ta: HTMLTe
     { id: 'answer', group: g('talk'), label: 'Show a message', hint: 'A small box with your words.', icon: I.msg, make: () => ({ k: 'answer', value: { t: 'text', v: 'Hello!' } }) },
     { id: 'ask', group: g('talk'), label: 'Ask a question', hint: 'The person types an answer.', icon: I.ask, make: () => ({ k: 'ask', question: { t: 'text', v: 'What is your name?' }, keep: { kind: 'counter', name: 'answer' } }) },
     { id: 'beep', group: g('talk'), label: 'Play a beep', hint: 'A short sound.', icon: I.beep, make: () => ({ k: 'beep' }) },
+    { id: 'copy', group: g('share'), label: 'Copy my answers to the clipboard', hint: 'Copy words, a field or all fields so they can be pasted.', icon: I.copy, make: () => ({ k: 'copy', value: { t: 'allfields' } }) },
+    { id: 'openLink', group: g('share'), label: 'Open a web link', hint: 'Asks before it opens. Starts with https://', icon: I.link, make: () => ({ k: 'openLink', url: { t: 'text', v: 'https://' } }) },
     { id: 'if', group: g('decide'), label: 'If ... then ... otherwise', hint: 'Do different things depending on a value.', icon: I.iff, make: () => ({ k: 'if', cond: { left: { t: 'counter', name: firstCounter() }, op: 'more', right: { t: 'num', v: 0 } } as Cond, then: [], else: [] }) },
     { id: 'repeat', group: g('rep'), label: 'Repeat a number of times', hint: 'Do the same steps again and again.', icon: I.rep, make: () => ({ k: 'repeat', count: { t: 'num', v: 3 }, body: [] }) },
   ];
@@ -211,6 +217,7 @@ export function makeActionsEditor(ctx: ActionsCtx, area: HTMLElement, ta: HTMLTe
     { label: 'Count up each tap', hint: 'Adds 1 to a counter and shows it.', icon: I.count, make: () => { const c = firstCounter(); return [{ k: 'addTo', counter: c, value: { t: 'num', v: 1 } }, { k: 'answer', value: { t: 'counter', name: c } }]; } },
     { label: 'Go to the next card', hint: 'One step.', icon: I.next, make: () => [{ k: 'go', dir: 'next' }] },
     { label: 'Show a message', hint: 'A box with your words.', icon: I.msg, make: () => [{ k: 'answer', value: { t: 'text', v: 'Hello!' } }] },
+    { label: 'Copy all answers', hint: 'Copies every field on this card as lines of text.', icon: I.copy, make: () => [{ k: 'copy', value: { t: 'allfields' } }] },
     { label: 'Clear a field', hint: 'Empties the first field.', icon: I.clear, need: 'Add a field to this card first.', make: () => { const f = firstField() as { name: string }; return [{ k: 'setText', obj: { kind: 'field', name: f.name }, value: { t: 'text', v: '' } }]; } },
     { label: 'Add the number in a field to a total', hint: 'Reads the first field and adds it.', icon: I.total, need: 'Add a field to this card first.', make: () => { const f = firstField() as { name: string }; return [{ k: 'addTo', counter: 'total', value: { t: 'field', name: f.name } }]; } },
   ];

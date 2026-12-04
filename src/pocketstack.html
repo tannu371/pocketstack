@@ -161,6 +161,14 @@
     <button class="btn primary" type="submit" id="pDone">Done</button>
   </div>
 </form></dialog>
+<dialog id="copyDlg" aria-labelledby="copyH"><form method="dialog" onsubmit="return false">
+  <div class="dlg-head"><span id="copyH">Copy this text</span><button class="btn dlg-x" type="button" data-close aria-label="Close">&times;</button></div>
+  <div class="dlg-body">
+    <p class="help">Your browser did not let the page copy for you. Tap Select all, then use Copy in your browser.</p>
+    <textarea id="copyBox" readonly rows="6" aria-label="Copy this text"></textarea>
+  </div>
+  <div class="dlg-foot"><button class="btn" type="button" id="copyAll">Select all</button><button class="btn primary" type="button" data-close>Done</button></div>
+</form></dialog>
 <dialog id="msgDlg" aria-labelledby="msgH"><form method="dialog" id="msgForm">
   <div class="dlg-head"><span id="msgH">PocketStack</span><button class="btn dlg-x" type="button" data-close aria-label="Close">&times;</button></div>
   <div class="dlg-body">

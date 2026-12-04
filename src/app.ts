@@ -233,7 +233,36 @@ function beep() {
   } catch (e) { /* audio unavailable */ }
 }
 
-function makeHost(me: StackObject, run: { go: number | null }): Host {
+// The text of "all fields": a line "Name: value" for each field of this card (and its backdrop).
+const fieldsAsText = (): string => allObjs().filter((x) => x.type === 'field').map((x) => x.name + ': ' + x.text).join('\n');
+// Put text on the clipboard. Tries the modern way, then the old way; if both are blocked, shows the text in a box to copy by hand.
+async function copyText(text: string): Promise<void> {
+  try { if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(text); toast('Copied'); return; } } catch (e) { /* blocked: try the next way */ }
+  try {
+    const t = document.createElement('textarea'); t.value = text; t.setAttribute('readonly', ''); t.setAttribute('aria-hidden', 'true'); t.tabIndex = -1;
+    t.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0';
+    document.body.appendChild(t); t.select(); t.setSelectionRange(0, text.length);
+    const ok = document.execCommand('copy'); t.remove();
+    if (ok) { toast('Copied'); return; }
+  } catch (e) { /* blocked: show the box */ }
+  const d = $('copyDlg'), box = $('copyBox');
+  box.value = text;
+  await new Promise<void>((resolve) => { const done = () => { d.removeEventListener('close', done); resolve(); }; d.addEventListener('close', done); openDlg(d); box.focus(); box.select(); });
+}
+$('copyAll').addEventListener('click', () => { const b = $('copyBox'); b.focus(); b.select(); b.setSelectionRange(0, b.value.length); });
+// Open a link only after the person says yes, every time. The script engine has already checked the scheme (checkLink).
+async function openLinkAsk(url: string): Promise<void> {
+  let shown = url;
+  try { const u = new URL(url); shown = u.protocol === 'http:' || u.protocol === 'https:' ? u.host : url; } catch (e) { /* show the address as typed */ }
+  if (shown.length > 80) shown = shown.slice(0, 77) + '...';
+  const r = await uiDialog({ text: 'This stack wants to open ' + shown + '. Open it?', cancel: true, ok: 'Open' });
+  if (!r.ok) return;
+  let w: Window | null = null;
+  try { w = window.open(url, '_blank', 'noopener,noreferrer'); } catch (e) { /* handled below */ }
+  // shortcut: with noopener a browser always returns null, so a blocked pop-up cannot be told from an opened one; we only hint, never navigate this page away.
+  if (!w) toast('If nothing opened, your browser blocked it. Allow pop-ups for this page and try again.', 6000);
+}
+function makeHost(me: StackObject, run: { go: number | null }, dry?: string[], tap = true): Host {
   const find = (ref: HostRef): StackObject => {
     if ('me' in ref) return me;
     const n = String(ref.name).toLowerCase();
@@ -268,6 +297,10 @@ function makeHost(me: StackObject, run: { go: number | null }): Host {
     ask: (q) => uiDialog({ text: q, input: '', cancel: true }).then((r) => (r.ok ? r.value : '')),
     answer: (m) => uiDialog({ text: m }).then(() => undefined),
     cardCount: () => S.stack.cards.length,
+    allFields: fieldsAsText,
+    // opening a link or copying needs a person's tap, never a card opening by itself
+    openLink: (url) => { if (!tap) throw new ScriptError('A link only opens when someone taps a button'); return dry ? void dry.push('open ' + url) : openLinkAsk(url); },
+    copy: (text) => { if (!tap) throw new ScriptError('Copying only works when someone taps a button'); return dry ? void dry.push('copy ' + text.length + ' characters') : copyText(text); },
   };
 }
 
@@ -278,7 +311,7 @@ async function fire(o: StackObject, name: string, quiet?: boolean, chain = 0): P
   if (p.errors.length) { if (!quiet) toast(o.name + ': ' + p.errors[0].msg + (p.errors[0].msg.startsWith('Line') ? '' : ' (line ' + p.errors[0].line + ')')); return; }
   if (!p.handlers[name.toLowerCase()]) return;
   const run: { go: number | null } = { go: null };
-  try { await runHandlerAsync(p, name, makeHost(o, run), S.stack.vars); }
+  try { await runHandlerAsync(p, name, makeHost(o, run, undefined, name.toLowerCase() === 'mouseup'), S.stack.vars); }
   catch (e) { if (e instanceof ScriptError) toast(o.name + ': ' + e.message); else throw e; }
   S.edited = true;
   if (run.go !== null) goTo(run.go, run.go >= S.cur ? 1 : -1, chain + 1); else { persist(); render(); }
@@ -530,14 +563,15 @@ async function tryScript(src: string, event: ActionEvent): Promise<string> {
   const o = selObj(); if (!o) return 'Nothing to try.';
   const p = parseScript(src);
   if (p.errors.length) return 'The script has a mistake on line ' + p.errors[0].line + '.';
-  const real = S.stack; const run: { go: number | null } = { go: null };
+  const real = S.stack; const run: { go: number | null } = { go: null }; const dry: string[] = [];
   const copy: Stack = JSON.parse(snapshot()); S.stack = copy; // the steps run on a copy, so the real stack is never touched
   try {
     const me = allObjs().find((x) => x.id === o.id);
-    if (me) await runHandlerAsync(p, event, makeHost(me, run), copy.vars);
+    if (me) await runHandlerAsync(p, event, makeHost(me, run, dry, event === 'mouseUp'), copy.vars);
   } catch (e) { if (e instanceof ScriptError) return 'It stopped: ' + e.message; throw e; }
   finally { S.stack = real; }
-  return run.go !== null ? 'Tried it. It would go to card "' + copy.cards[run.go].name + '". Nothing was changed.' : 'Tried it. Nothing was changed.';
+  const would = (run.go !== null ? ['go to card "' + copy.cards[run.go].name + '"'] : []).concat(dry.map((x) => x.replace(/^open (.*)$/, 'open $1 (after asking)').replace(/^copy /, 'copy ')));
+  return 'Tried it.' + (would.length ? ' It would ' + would.join(', and ') + '.' : '') + ' Nothing was changed.';
 }
 const actions = makeActionsEditor({
   host: choiceHost, open: openDlg, wire: (d) => { installDialogShim(document); wireDialog(d); },

@@ -19,3 +19,4 @@
   - [ ] 3.4 6 MB image and 40-step button
   - [ ] 3.5 Two screenshots in `docs/screenshots`
 - [ ] 4. Submission docs: devpost, kiro-usage, README, demo script
+- [x] 5. Share and open (R6): `open link`, `copy`, `all fields` in `src/script.ts`; steps and recipe in the builder; confirm and copy box in `src/app.ts`; tests in `test/actions.test.ts`; `scripts/verify-actions.mjs` part 6; docs and the security note

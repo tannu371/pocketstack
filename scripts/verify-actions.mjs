@@ -31,7 +31,8 @@ export async function verifyActions({ engine, mk, url, errors, root }) {
   const out = join(root, 'shots', 'actions'); mkdirSync(out, { recursive: true });
   const shot = (page, n) => engine === 'chromium' ? page.screenshot({ path: join(out, n + '.png') }) : Promise.resolve();
   const watch = (page, tag) => { page.on('pageerror', (e) => errors.push(tag + ' ' + e.message)); page.on('console', (m) => { if (m.type() === 'error') errors.push(tag + ' ' + m.text()); }); };
-  const closeDlgs = async (page) => { for (let i = 0; i < 4; i++) { if (!(await page.evaluate(() => !!document.querySelector('dialog[open]')))) return; await page.keyboard.press('Escape'); await page.waitForTimeout(60); } };
+  // The app gives back its history entry 80 ms after the last dialog closes: wait that out so a quick next tap cannot race it.
+  const closeDlgs = async (page) => { for (let i = 0; i < 4; i++) { if (!(await page.evaluate(() => !!document.querySelector('dialog[open]')))) { await page.waitForTimeout(150); return; } await page.keyboard.press('Escape'); await page.waitForTimeout(60); } };
   const setLook = async (page, id, scheme) => {
     await page.click('#menuBtn'); await page.click('#lookBtn');
     await page.click('.look-tile[data-look-id="' + id + '"]');
@@ -40,12 +41,13 @@ export async function verifyActions({ engine, mk, url, errors, root }) {
   };
   // A tap can land while the page re-draws (Playwright reports a detached button): try again once.
   const openProps = async (page) => { for (let i = 0; i < 3; i++) { try { await page.click('#propsBtn', { timeout: 6000 }); await page.waitForSelector('#propsDlg[open]', { timeout: 3000 }); return; } catch (e) { if (i === 2) throw e; await closeDlgs(page); } } };
-  const done = async (page) => { await page.click('#pDone'); await page.waitForFunction(() => !document.querySelector('#propsDlg[open]')); };
+  const done = async (page) => { await page.click('#pDone'); await page.waitForFunction(() => !document.querySelector('#propsDlg[open]')); await page.waitForTimeout(150); };
   const script = (page) => page.evaluate(() => document.getElementById('pScript').value);
   const addStep = async (page, label, scope, nth = 0) => {
     await (scope ? page.locator(scope).nth(nth).locator('.act-add').first() : page.locator('#pActions > .act-list > .act-add')).click(); await page.waitForSelector('dialog.act-sheet[open]');
     await page.click('dialog.act-sheet .act-opt:has-text("' + label + '")'); await page.waitForFunction(() => !document.querySelector('dialog.act-sheet[open]'));
   };
+  const scanAxe = async (page, label) => { const v = await page.evaluate(async () => { const r = await axe.run(document, { resultTypes: ['violations'] }); return r.violations.filter((x) => x.impact === 'serious' || x.impact === 'critical').map((x) => x.id + ' ' + x.nodes.slice(0, 2).map((n) => n.target.join(' ')).join(' | ')); }); assert.deepEqual(v, [], 'axe on ' + label); };
   const openAdv = async (page) => { if (!(await page.evaluate(() => document.getElementById('pAdv').open))) await page.click('#pAdv > summary'); };
   // Problems with the Props dialog as drawn: sideways scroll, small touch targets, low contrast.
   const audit = (page) => page.evaluate(() => {
@@ -267,6 +269,76 @@ export async function verifyActions({ engine, mk, url, errors, root }) {
     console.log('actions speed (' + engine + '): 40 steps shown in ' + tRender + ' ms, one edit ' + tEdit + ' ms, Done with a 6 MB picture ' + tDone + ' ms');
     assert.ok(tRender < 3000 && tEdit < 2000 && tDone < 3000, 'slow: ' + [tRender, tEdit, tDone]);
     await ctx.close();
+  }
+
+  // ---------- 6. open link and copy: they ask first, bad links are refused, copy works or shows the box ----------
+  {
+    const requests = [];
+    const ctx = await mk({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
+    await ctx.route('**/*', (r) => { const u = r.request().url(); if (/^(file|data|blob):/.test(u)) return r.continue(); requests.push(u); return r.abort(); });
+    const popups = []; ctx.on('page', (pg) => popups.push(pg.url()));
+    const page = await ctx.newPage(); watch(page, 'actions share'); await page.addInitScript(() => { window.__copied = []; });
+    await page.goto(url); await page.waitForSelector('.obj'); await page.addScriptTag({ content: AXE });
+    // clear this card first, so nothing else sits under the new buttons (the Cinema look stacks objects in 3D)
+    await page.click('#modeBtn');
+    for (let n = await page.locator('.obj:not(.dim)').count(); n > 0; n--) { await page.locator('.obj:not(.dim)').first().focus(); await page.keyboard.press('Enter'); await page.click('#delBtn'); }
+    await page.click('[data-add=field]'); await openProps(page); await page.fill('#pName', 'Who'); await page.fill('#pY', '20'); await done(page);
+    await page.click('[data-add=button]'); await openProps(page); await page.fill('#pName', 'Link'); await page.fill('#pText', 'Link'); await page.fill('#pY', '120');
+    await addStep(page, 'Open a web link'); await page.fill('.act-step[data-step="openLink"] .act-val input[type=text]', 'https://example.com/hello');
+    assert.match(await script(page), /open link "https:\/\/example\.com\/hello"/);
+    assert.ok(await page.isVisible('.act-step[data-step="openLink"] .act-hint'), 'says it asks first');
+    await done(page);
+    await page.click('[data-add=button]'); await openProps(page); await page.fill('#pName', 'Copy'); await page.fill('#pText', 'Copy'); await page.fill('#pY', '220');
+    await addStep(page, 'Copy my answers to the clipboard'); assert.match(await script(page), /copy all fields/); await done(page);
+    await page.click('[data-add=button]'); await openProps(page); await page.fill('#pName', 'Bad'); await page.fill('#pText', 'Bad'); await page.fill('#pY', '320');
+    await openAdv(page); await page.fill('#pScript', 'on mouseUp\n  open link "javascript:alert(1)"\nend mouseUp'); await done(page);
+    await page.click('#modeBtn');
+    await page.fill('input[aria-label="Who"]', 'Ana');
+    // the link: a confirm first; Cancel does nothing
+    await page.click('.o-button:has-text("Link")'); await page.waitForSelector('#msgDlg[open]');
+    assert.match(await page.textContent('#msgText'), /This stack wants to open example\.com\. Open it\?/);
+    assert.deepEqual(await page.locator('#msgDlg .btn:visible').allTextContents().then((t) => t.map((x) => x.trim()).sort()), ['Cancel', 'Open', '×']);
+    await scanAxe(page, 'link confirm');
+    await page.click('#msgCancel'); await page.waitForTimeout(400);
+    assert.equal(popups.length, 1, 'Cancel opened nothing (only the stack page exists)'); assert.deepEqual(requests, [], 'Cancel made no request');
+    // Open: it goes through window.open with noopener; here the network is blocked, so we only look for errors
+    await page.click('.o-button:has-text("Link")'); await page.waitForSelector('#msgDlg[open]'); await page.click('#msgOk'); await page.waitForTimeout(600);
+    // a bad link is refused with a plain message and no confirm
+    await page.click('.o-button:has-text("Bad")'); await page.waitForTimeout(400);
+    assert.ok(!(await page.isVisible('#msgDlg[open]')), 'a javascript: link never reaches the confirm');
+    assert.match(await page.textContent('#toast'), /Links can only start with http, https, mailto or tel/);
+    // copy: the browser's own way, or the old way, or the box (each forced in turn)
+    const force = (mode) => page.evaluate((m) => {
+      const def = (o, k, v) => { try { Object.defineProperty(o, k, { value: v, configurable: true, writable: true }); } catch (e) { /* not allowed in this browser */ } };
+      def(navigator, 'clipboard', m === 'modern' ? { writeText: (t) => { window.__copied.push(t); return Promise.resolve(); } } : m === 'modern-blocked' ? { writeText: () => Promise.reject(new Error('blocked')) } : undefined);
+      def(document, 'execCommand', (c) => { if (c === 'copy' && m === 'old') { window.__copied.push(document.activeElement && document.activeElement.value !== undefined ? 'old' : 'old'); return true; } return false; });
+    }, mode);
+    const tapCopy = async () => { await page.click('.o-button:has-text("Copy")'); };
+    await force('modern'); await tapCopy();
+    await page.waitForFunction(() => window.__copied.length === 1 && /Who: Ana/.test(window.__copied[0])); assert.match(await page.textContent('#toast'), /Copied/);
+    await force('old'); await tapCopy(); await page.waitForFunction(() => window.__copied.length === 2); assert.match(await page.textContent('#toast'), /Copied/);
+    await force('modern-blocked'); await tapCopy(); await page.waitForSelector('#copyDlg[open]');
+    assert.match(await page.inputValue('#copyBox'), /Who: Ana/);
+    assert.match(await page.textContent('#copyDlg'), /Copy this text/);
+    await scanAxe(page, 'copy box');
+    await page.click('#copyAll');
+    assert.equal(await page.evaluate(() => { const b = document.getElementById('copyBox'); return b.selectionEnd - b.selectionStart === b.value.length; }), true, 'Select all selects the whole text');
+    await page.click('#copyDlg .btn.primary'); await page.waitForFunction(() => !document.querySelector('#copyDlg[open]'));
+    // the copy box and the confirm in every look: 44 px buttons, no sideways scroll
+    const bad = [];
+    for (const look of ALL_LOOKS) {
+      await page.click('#menuBtn'); await page.click('#lookBtn'); await page.click('.look-tile[data-look-id="' + look + '"]'); await closeDlgs(page);
+      await tapCopy(); await page.waitForSelector('#copyDlg[open]');
+      bad.push(...(await page.evaluate((l) => { const d = document.getElementById('copyDlg'), o = []; for (const e of d.querySelectorAll('button, textarea')) { const r = e.getBoundingClientRect(); if (r.height < 43.5 || r.width < 43.5) o.push(l + ' copy small ' + e.id + ' ' + Math.round(r.width) + 'x' + Math.round(r.height)); } if (d.scrollWidth > d.clientWidth + 1) o.push(l + ' copy sideways'); return o; }, look)));
+      await closeDlgs(page);
+      await page.waitForTimeout(500); // the Cinema look swings the card after a look change; a tap during the swing can miss
+      await page.click('.o-button:has-text("Link")'); await page.waitForSelector('#msgDlg[open]', { timeout: 5000 }).catch(async () => { await page.screenshot({ path: join(out, 'fail-' + look + '.png') }); await page.click('.o-button:has-text("Link")'); await page.waitForTimeout(800); const again = await page.isVisible('#msgDlg[open]') + ' hit=' + await page.evaluate(() => { const b = document.querySelector('.o-button').getBoundingClientRect(); const bs = Array.from(document.querySelectorAll('.o-button')).find((x) => x.textContent === 'Link').getBoundingClientRect(); const e = document.elementFromPoint(bs.x + bs.width / 2, bs.y + bs.height / 2); return e.outerHTML.slice(0, 80) + ' dlgs=' + document.querySelectorAll('dialog[open]').length + ' body=' + document.body.className; }); throw new Error('no confirm in look ' + look + ' (second tap shows it: ' + again + '); toast=' + (await page.textContent('#toast')) + '; open=' + (await page.evaluate(() => Array.from(document.querySelectorAll('dialog[open]')).map((d) => d.id).join()))); });
+      bad.push(...(await page.evaluate((l) => { const d = document.getElementById('msgDlg'), o = []; for (const e of d.querySelectorAll('button:not([hidden])')) { const r = e.getBoundingClientRect(); if (r.width && (r.height < 43.5 || r.width < 43.5)) o.push(l + ' confirm small ' + e.id); } return o; }, look)));
+      await page.click('#msgCancel');
+    }
+    assert.deepEqual(bad, [], 'share dialogs in 15 looks');
+    await ctx.close();
+    console.log('actions share ok (link asks first, bad link refused, copy: modern, old way and the box; 15 looks)');
   }
 }
 
