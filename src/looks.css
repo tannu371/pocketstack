@@ -388,4 +388,9 @@ html[data-look="retro"], [data-look="retro"] body { cursor: url("data:image/svg+
   --page-bg: radial-gradient(ellipse at 50% 20%, #fff7e8, #bfb7a8 80%); }
 [data-look="cinema"][data-scheme="dark"] { --paper: #0a0a0c; --paper-2: #17171b; --surface: #202026; --ink: #f5f1e8; --ink-soft: #c4beb0; --edge: #f5f1e8; --shade: #000000; --hi: #3a3a44; --lo: #101014; --accent: #ffb020; --on-accent: #1a1000; --bar-ink: #f5f1e8; --btn-bg: #2c2c34; --field-bg: #121216; --danger: #ff9a8a; --focus: #7ab8ff;
   --page-bg: radial-gradient(ellipse at 50% 20%, #2a2a35, #050507 80%); }
+/* a second and third card stacked behind the first in real depth, and a spotlit floor: the isometric deck look */
+[data-look="cinema"] .stage::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--lo); box-shadow: 0 0 0 1px var(--shade), 10px 10px 0 -1px var(--surface), 10px 10px 0 0 var(--shade), 20px 20px 0 -1px var(--lo), 20px 20px 0 0 var(--shade); transform: translateZ(-36px); pointer-events: none; }
+[data-look="cinema"] .stage.edit::before { display: none; }
+[data-look="cinema"][data-scheme="light"] { --page-bg: radial-gradient(ellipse 60% 40% at 50% 38%, #fff7e8, transparent 75%), linear-gradient(180deg, #d9d4cc 0, #d9d4cc 55%, #b8b0a2 55.2%, #cfc7b9 100%); }
+[data-look="cinema"][data-scheme="dark"] { --page-bg: radial-gradient(ellipse 60% 40% at 50% 38%, #3a3a48, transparent 75%), linear-gradient(180deg, #0a0a0c 0, #0a0a0c 55%, #1e1e26 55.2%, #08080a 100%); }
 [data-look="chunky"] #layerBtn, [data-look="collage"] #layerBtn { font-size: 11px; letter-spacing: 0; } /* heavy wide fonts: keep "Backdrop" inside the fixed box */
