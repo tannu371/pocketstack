@@ -6,7 +6,7 @@ Sketchbook is owned by another branch and is not scored here.
 
 | Look | Before | Main gaps | Fix | After |
 |---|---|---|---|---|
-| Tidy Boxes (boxes) | 3 | Card is one big tile, so it does not read as a bento grid; bento only shows inside dialogs | not changed (stage is one fixed card) | 3 |
+| Tidy Boxes (boxes) | 3 | Card is one big tile, so it does not read as a bento grid; bento only shows inside dialogs | Menu is a true bento grid (wide accent export tiles, tall sample tile, small tiles, compact card cluster, glyph per tile); Look sheet has wide and tinted tiles; bars are floating tiles | 4 |
 | Clean Grid (grid) | 4 | Hairlines good; type could be larger | not changed | 4 |
 | Warm Paper (warm) | 4 | Serif and oatmeal work; no paper grain | not changed | 4 |
 | Gadget Panel (gadget) | 4 | Mono labels and LEDs work; few dials | not changed | 4 |

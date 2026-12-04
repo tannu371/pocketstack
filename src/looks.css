@@ -69,6 +69,43 @@ html[data-look="retro"], [data-look="retro"] body { cursor: url("data:image/svg+
 [data-look="boxes"][data-scheme="dark"] { --paper: #0f1420; --paper-2: #1b2336; --surface: #1b2336; --ink: #e8edf7; --ink-soft: #b4bfd4; --edge: #34405e; --shade: #000000; --accent: #7aa2ff; --on-accent: #0b1020; --bar-ink: #e8edf7; --btn-bg: #26304a; --field-bg: #131a2a; --danger: #ffb0b0; --focus: #9bbcff; --tile-a: #26385f; --tile-b: #4a3a22; }
 [data-look="boxes"][data-scheme="dark"] .dlg-body .row > .btn:nth-child(3n + 1), [data-look="boxes"][data-scheme="dark"] .dlg-body .row > .btn:nth-child(4n + 3) { color: #e8edf7; }
 
+/* bento Menu: the rows dissolve into one grid so tiles can span rows and columns (wide, tall, small, compact cluster) */
+[data-look="boxes"] #menuDlg .dlg-body { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: dense; gap: 8px; }
+[data-look="boxes"] #menuDlg .dlg-body > label { grid-column: span 2; }
+[data-look="boxes"] #menuDlg .dlg-body > .row { display: contents; }
+[data-look="boxes"] #menuDlg .row > .btn { grid-column: span 1; grid-row: auto; min-height: 56px; min-width: 0; padding: 8px 10px; flex-direction: column; justify-content: center; gap: 2px; white-space: normal; text-align: center; line-height: 1.15; font-size: 14px; background: var(--btn-bg); color: var(--ink); border-radius: 18px; box-shadow: var(--shadow); }
+[data-look="boxes"] #menuDlg .row > .btn::before { display: block; font-size: 18px; line-height: 1; content: "\2022"; opacity: .8; }
+[data-look="boxes"] #menuDlg .row > .btn:disabled { background: transparent; box-shadow: none; }
+[data-look="boxes"] #menuDlg #exportBtn, [data-look="boxes"] #menuDlg #shareBtn { grid-column: span 2; background: var(--accent); color: var(--on-accent); }
+[data-look="boxes"] #menuDlg #exportBtn::before { content: "\2193"; }
+[data-look="boxes"] #menuDlg #shareBtn::before { content: "\2197"; }
+[data-look="boxes"] #menuDlg #exportJsonBtn::before { content: "{ }"; font-size: 15px; }
+[data-look="boxes"] #menuDlg #importBtn::before { content: "\2191"; }
+[data-look="boxes"] #menuDlg #sampleBtn { grid-row: span 2; background: var(--tile-b); color: #1b2433; min-height: 120px; }
+[data-look="boxes"] #menuDlg #sampleBtn::before { content: "\25A4"; font-size: 34px; }
+[data-look="boxes"] #menuDlg #newBtn::before { content: "+"; }
+[data-look="boxes"] #menuDlg #lookBtn { background: var(--tile-a); color: #1b2433; }
+[data-look="boxes"] #menuDlg #lookBtn::before { content: "\25D0"; }
+[data-look="boxes"] #menuDlg #helpMenuBtn { grid-column: span 2; min-height: 48px; flex-direction: row; gap: 8px; }
+[data-look="boxes"] #menuDlg #helpMenuBtn::before { content: "?"; font-weight: 800; }
+[data-look="boxes"] #menuDlg #addCardBtn::before { content: "+"; }
+[data-look="boxes"] #menuDlg #dupCardBtn::before { content: "\25A3"; }
+[data-look="boxes"] #menuDlg #delCardBtn::before { content: "\00D7"; }
+[data-look="boxes"] #menuDlg #renCardBtn::before { content: "\270E"; }
+[data-look="boxes"] #menuDlg #moveLBtn::before { content: "\2190"; }
+[data-look="boxes"] #menuDlg #moveRBtn::before { content: "\2192"; }
+[data-look="boxes"] #menuDlg #addCardBtn, [data-look="boxes"] #menuDlg #dupCardBtn, [data-look="boxes"] #menuDlg #delCardBtn, [data-look="boxes"] #menuDlg #renCardBtn, [data-look="boxes"] #menuDlg #moveLBtn, [data-look="boxes"] #menuDlg #moveRBtn { min-height: 48px; background: var(--surface); box-shadow: 0 0 0 1px var(--edge); }
+[data-look="boxes"] #menuDlg #backBtn { grid-column: span 2; background: var(--tile-a); color: #1b2433; flex-direction: row; gap: 8px; }
+[data-look="boxes"] #menuDlg #backBtn::before { content: "\25A7"; }
+[data-look="boxes"][data-scheme="dark"] #menuDlg #sampleBtn, [data-look="boxes"][data-scheme="dark"] #menuDlg #lookBtn, [data-look="boxes"][data-scheme="dark"] #menuDlg #backBtn { color: #e8edf7; }
+/* bento Look sheet: every fifth tile is wide, all are soft rounded tiles */
+[data-look="boxes"] .look-grid { gap: 8px; grid-auto-flow: dense; }
+[data-look="boxes"] .look-tile { background: var(--btn-bg); border-radius: 18px; box-shadow: var(--shadow); padding: 8px; }
+[data-look="boxes"] .look-tile:nth-child(5n + 1) { grid-column: span 2; background: var(--tile-a); color: #1b2433; }
+[data-look="boxes"] .look-tile:nth-child(5n + 4) { background: var(--tile-b); color: #1b2433; }
+[data-look="boxes"][data-scheme="dark"] .look-tile:nth-child(5n + 1), [data-look="boxes"][data-scheme="dark"] .look-tile:nth-child(5n + 4) { color: #e8edf7; }
+[data-look="boxes"] .look-tile:nth-child(5n + 1) small, [data-look="boxes"] .look-tile:nth-child(5n + 4) small { color: inherit; opacity: .8; }
+
 /* ---- 3. Clean Grid: visible grid, hairline dividers, oversized type, black and white plus one accent ---- */
 [data-look="grid"] {
   --bw: 1px; --radius: 0px; --radius-field: 0px; --radius-lg: 0px; --press-t: none;
