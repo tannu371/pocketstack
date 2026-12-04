@@ -20,7 +20,7 @@ const FLOWS = {
   'Calm Circle': [['click', 'Try it'], ['click', 'Thanks 3'], ['click', 'Next post'], ['click', 'Next post'], ['click', 'Next post'], ['click', 'Next post'], ['click', 'Next post'], ['see', 'You are all caught up. Go outside.'], ['click', 'See my time'], ['see', 'Today: 1 min'], ['click', '\u270E Post'], ['type', 'Message', 'Fresh bread today.'], ['click', 'Glad'], ['click', 'Post to my circle'], ['see', 'Shared with your circle']],
   'Table for Many': [['click', 'Try it'], ['click', 'Ana'], ['click', 'Pizza $11'], ['click', 'Same as last time'], ['click', 'Order for all'], ['see', 'Arriving in about']],
   'Real Monthly Cost': [['click', 'Try it'], ['click', 'Show my homes'], ['see', 'Elm St $1450. True cost $1670. Fits you.'], ['see', 'Lake View $1800. No: $300 over your rent'], ['star', 0], ['star', 1], ['click', '\u2605 Stars'], ['see', 'Best for you: Elm St']],
-  'Safe Ride Code': [['click', 'Try it'], ['type', 'Pickup', 'Home'], ['type', 'Dropoff', 'Station'], ['click', 'Plus'], ['click', '3'], ['click', 'Check fare'], ['see', 'Each of 3 pays'], ['click', 'Book the ride'], ['see', 'Say this code to the driver:'], ['code'], ['click', 'Check code'], ['see', 'Verified. Right person.']],
+  'Safe Ride Code': [['click', 'Try it'], ['type', 'Pickup', 'Home'], ['type', 'Dropoff', 'Station'], ['click', 'Plus'], ['click', '3'], ['click', 'Check fare'], ['see', 'Each of 3 pays'], ['click', 'Book the ride'], ['see', 'Tell the driver:'], ['code'], ['click', 'Check code'], ['see', 'Verified. Right person.']],
   'Think Twice Cart': [['click', 'Try it'], ['click', 'Save and shop'], ['click', 'Kettle $25'], ['see', 'Added Kettle. $275 left.'], ['click', 'Headset $120'], ['click', 'Yes'], ['click', 'Sleep on it'], ['see', 'Come back tomorrow.'], ['click', 'Go to checkout'], ['see', 'You slept on 1 items']],
   'Trip Phrases': [['click', 'Try it'], ['click', 'Tap to reveal'], ['click', 'Got it'], ['click', 'Again'], ['click', '\u2630 Boxes'], ['see', 'My phrases and boxes']],
 };
@@ -89,7 +89,7 @@ for (const engine of ENGINES) {
             } catch (e) { problems.push(tag() + ' ' + label + ' flow step ' + JSON.stringify(step) + ': ' + String(e.message).split('\n')[0]); break; }
             await layout(label + ' after ' + step[1]);
           }
-          if (process.env.SHOTS && width === 390 && lid === 'warm') { mkdirSync(join(root, 'docs/screenshots/apps'), { recursive: true }); await page.evaluate(() => { for (let i = 0; i < 9; i++) document.getElementById('prevBtn').click(); }); await page.screenshot({ path: join(root, 'docs/screenshots/apps', app.toLowerCase().replace(/ /g, '-') + '.png') }); }
+          if (process.env.SHOTS && width === 390 && lid === 'warm') { mkdirSync(join(root, 'docs/screenshots/apps'), { recursive: true }); for (let i = 0; i < 9; i++) await page.click('#prevBtn'); await page.locator('button', { hasText: '\u00D7' }).first().click({ timeout: 500 }).catch(() => {}); await page.screenshot({ path: join(root, 'docs/screenshots/apps', app.toLowerCase().replace(/ /g, '-') + '.png') }); }
         }
       }
       assert.deepEqual(requests, [], 'network requests: ' + requests.join(' '));

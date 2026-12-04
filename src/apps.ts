@@ -152,7 +152,7 @@ function tableForMany(): Stack {
     order, group, done,
     idea(k, 'Group ordering first: pick a friend, tap their dish, and the fee splits evenly.\n"Same as last time" refills everyone in one tap.'),
   ];
-  return frame(k, 'Table for Many', [['\u2302 Home', 'Home'], ['\u2615 Order', 'Order'], ['\u2605 Split', 'Group'], ['\u2713 Done', 'Done']], cards,
+  return frame(k, 'Table for Many', [['\u2302 Home', 'Home'], ['\u271A Order', 'Order'], ['\u2605 Split', 'Group'], ['\u2713 Done', 'Done']], cards,
     { who: 1, whoname: 'Me', dishes: 0, tot1: 0, tot2: 0, tot3: 0, tot4: 0, prev1: 18, prev2: 9, prev3: 22, prev4: 10, prevd: 6, eta: 0, n: 0, split: 0, grand: 0 });
 }
 
@@ -206,7 +206,7 @@ function realMonthlyCost(): Stack {
     rules, homes, short,
     idea(k, 'A cheap home far away can cost more. We add the cost of your commute time.\nHomes that break a dealbreaker are greyed out with the reason.'),
   ];
-  return frame(k, 'Real Monthly Cost', [['\u2302 Home', 'Home'], ['\u2699 Rules', 'Rules'], ['\u2616 Homes', 'Homes'], ['\u2605 Stars', 'Shortlist']], cards,
+  return frame(k, 'Real Monthly Cost', [['\u2302 Home', 'Home'], ['\u2699 Rules', 'Rules'], ['\u25A3 Homes', 'Homes'], ['\u2605 Stars', 'Shortlist']], cards,
     { maxrent: 1500, minbeds: 1, maxcom: 55, tv: 15, sa: 0, sb: 0, y: 0, c: 0, why: 'ok', cc1: 0, cc2: 0, cc3: 0, cc4: 0, cc5: 0, true1: 0, true2: 0, true3: 0, true4: 0, true5: 0, na: 'none', nb: 'none', ra: 0, rb: 0, ca: 0, cb: 0, ta: 0, tb: 0 });
 }
 
@@ -235,7 +235,7 @@ function safeRideCode(): Stack {
     k.I('Driver', 16, 90, 64, 64, IM['ride/driver']), k.I('Car', 92, 90, 128, 96, IM['ride/car']),
     k.T('Name', 232, 92, 120, 60, 'Dev, 4.9 stars'),
     k.T('Plate', 16, 196, 328, 36, ''),
-    k.T('Say', 16, 234, 328, 36, 'Say this code to the driver:'),
+    k.T('Say', 16, 234, 328, 36, 'Tell the driver:'),
     k.T('Code', 16, 262, 328, 56, ''),
     k.T('Price', 16, 326, 328, 36, ''),
     k.B('Driver view', 8, 372, 168, 56, 'Driver view', ['go to card "Driver"']),
