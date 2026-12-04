@@ -4,6 +4,7 @@ import { APPS } from '../src/apps';
 import { APP_IMG } from '../src/app-images';
 import { SAMPLES } from '../src/samples';
 import { STARTERS as SAMPLE_STARTERS } from '../src/starters';
+import { scriptToSteps, stepsToScript } from '../src/actions';
 import { validateStack } from '../src/format';
 import { parseScript, runHandler } from '../src/script';
 
@@ -196,4 +197,18 @@ test('Checklist toggle buttons have an accessible name and say if they are ticke
   assert.equal(ticks.length, 6);
   for (const t of ticks) { assert.ok(!/\p{L}/u.test(t.text)); assert.match(t.name, /^Tick [A-Za-z ]+$/); }
   assert.ok(new Set(ticks.map((t) => t.name)).size === 6);
+});
+
+test('every starter and app script shows as steps or gives a plain reason for the custom-script note, never an error', () => {
+  let steps = 0, custom = 0;
+  const stacks = [...Object.values(SAMPLE_STARTERS).map((m) => m()), ...APPS.map((a) => a.make())];
+  for (const st of stacks) for (const o of objectsOf(st)) {
+    if (!o.script) continue;
+    const r = scriptToSteps(o.script);
+    if (!r.ok) { custom++; assert.ok((r as { reason: string }).reason.length > 5, st.name + '/' + o.name); continue; }
+    steps++;
+    assert.deepEqual(parseScript(stepsToScript(r.event, r.steps)).errors, [], st.name + '/' + o.name);
+  }
+  assert.ok(steps > 40 && custom > 0, steps + ' as steps, ' + custom + ' custom');
+  console.log('starters and apps: ' + steps + ' scripts as steps, ' + custom + ' custom');
 });
