@@ -20,10 +20,10 @@ type Kit = ReturnType<typeof kit>;
 
 // The shared backdrop: app name, a "?" button (the idea card) and a bar of tab buttons.
 function frame(k: Kit, name: string, tabs: string[][], cards: Card[], vars: Record<string, VarValue>): Stack {
-  const w = Math.floor(344 / tabs.length);
+  const w = Math.floor(344 / tabs.length) - 2;
   const objects = [
-    k.T('App name', 12, 8, 280, 36, name),
-    k.B('Idea', 304, 0, 52, 52, '?', ['go to card "Idea"']),
+    k.T('App name', 12, 8, 270, 36, name),
+    k.B('Idea', 288, 0, 64, 52, '?', ['go to card "Idea"']),
     ...tabs.map((t, i) => k.B('Tab ' + t[1], 8 + i * (w + 2), 504, w, 52, t[0], ['go to card "' + t[1] + '"'])),
   ];
   return { v: FORMAT_VERSION, name, vars, backgrounds: [{ id: 'bg1', name: 'App frame', objects }], cards };
@@ -78,7 +78,7 @@ function calmCircle(): Stack {
     k.B('Again', 60, 366, 240, 56, 'Read again', ['put 1 into post', 'go to card "Feed"'], false),
     k.B('Rest', 60, 436, 240, 56, 'See my time', ['go to card "Me"'], false),
   ]);
-  const chip = (m: string, i: number) => k.B('Chip ' + m, 8 + i * 88, 214, 84, 50, m, ['put "' + m + '" into mood', 'put "Feeling: ' + m + '" into text "Mood line"']);
+  const chip = (m: string, i: number) => k.B('Chip ' + m, 12 + i * 86, 214, 82, 50, m, ['put "' + m + '" into mood', 'put "Feeling: ' + m + '" into text "Mood line"']);
   const post = card('post', 'Post', [
     heading(k, 'Share something small'),
     k.F('Message', 16, 98, 328, 100),
@@ -120,17 +120,17 @@ function tableForMany(): Stack {
   const k = kit();
   const live = (): string[] => ['put "Me $" & tot1 & "  Ana $" & tot2 & "  Ben $" & tot3 & "  Cy $" & tot4 into text "Live"'];
   const tile = (d: [string, string, number], i: number): StackObject[] => {
-    const x = 8 + (i % 3) * 119, y = 194 + Math.floor(i / 3) * 128;
-    return [k.I('Pic ' + d[0], x, y, 112, 64, IM['food/' + d[1]]),
-      k.B(d[0], x, y + 66, 112, 56, d[0] + ' $' + d[2], ['add 1 to dishes', ...nums(4).flatMap((p) => ['if who = ' + p + ' then', '  add ' + d[2] + ' to tot' + p, 'end if']), ...live()])];
+    const x = 8 + (i % 3) * 118, y = 192 + Math.floor(i / 3) * 122;
+    return [k.I('Pic ' + d[0], x, y, 110, 60, IM['food/' + d[1]]),
+      k.B(d[0], x, y + 62, 110, 56, d[0] + ' $' + d[2], ['add 1 to dishes', ...nums(4).flatMap((p) => ['if who = ' + p + ' then', '  add ' + d[2] + ' to tot' + p, 'end if']), ...live()])];
   };
   const order = card('order', 'Order', [
     k.T('Now', 16, 54, 328, 30, 'Ordering for: Me', ['put "Ordering for: " & whoname into text "Now"', ...live()]),
     ...FRIENDS.map((f, i) => k.B('Friend ' + f, 8 + i * 88, 86, 84, 48, f, ['put ' + (i + 1) + ' into who', 'put "' + f + '" into whoname', 'put "Ordering for: ' + f + '" into text "Now"'])),
-    k.T('Live', 8, 136, 344, 56, ''),
+    k.T('Live', 8, 142, 344, 50, ''),
     ...DISHES.flatMap(tile),
-    k.B('Same', 8, 450, 172, 50, 'Same as last time', ['put prev1 into tot1', 'put prev2 into tot2', 'put prev3 into tot3', 'put prev4 into tot4', 'put prevd into dishes', ...live()]),
-    k.B('Order', 188, 450, 164, 50, 'Order for all', [
+    k.B('Same', 8, 440, 172, 58, 'Same as last time', ['put prev1 into tot1', 'put prev2 into tot2', 'put prev3 into tot3', 'put prev4 into tot4', 'put prevd into dishes', ...live()]),
+    k.B('Order', 188, 440, 164, 58, 'Order for all', [
       'put tot1 into prev1', 'put tot2 into prev2', 'put tot3 into prev3', 'put tot4 into prev4', 'put dishes into prevd',
       'put 18 + dishes * 2 + random 8 into eta', 'go to card "Done"']),
   ]);
@@ -162,12 +162,12 @@ function realMonthlyCost(): Stack {
   const k = kit();
   const rules = card('rules', 'Rules', [
     heading(k, 'Your dealbreakers'),
-    k.T('L1', 16, 96, 200, 36, 'Top rent $'), k.F('MaxRent', 224, 92, 120, 44, '1500'),
-    k.T('L2', 16, 144, 200, 36, 'Least beds'), k.F('MinBeds', 224, 140, 120, 44, '1'),
-    k.T('L3', 16, 192, 200, 36, 'Max minutes'), k.F('MaxCommute', 224, 188, 120, 44, '55'),
-    k.T('L4', 16, 240, 200, 36, '1 hour = $'), k.F('TimeValue', 224, 236, 120, 44, '15'),
-    k.T('Hint', 16, 290, 328, 120, 'Commute cost = minutes x 2 trips x 22 days x what your hour is worth. Minutes are one way.'),
-    k.B('Show', 60, 424, 240, 56, 'Show my homes', ['put field "MaxRent" into maxrent', 'put field "MinBeds" into minbeds', 'put field "MaxCommute" into maxcom', 'put field "TimeValue" into tv', 'go to card "Homes"']),
+    k.T('L1', 16, 98, 200, 36, 'Top rent $'), k.F('MaxRent', 224, 94, 120, 52, '1500'),
+    k.T('L2', 16, 154, 200, 36, 'Least beds'), k.F('MinBeds', 224, 150, 120, 52, '1'),
+    k.T('L3', 16, 210, 200, 36, 'Max minutes'), k.F('MaxCommute', 224, 206, 120, 52, '55'),
+    k.T('L4', 16, 266, 200, 36, '1 hour = $'), k.F('TimeValue', 224, 262, 120, 52, '15'),
+    k.T('Hint', 16, 322, 328, 112, 'Commute cost = one-way minutes x 2 x 22 days x your hour value.'),
+    k.B('Show', 60, 442, 240, 56, 'Show my homes', ['put field "MaxRent" into maxrent', 'put field "MinBeds" into minbeds', 'put field "MaxCommute" into maxcom', 'put field "TimeValue" into tv', 'go to card "Homes"']),
   ]);
   const rowScript = (i: number, h: typeof HOMES[number]): string[] => [
     'put (' + h[4] + ' * 44 * tv) / 60 + 0.5 into y', 'put 0 into c',
@@ -206,7 +206,7 @@ function realMonthlyCost(): Stack {
     rules, homes, short,
     idea(k, 'A cheap home far away can cost more. We add the cost of your commute time.\nHomes that break a dealbreaker are greyed out with the reason.'),
   ];
-  return frame(k, 'Real Monthly Cost', [['\u2302 Home', 'Home'], ['\u2699 Rules', 'Rules'], ['\u25A3 Homes', 'Homes'], ['\u2605 Stars', 'Shortlist']], cards,
+  return frame(k, 'Real Monthly Cost', [['\u2302 Home', 'Home'], ['\u2699 Rules', 'Rules'], ['\u25A3 List', 'Homes'], ['\u2605 Stars', 'Shortlist']], cards,
     { maxrent: 1500, minbeds: 1, maxcom: 55, tv: 15, sa: 0, sb: 0, y: 0, c: 0, why: 'ok', cc1: 0, cc2: 0, cc3: 0, cc4: 0, cc5: 0, true1: 0, true2: 0, true3: 0, true4: 0, true5: 0, na: 'none', nb: 'none', ra: 0, rb: 0, ca: 0, cb: 0, ta: 0, tb: 0 });
 }
 
@@ -215,14 +215,14 @@ function safeRideCode(): Stack {
   const k = kit();
   const chip = (id: string, label: string, x: number, y: number, w: number, body: string[]) => k.B(id, x, y, w, 50, label, body);
   const book = card('book', 'Book', [
-    k.T('L1', 16, 50, 150, 36, 'Pickup'), k.F('Pickup', 16, 86, 156, 44),
-    k.T('L2', 188, 50, 150, 36, 'Drop-off'), k.F('Dropoff', 188, 86, 156, 44),
-    k.T('L3', 16, 136, 150, 36, 'Km'), k.F('Km', 16, 170, 156, 44, '8'),
-    ...['Basic', 'Plus', 'Van'].map((t, i) => chip('Type ' + t, t, 8 + i * 118, 222, 112, ['put ' + (i + 1) + ' into rate', 'put "' + t + '" into kind', 'put "Ride type: ' + t + '" into text "Kind"'])),
+    k.T('L1', 16, 50, 150, 36, 'Pickup'), k.F('Pickup', 16, 86, 156, 52),
+    k.T('L2', 188, 50, 150, 36, 'Drop-off'), k.F('Dropoff', 188, 86, 156, 52),
+    k.T('L3', 16, 142, 150, 36, 'Km'), k.F('Km', 16, 176, 156, 52, '8'),
+    ...['Basic', 'Plus', 'Van'].map((t, i) => chip('Type ' + t, t, 12 + i * 116, 234, 108, ['put ' + (i + 1) + ' into rate', 'put "' + t + '" into kind', 'put "Ride type: ' + t + '" into text "Kind"'])),
     k.T('Kind', 188, 140, 164, 66, 'Ride type: Basic'),
-    ...nums(4).map((p) => chip('Riders ' + p, p + (p === 1 ? ' rider' : ''), 8 + (p - 1) * 88, 278, 84, ['put ' + p + ' into riders', 'put "Riders: ' + p + '" into text "Who"'])),
-    k.T('Who', 16, 334, 328, 36, 'Riders: 1'),
-    k.T('Fare', 16, 372, 328, 68, 'Tap Check fare.'),
+    ...nums(4).map((p) => chip('Riders ' + p, String(p), 12 + (p - 1) * 86, 290, 82, ['put ' + p + ' into riders', 'put "Riders: ' + p + '" into text "Who"'])),
+    k.T('Who', 16, 346, 328, 36, 'Riders: 1'),
+    k.T('Fare', 16, 384, 328, 62, 'Tap Check fare.'),
     k.B('Check', 8, 446, 168, 52, 'Check fare', [
       'put 3 + field "Km" * rate into fare', 'put 0 into each', 'repeat 300 times', '  if each * riders < fare then', '    add 1 to each', '  end if', 'end repeat',
       'put "Fare $" & fare & ". Each of " & riders & " pays $" & each & " (rounded up)." into text "Fare"']),
@@ -261,7 +261,7 @@ function safeRideCode(): Stack {
     book, ride, driver, share,
     idea(k, 'The rider gets a random 4-digit code. The driver types it in on the Driver view.\nRight code: Verified. Wrong code: stop. The fare is clear before booking.'),
   ];
-  return frame(k, 'Safe Ride Code', [['\u2192 Book', 'Book'], ['\u2605 Ride', 'Ride'], ['\u2713 Drive', 'Driver'], ['\u2709 Share', 'Share']], cards,
+  return frame(k, 'Safe Ride Code', [['\u2192 Book', 'Book'], ['\u2605 Ride', 'Ride'], ['\u2713 Drive', 'Driver'], ['\u2709 Send', 'Share']], cards,
     { rate: 1, kind: 'Basic', riders: 1, fare: 0, each: 0, code: 0, plate: 'none', pu: '', dr: '' });
 }
 
@@ -274,16 +274,16 @@ function thinkTwiceCart(): Stack {
     'if left < 0 then', '  put "Added " & item & ". Over budget by $" & (0 - left) & "." into msg', 'else', '  put "Added " & item & ". $" & left & " left. That is " & hours & " hours of work." into msg', 'end if'];
   const setup = card('setup', 'Setup', [
     heading(k, 'Your numbers'),
-    k.T('L1', 16, 98, 200, 36, 'Budget $'), k.F('Budget', 224, 94, 120, 44, '300'),
-    k.T('L2', 16, 150, 200, 36, 'Hour pays $'), k.F('Wage', 224, 146, 120, 44, '15'),
-    k.T('L3', 16, 202, 200, 36, 'Think above $'), k.F('Limit', 224, 198, 120, 44, '50'),
-    k.T('Hint', 16, 262, 328, 80, 'Items above that price get 3 quick questions first.'),
-    k.B('Save', 60, 356, 240, 56, 'Save and shop', ['put field "Budget" into budget', 'put field "Wage" into wage', 'put field "Limit" into limit', 'put budget - spent into left', 'go to card "Shop"']),
+    k.T('L1', 16, 98, 200, 36, 'Budget $'), k.F('Budget', 224, 94, 120, 52, '300'),
+    k.T('L2', 16, 154, 200, 36, 'Hour pays $'), k.F('Wage', 224, 150, 120, 52, '15'),
+    k.T('L3', 16, 210, 200, 36, 'Think above $'), k.F('Limit', 224, 206, 120, 52, '50'),
+    k.T('Hint', 16, 274, 328, 80, 'Items above that price get 3 quick questions first.'),
+    k.B('Save', 60, 372, 240, 56, 'Save and shop', ['put field "Budget" into budget', 'put field "Wage" into wage', 'put field "Limit" into limit', 'put budget - spent into left', 'go to card "Shop"']),
   ]);
   const tile = (d: [string, string, number], i: number): StackObject[] => {
-    const x = 8 + (i % 3) * 119, y = 124 + Math.floor(i / 3) * 132;
-    return [k.I('Pic ' + d[0], x, y, 112, 68, IM['shop/' + d[1]]),
-      k.B(d[0], x, y + 70, 112, 56, d[0] + ' $' + d[2], ['put ' + d[2] + ' into price', 'put "' + d[0] + '" into item', 'if price > limit then', '  put "no" into q1', '  go to card "Check"', 'else', ...buy.map((l) => '  ' + l), '  go to card "Shop"', 'end if'])];
+    const x = 8 + (i % 3) * 118, y = 124 + Math.floor(i / 3) * 132;
+    return [k.I('Pic ' + d[0], x, y, 110, 68, IM['shop/' + d[1]]),
+      k.B(d[0], x, y + 70, 110, 56, d[0] + ' $' + d[2], ['put ' + d[2] + ' into price', 'put "' + d[0] + '" into item', 'if price > limit then', '  put "no" into q1', '  go to card "Check"', 'else', ...buy.map((l) => '  ' + l), '  go to card "Shop"', 'end if'])];
   };
   const shop = card('shop', 'Shop', [
     k.T('Info', 16, 52, 328, 68, 'Pick something.', on('openCard', ['if msg <> empty then', '  put msg into text "Info"', 'end if', 'put wish & " slept on" into text "Wish"'])),

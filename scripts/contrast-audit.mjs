@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
 // The pure helpers are injected as page globals (their `export ` is stripped).
-const HELPERS = readFileSync(join(here, 'contrast.mjs'), 'utf8').replace(/^export /gm, '');
+export const HELPERS = readFileSync(join(here, 'contrast.mjs'), 'utf8').replace(/^export /gm, '');
 
 const SELECTORS = {
   page: '.title, .counter, .bar .btn, .o-button, .o-text, .o-field, .stage input, .stage textarea, .toast',
@@ -16,7 +16,7 @@ const SELECTORS = {
 };
 
 // Runs in the page: find every text box to measure.
-function collect(sel) {
+export function collect(sel) {
   const out = [];
   for (const el of document.querySelectorAll(sel)) {
     if (el.closest('.dim, .hidden-obj')) continue;
@@ -56,7 +56,7 @@ function collect(sel) {
 }
 
 // Runs in the page: score each target against the screenshot.
-async function score({ b64, targets }) {
+export async function score({ b64, targets }) {
   const img = new Image(); img.src = 'data:image/png;base64,' + b64; await img.decode();
   const cv = document.createElement('canvas'); cv.width = img.width; cv.height = img.height;
   const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0);
@@ -72,7 +72,7 @@ async function score({ b64, targets }) {
   });
 }
 
-const HIDE = '*, *::before, *::after { color: transparent !important; -webkit-text-fill-color: transparent !important; text-shadow: none !important; caret-color: transparent !important; } ::placeholder { color: transparent !important; }';
+export const HIDE = '*, *::before, *::after { color: transparent !important; -webkit-text-fill-color: transparent !important; text-shadow: none !important; caret-color: transparent !important; } ::placeholder { color: transparent !important; }';
 
 // Returns { rows, failures }: one row per look + scheme with the lowest body and large-text ratios.
 export async function auditContrast(browser, url, looks, log = () => {}) {
