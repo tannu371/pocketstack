@@ -236,6 +236,7 @@ export async function verifyActions({ engine, mk, url, errors, root }) {
           for (const id of ids) {
             await page.evaluate((i) => document.querySelector('.obj[data-id="' + i + '"]').focus(), id);
             await page.keyboard.press('Enter'); // selects it
+            await page.waitForTimeout(200);
             if (!(await page.isVisible('#propsDlg[open]'))) await page.click('#propsBtn');
             await page.waitForSelector('#propsDlg[open]', { timeout: 5000 }).catch(async () => { throw new Error('Props did not open for ' + await page.evaluate((i) => document.querySelector('.obj[data-id="' + i + '"]').getAttribute('aria-label') + ' layer ' + document.getElementById('layerBtn').dataset.layer, id)); });
             const state = await page.evaluate(() => ({ steps: document.querySelectorAll('.act-step').length, custom: !!document.querySelector('.act-custom'), error: !!document.querySelector('.act-error, .errors:not(:empty)'), script: document.getElementById('pScript').value, empty: !!document.querySelector('.act-empty') }));
