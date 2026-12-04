@@ -7,6 +7,7 @@ import { DEFAULT_LOOK, LOOKS, SWATCHES, cleanTheme, lookById, onAccent, phosphor
 import { ScriptError, parseScript, runHandlerAsync, type Host, type HostRef, type Parsed } from './script';
 import { SVG_NS, icon, makeChoice, type Choice, type ChoiceOption } from './choice';
 import { bgFor, createShared, deleteShared, isCardOnly, renameShared, sharedLayers, useCardOnly, useShared, usersOf } from './format';
+import { MAX_BATCH, SOFT_BYTES, addCards, addToCard, baseName, chooseFiles, fitCount, stackBytes, type Item } from './multi';
 import { chooseExportRoute, createStore, detectExportEnv, installDialogShim, missingFeatures, readText, setViewportUnit, supportsFlexGap } from './compat';
 
 const PRISTINE = '<!DOCTYPE html>\n' + document.documentElement.outerHTML; // template for "Export HTML"
@@ -154,7 +155,7 @@ function makeControl(o: StackObject, editing: boolean): HTMLElement {
 function makeObj(o: StackObject, interactive: boolean, dim: boolean): HTMLElement {
   const w = document.createElement('div');
   w.className = 'obj' + (dim ? ' dim' : '') + (S.mode === 'edit' && !o.visible ? ' hidden-obj' : '') + (S.sel === o.id ? ' sel' : '');
-  w.dataset.id = o.id;
+  w.dataset.id = o.id; w.dataset.type = o.type; // the wrapper takes the control's radius, so the selection ring is rounded the same
   Object.assign(w.style, { left: o.x + 'px', top: o.y + 'px', width: o.w + 'px', height: o.h + 'px' });
   const editing = S.mode === 'edit';
   w.appendChild(makeControl(o, editing));
@@ -383,12 +384,14 @@ function readPicture(f: File): Promise<string> {
     r.readAsDataURL(f);
   });
 }
-function makePicker(onPick: (src: string) => void, onRemove: () => void): { el: HTMLElement; set: (src: string) => void } {
+// many: set when the place that uses this picker can take several pictures at once (tap with multi-select, drop, paste).
+function makePicker(onPick: (src: string) => void, onRemove: () => void, many?: (files: File[]) => void): { el: HTMLElement; set: (src: string) => void } {
   const el = document.createElement('div'); el.className = 'imgpick';
   const zone = document.createElement('label'); zone.className = 'imgpick-zone';
   const input = document.createElement('input'); input.type = 'file'; input.accept = 'image/*'; // phones offer Photos, Camera and Files
-  const t1 = document.createElement('span'); t1.textContent = 'Choose a picture';
-  const t2 = document.createElement('small'); t2.textContent = 'Tap to use your photos or camera. On a computer you can also drop a picture here.';
+  if (many) input.multiple = true; // a browser that ignores this still works one picture at a time
+  const t1 = document.createElement('span'); t1.textContent = many ? 'Choose pictures' : 'Choose a picture';
+  const t2 = document.createElement('small'); t2.textContent = many ? 'Tap to use your photos or camera. You can pick several. On a computer you can also drop or paste pictures here.' : 'Tap to use your photos or camera. On a computer you can also drop a picture here.';
   zone.append(icon(PICTURE_ICON), t1, t2, input);
   const cur = document.createElement('div'); cur.className = 'imgpick-cur'; cur.hidden = true;
   const thumb = document.createElement('img'); thumb.className = 'imgpick-thumb'; thumb.alt = 'The picture you chose'; thumb.draggable = false;
@@ -397,23 +400,84 @@ function makePicker(onPick: (src: string) => void, onRemove: () => void): { el: 
   cur.append(thumb, replace, remove);
   el.append(zone, cur);
   const set = (src: string) => { if (src) thumb.src = src; else thumb.removeAttribute('src'); cur.hidden = !src; };
-  const take = (f: File | null | undefined) => { if (f) readPicture(f).then((src) => { set(src); onPick(src); }).catch((e: Error) => toast(e.message)); };
-  input.addEventListener('change', () => { take(input.files && input.files[0]); input.value = ''; });
+  const take = (list: ArrayLike<File> | null | undefined) => {
+    const fs = Array.from(list || []); if (!fs.length) return;
+    if (fs.length > 1 && many) { many(fs); return; }
+    readPicture(fs[0]).then((src) => { set(src); onPick(src); }).catch((e: Error) => toast(e.message));
+  };
+  input.addEventListener('change', () => { take(input.files); input.value = ''; });
   replace.addEventListener('click', () => input.click());
   remove.addEventListener('click', () => { set(''); onRemove(); });
   zone.addEventListener('dragover', (e) => { e.preventDefault(); zone.classList.add('over'); });
   zone.addEventListener('dragleave', () => zone.classList.remove('over'));
-  zone.addEventListener('drop', (e) => { e.preventDefault(); zone.classList.remove('over'); take(e.dataTransfer && e.dataTransfer.files[0]); });
+  zone.addEventListener('drop', (e) => { e.preventDefault(); zone.classList.remove('over'); take(e.dataTransfer && e.dataTransfer.files); });
+  // paste (Ctrl/Cmd+V): only the picker that is on screen takes it
+  document.addEventListener('paste', (e) => {
+    if (!el.offsetParent) return; const t = e.target as Element | null; if (t && /^(input|textarea)$/i.test(t.tagName) && (t as HTMLInputElement).type !== 'file') return;
+    const fs = Array.from((e.clipboardData && e.clipboardData.files) || []).filter((f) => /^image\//.test(f.type)); if (fs.length) { e.preventDefault(); take(fs); }
+  });
   return { el, set };
+}
+
+// ---------- several pictures at once ----------
+// Reads the picked files one after another (so the order stays the one picked), shows progress, and never loses the rest when one fails.
+async function readMany(files: File[]): Promise<{ items: Item[]; notes: string[] }> {
+  const ch = chooseFiles(files, MAX_BATCH), notes: string[] = [];
+  if (ch.over) notes.push('You picked ' + files.length + ' files. I used the first ' + MAX_BATCH + '. Pick the rest again after this.');
+  if (ch.skipped.length) notes.push('Skipped, not pictures: ' + ch.skipped.slice(0, 5).join(', ') + (ch.skipped.length > 5 ? ' and ' + (ch.skipped.length - 5) + ' more' : '') + '.');
+  const items: Item[] = [], failed: string[] = [];
+  for (let i = 0; i < ch.use.length; i++) {
+    toast('Reading picture ' + (i + 1) + ' of ' + ch.use.length + '...', 60000);
+    try { items.push({ src: await readPicture(ch.use[i]), name: baseName(ch.use[i].name) || 'Image' }); } catch (e) { failed.push(ch.use[i].name); }
+  }
+  if (failed.length) notes.push('Could not read: ' + failed.slice(0, 5).join(', ') + (failed.length > 5 ? ' and ' + (failed.length - 5) + ' more' : '') + '.');
+  const room = fitCount(stackBytes(S.stack), items);
+  if (room < items.length) { notes.push('This stack is full. I added ' + room + ' of ' + items.length + ' pictures. Remove pictures you do not need, then add the rest.'); items.length = room; }
+  return { items, notes };
+}
+const afterBig = (notes: string[]) => { if (stackBytes(S.stack) > SOFT_BYTES) notes.push('This stack is getting big (' + (stackBytes(S.stack) / 1e6).toFixed(1) + ' MB). Saving and sharing may get slow. Remove pictures you do not need.'); };
+// Option cards in a dialog. Resolves with the value picked, or null when closed.
+function askChoice(title: string, text: string, options: { value: string; label: string; hint: string; icon: string }[]): Promise<string | null> {
+  return new Promise((resolve) => {
+    const d = $('askDlg'); $('askH').textContent = title; $('askText').textContent = text;
+    const box = $('askOpts'); box.textContent = ''; let done = false;
+    const onClose = () => { d.removeEventListener('close', onClose); if (!done) resolve(null); };
+    for (const o of options) {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'btn pick-opt'; b.dataset.value = o.value;
+      const t = span('choice-text', ''); t.append(span('choice-label', o.label), span('choice-hint', o.hint));
+      b.append(icon(o.icon), t); box.appendChild(b);
+      b.addEventListener('click', () => { done = true; d.close(); resolve(o.value); });
+    }
+    d.addEventListener('close', onClose); openDlg(d);
+    (box.firstChild as HTMLElement).focus();
+  });
+}
+const MANY_ICON = 'M4 4h10v10H4z|M10 10h10v10H10z';
+const CARDS_ICON = 'M6 3h12v8H6z|M6 13h12v8H6z';
+const askWhere = (n: number) => askChoice('Several pictures', 'You chose ' + n + ' pictures. What should I do with them?', [
+  { value: 'all', label: 'Put them all on this card', hint: 'They sit in a neat grid. You can move each one.', icon: MANY_ICON },
+  { value: 'cards', label: 'One picture per card (make ' + n + ' new cards)', hint: 'New cards go after this one, in the order you picked.', icon: CARDS_ICON },
+]);
+// Set while the Props dialog is open: what to do with the extra pictures when Done is tapped (so Cancel changes nothing).
+let pendingMany: { mode: 'all' | 'cards'; items: Item[] } | null = null;
+async function manyForObject(files: File[]): Promise<void> {
+  const { items, notes } = await readMany(files);
+  if (!items.length) { toast(notes.join(' ') || 'No pictures to add.', 8000); return; }
+  if (items.length === 1) { pendingSrc = items[0].src; propPicker.set(items[0].src); toast(notes.join(' ') || 'Picture ready. Tap Done.', 6000); return; }
+  toast('Read ' + items.length + ' pictures.', 1500);
+  const mode = await askWhere(items.length) as 'all' | 'cards' | null; if (!mode) { toast('Nothing changed.'); return; }
+  pendingMany = { mode, items };
+  if (mode === 'all') { pendingSrc = items[0].src; propPicker.set(items[0].src); }
+  toast((mode === 'all' ? 'Tap Done to put all ' + items.length + ' pictures on this card.' : 'Tap Done to make ' + items.length + ' new cards.') + ' ' + notes.join(' '), 9000);
 }
 
 // pendingSrc: null = keep the picture, '' = remove it, anything else = the new picture (applied when Done is tapped)
 let pendingSrc: string | null = null;
-const propPicker = makePicker((src) => { pendingSrc = src; }, () => { pendingSrc = ''; });
+const propPicker = makePicker((src) => { pendingSrc = src; pendingMany = null; }, () => { pendingSrc = ''; pendingMany = null; }, (fs) => { void manyForObject(fs); });
 $('pImgPick').appendChild(propPicker.el);
 function openProps() {
   const o = selObj(); if (!o) return;
-  pendingSrc = null;
+  pendingSrc = null; pendingMany = null;
   $('propsH').textContent = o.type + ' properties';
   $('pName').value = o.name; $('pText').value = o.text;
   $('pTextL').hidden = o.type === 'image'; $('pImgL').hidden = o.type !== 'image'; propPicker.set(o.src);
@@ -437,8 +501,12 @@ $('propsForm').addEventListener('submit', (e: Event) => {
     o.x = Math.max(0, Math.min(CARD_W - o.w, num('pX', o.x))); o.y = Math.max(0, Math.min(CARD_H - o.h, num('pY', o.y)));
     o.visible = $('pVis').checked; o.script = $('pScript').value;
     if (pendingSrc !== null) o.src = pendingSrc;
+    const pm = pendingMany; pendingMany = null; // pictures picked together: one undo step covers all of it
+    if (pm && pm.mode === 'all') { o.src = pm.items[0].src; if (!o.name || o.name === 'Image') o.name = pm.items[0].name; addToCard(card(), pm.items.slice(1)); }
+    else if (pm) { addCards(S.stack, S.cur, pm.items); S.sel = null; }
   });
   $('propsDlg').close();
+  const big: string[] = []; afterBig(big); if (big.length) toast(big.join(' '), 8000);
 });
 
 // ---------- shared background: pick which one this card uses, and which layer you are editing ----------
@@ -609,17 +677,36 @@ function buildSamplePicker(): void {
 // ---------- card background gallery ----------
 let backFit: BackFit = 'cover';
 const backTiles: { b: HTMLElement; on: (x?: Back) => boolean }[] = [];
-const backPicker = makePicker((src) => {
-  const img = new Image();
-  img.onload = () => {
-    const cv = document.createElement('canvas'); cv.width = cv.height = 16; const g = cv.getContext('2d', { willReadFrequently: true } as CanvasRenderingContext2DSettings);
-    let px: string[] = [];
-    if (g) { g.drawImage(img, 0, 0, 16, 16); const d = g.getImageData(0, 0, 16, 16).data; for (let i = 0; i < d.length; i += 4) px.push('#' + [d[i], d[i + 1], d[i + 2]].map((v) => v.toString(16).padStart(2, '0')).join('')); }
-    const r = readableOverPicture(px);
-    setBack({ t: 'image', src, fit: backFit, ink: r.ink, veil: r.veil });
-  };
-  img.src = src;
-}, () => { if (card().back && card().back?.t === 'image') setBack(undefined); });
+// Picks the text color and veil that keep the card readable over a picture (16x16 sample of the picture).
+function backFromPicture(src: string, fit: BackFit): Promise<Back> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      const cv = document.createElement('canvas'); cv.width = cv.height = 16; const g = cv.getContext('2d', { willReadFrequently: true } as CanvasRenderingContext2DSettings);
+      let px: string[] = [];
+      if (g) { g.drawImage(img, 0, 0, 16, 16); const d = g.getImageData(0, 0, 16, 16).data; for (let i = 0; i < d.length; i += 4) px.push('#' + [d[i], d[i + 1], d[i + 2]].map((v) => v.toString(16).padStart(2, '0')).join('')); }
+      const r = readableOverPicture(px);
+      resolve({ t: 'image', src, fit, ink: r.ink, veil: r.veil });
+    };
+    img.onerror = () => resolve({ t: 'image', src, fit, ink: INK_DARK, veil: 0.9 });
+    img.src = src;
+  });
+}
+async function manyForBack(files: File[]): Promise<void> {
+  const { items, notes } = await readMany(files);
+  if (!items.length) { toast(notes.join(' ') || 'No pictures to add.', 8000); return; }
+  const mode = items.length > 1 ? await askChoice('Several pictures', 'You chose ' + items.length + ' pictures. A card has one background. What should I do?', [
+    { value: 'first', label: 'Use the first', hint: 'The first picture becomes the background of this card.', icon: PICTURE_ICON },
+    { value: 'each', label: 'Make a card for each (' + items.length + ' new cards)', hint: 'Each new card has its own picture as the background.', icon: CARDS_ICON },
+  ]) : 'first';
+  if (!mode) { toast('Nothing changed.'); return; }
+  if (mode === 'first') { setBack(await backFromPicture(items[0].src, backFit)); toast(notes.join(' ') || 'Background set.', notes.length ? 8000 : 2500); return; }
+  const withBack = await Promise.all(items.map(async (it) => ({ ...it, back: await backFromPicture(it.src, backFit) })));
+  mutate(() => { addCards(S.stack, S.cur, withBack, true); });
+  refreshBack(); afterBig(notes); toast(('Made ' + withBack.length + ' new cards after this one. ' + notes.join(' ')).trim(), 8000);
+}
+const backPicker = makePicker((src) => { void backFromPicture(src, backFit).then((b) => setBack(b)); },
+  () => { if (card().back && card().back?.t === 'image') setBack(undefined); }, (fs) => { void manyForBack(fs); });
 function setBack(b: Back | undefined): void { mutate(() => { if (b) card().back = b; else delete card().back; }); refreshBack(); }
 function refreshBack(): void {
   const cur = card().back;

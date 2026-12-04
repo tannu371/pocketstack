@@ -36,6 +36,8 @@ export function newObject(type: ObjectType, over?: Partial<StackObject>): StackO
   return Object.assign(base, over || {});
 }
 
+export function newCard(bg: string, name = ''): Card { return { id: uid('c'), name, bg, objects: [] }; }
+
 export function newStack(name?: string): Stack {
   const bg = { id: uid('b'), name: 'Background 1', objects: [] };
   const card = { id: uid('c'), name: 'Card 1', bg: bg.id, objects: [] };

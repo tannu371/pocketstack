@@ -64,7 +64,6 @@ html[data-look="retro"], [data-look="retro"] body { cursor: url("data:image/svg+
 [data-look="boxes"] .dlg-body .row > .btn:disabled { background: transparent; color: var(--ink-soft); }
 [data-look="boxes"] .dlg-body h3 { margin-top: 4px; }
 [data-look="boxes"] .dlg-head, [data-look="boxes"] .dlg-foot { border: 0; background: var(--surface); }
-[data-look="boxes"] .dlg-foot { border-radius: 0 0 var(--radius-lg) var(--radius-lg); }
 [data-look="boxes"][data-scheme="light"] { --paper: #e4e9f2; --paper-2: #ffffff; --surface: #ffffff; --ink: #1b2433; --ink-soft: #4a5568; --edge: #c5cfe0; --shade: #1e325a; --accent: #3358d4; --on-accent: #ffffff; --bar-ink: #1b2433; --btn-bg: #f1f4fb; --field-bg: #f1f4fb; --danger: #b00020; --focus: #0b5cad; }
 [data-look="boxes"][data-scheme="dark"] { --paper: #0f1420; --paper-2: #1b2336; --surface: #1b2336; --ink: #e8edf7; --ink-soft: #b4bfd4; --edge: #34405e; --shade: #000000; --accent: #7aa2ff; --on-accent: #0b1020; --bar-ink: #e8edf7; --btn-bg: #26304a; --field-bg: #131a2a; --danger: #ffb0b0; --focus: #9bbcff; --tile-a: #26385f; --tile-b: #4a3a22; }
 [data-look="boxes"][data-scheme="dark"] .dlg-body .row > .btn:nth-child(3n + 1), [data-look="boxes"][data-scheme="dark"] .dlg-body .row > .btn:nth-child(4n + 3) { color: #e8edf7; }
@@ -190,6 +189,12 @@ html[data-look="retro"], [data-look="retro"] body { cursor: url("data:image/svg+
 @supports (clip-path: polygon(0 0)) {
   [data-look="neon"] .btn, [data-look="neon"] .o-button { clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px); box-shadow: none; }
   [data-look="neon"] .btn.primary { box-shadow: none; }
+  /* The cut corners clip the square border away, so the two cut corners get their own edge line drawn along the cut (same shape as the clip). */
+  [data-look="neon"] .btn, [data-look="neon"] .o-button { --clip-edge: drawn; --cut: calc((10px - 2 * var(--bw)) * .7071); }
+  [data-look="neon"] .btn { position: relative; }
+  [data-look="neon"] .btn::before, [data-look="neon"] .btn::after, [data-look="neon"] .o-button::before, [data-look="neon"] .o-button::after { content: ""; position: absolute; width: 16px; height: 16px; pointer-events: none; }
+  [data-look="neon"] .btn::before, [data-look="neon"] .o-button::before { left: 0; top: 0; background: linear-gradient(135deg, transparent var(--cut), var(--edge) var(--cut) calc(var(--cut) + var(--bw)), transparent 0); }
+  [data-look="neon"] .btn::after, [data-look="neon"] .o-button::after { right: 0; bottom: 0; background: linear-gradient(315deg, transparent var(--cut), var(--edge) var(--cut) calc(var(--cut) + var(--bw)), transparent 0); }
 }
 [data-look="neon"][data-scheme="dark"] { --paper: #03060f; --paper-2: #07101f; --surface: #0a1428; --ink: #d6faff; --ink-soft: #8fd8e6; --edge: #00e5ff; --shade: #00e5ff; --accent: #00e5ff; --on-accent: #00181c; --bar-ink: #d6faff; --btn-bg: #0a1428; --field-bg: #060d1c; --danger: #ff7a90; --focus: #ffe600;
   --page-bg: repeating-radial-gradient(circle at 50% 42%, rgba(0, 229, 255, .09) 0 1px, transparent 1px 46px), linear-gradient(rgba(0, 229, 255, .06) 1px, transparent 1px) 0 0 / 24px 24px, linear-gradient(90deg, rgba(0, 229, 255, .06) 1px, transparent 1px) 0 0 / 24px 24px, radial-gradient(circle at 50% 0, #0b2540, #03060f 70%); }

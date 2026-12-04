@@ -148,6 +148,11 @@
   </div>
   <div class="dlg-foot"><button class="btn" type="button" id="msgCancel" hidden>Cancel</button><button class="btn primary" type="submit" id="msgOk">OK</button></div>
 </form></dialog>
+<dialog id="askDlg" aria-labelledby="askH"><form method="dialog" onsubmit="return false">
+  <div class="dlg-head"><span id="askH">Several pictures</span><button class="btn dlg-x" type="button" data-close aria-label="Close">&times;</button></div>
+  <div class="dlg-body"><p id="askText" class="msg"></p><div class="ask-opts" id="askOpts" role="group" aria-labelledby="askH"></div></div>
+  <div class="dlg-foot"><button class="btn" type="button" data-close>Cancel</button></div>
+</form></dialog>
 <input type="file" id="importFile" accept=".json,application/json" hidden>
 
 <script nomodule>document.getElementById('unsupported').hidden = false;</script>

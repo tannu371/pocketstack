@@ -3,7 +3,7 @@
 The Help sheet (the ? button, or Menu > Help) shows these eight steps. The words live in `src/help.ts`; `test/help.test.ts` checks this file matches. A small "New here? Tap Help" chip shows once on the first visit (remembered in `pocketstack.helpseen`, in memory when storage is blocked) and never blocks the page.
 
 1. **Play.** Tap buttons. Swipe left or right, or use the arrows, to change cards.
-2. **Edit.** Tap Edit. Add text, a button or a picture. Drag to move, drag the round dot to resize.
+2. **Edit.** Tap Edit. Add text, a button or pictures (pick many at once). Drag to move, drag the round dot to resize.
 3. **Props.** Tap an object twice, or tap Props, to change its name, words and script.
 4. **Scripts.** A script tells a button what to do when tapped. This one goes to the next card: `on mouseUp /   go next card / end mouseUp`
 5. **Look and color.** Menu > Look and color changes the look, the color, and light or dark.
