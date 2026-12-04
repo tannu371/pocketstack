@@ -104,7 +104,7 @@ export async function verifyPickers({ engine, page, mk, url, errors, root }) {
   assert.ok(!(await trig.textContent()).includes('Chapter Two'), 'deleted; the card moved to another background');
   await page.click('#menuDone'); await gone(page, '#menuDlg');
   // layer switch bar: which layer you are editing
-  assert.ok(await page.isVisible('#layerBar')); assert.equal(await page.locator('#layerSeg [role=radio]').count(), 2);
+  assert.ok(await page.isVisible('#layerSeg')); assert.equal(await page.locator('#layerSeg [role=radio]').count(), 2);
   await page.click('#layerSeg [role=radio]:nth-child(2)'); assert.equal(await page.getAttribute('#layerSeg [role=radio]:nth-child(2)', 'aria-checked'), 'true');
   await page.click('#layerSeg [role=radio]:nth-child(1)');
   await page.keyboard.press('ArrowRight'); assert.equal(await page.getAttribute('#layerSeg [role=radio]:nth-child(2)', 'aria-checked'), 'true', 'arrow keys move in the segmented picker');

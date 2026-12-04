@@ -1,8 +1,8 @@
 // Browser checks for the Backdrop flow, at 390x844. Called from verify-ui.mjs for each engine.
 //  - new wording is on screen (and the old wording is gone), the info guide opens
-//  - 'What am I editing?' switch: banner shows the right card count, Done goes back to the card, faded things are not selectable,
-//    tapping one offers the Edit backdrop shortcut, delete moves cards to another backdrop
-//  - in all 15 looks: no sideways scroll, targets >= 44px, banner and tip text >= 4.5:1
+//  - 'What am I editing?' toggle sits in the bottom bar and switches layers (mouse and keyboard); no banner, no Done
+//  - faded things are not selectable, tapping one offers the Edit backdrop shortcut, delete moves cards to another backdrop
+//  - in all 15 looks, light and dark, at 360 and 390: no sideways scroll, no overflow, targets >= 44px
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -25,42 +25,43 @@ export async function verifyBackdrop({ engine, page, root }) {
   assert.ok(cards >= 2, 'the first stack has several cards sharing one backdrop');
   if ((await page.getAttribute('#modeBtn', 'aria-pressed')) !== 'true') await page.click('#modeBtn');
 
-  // ---- wording ----
+  // ---- the switch lives in the bottom bar; no banner, no Done, no top bar ----
   const seg = '#layerSeg [role=radio]';
-  assert.equal((await page.textContent('#layerBarT')).trim(), 'What am I editing?');
+  assert.ok(await page.isVisible('#layerSeg'), 'the switch shows in edit mode');
+  assert.equal(await page.locator('nav.bottom #layerSeg').count(), 1, 'the switch is inside the bottom bar');
+  assert.equal(await page.locator('#bdBanner, #bdDone, #layerBar, #bdBannerT').count(), 0, 'banner, Done and top switch bar are gone');
+  assert.equal(await page.getAttribute('#layerSeg', 'role'), null);
+  assert.equal(await page.getAttribute('#layerSeg [role=radiogroup]', 'aria-label'), 'What am I editing?');
   assert.equal((await page.textContent(seg + ':nth-child(1)')).trim(), 'This card');
-  assert.equal((await page.textContent(seg + ':nth-child(2)')).trim(), 'Backdrop (on every card that shares it)');
-  assert.ok(await page.isVisible('#bdTip'), 'tip shows while editing the card');
-  assert.ok((await page.textContent('#bdTip')).includes('Faded things come from the backdrop. Tap Edit backdrop to change them'));
-  assert.ok(await page.isVisible('#bdTip'), 'tip is visible');
-  assert.ok(!(await page.isVisible('#bdBanner')), 'no banner while editing the card');
+  assert.equal((await page.textContent(seg + ':nth-child(2)')).trim(), 'Backdrop');
+  assert.ok((await page.getAttribute(seg + ':nth-child(1)', 'aria-label')).includes('Faded things come from the backdrop'), 'the faded-things tip lives in the toggle label');
+  assert.equal(await page.isVisible('#bdTip'), false, 'no persistent tip bar');
+  await page.click('#modeBtn'); assert.equal(await page.isVisible('#layerSeg'), false, 'the switch hides in play mode'); await page.click('#modeBtn');
 
   // ---- faded backdrop things: not selectable; a tap offers the shortcut ----
   assert.ok(await page.locator('.obj.from-bd').count() >= 1, 'backdrop things are drawn faded');
   assert.equal(await page.locator('.obj.from-bd.sel').count(), 0);
   await page.locator('.obj.from-bd').first().click();
   assert.equal(await page.locator('.obj.sel').count(), 0, 'a faded thing is not selected by a tap');
-  assert.ok(await page.locator('#bdTip.hot').count() === 1, 'the tip is highlighted after the tap');
+  assert.ok(await page.isVisible('#bdTip'), 'the shortcut shows after the tap');
   assert.ok((await page.textContent('#bdTip')).includes('is on the backdrop'));
   assert.equal(await page.locator('.obj.from-bd [data-x], .obj.from-bd .handle').count(), 0, 'no resize handle on a faded thing');
   await page.click('#bdEditBtn');
-  assert.ok(await page.isVisible('#bdBanner'), 'the shortcut opens the backdrop');
-  assert.equal(await page.getAttribute(seg + ':nth-child(2)', 'aria-checked'), 'true');
+  assert.equal(await page.isVisible('#bdTip'), false, 'the shortcut goes away');
+  assert.equal(await page.getAttribute(seg + ':nth-child(2)', 'aria-checked'), 'true', 'the shortcut opens the backdrop');
   assert.equal(await page.locator('.obj.sel:not(.dim)').count(), 1, 'the thing you tapped is now selected');
 
-  // ---- banner: right count, card things are faded and not selectable, Done goes back ----
-  const banner = (await page.textContent('#bdBannerT')).trim();
-  assert.ok(banner.startsWith('Editing the backdrop') && banner.endsWith('changes show on ' + cards + ' cards'), 'banner: ' + banner);
+  // ---- backdrop: card things are faded and not selectable; the same toggle goes back; keyboard works ----
   assert.ok(await page.locator('.obj.dim:not(.from-bd)').count() >= 1, "this card's own things are faded");
   await page.mouse.click(1, 1);
-  const own = page.locator('.obj.dim:not(.from-bd)').first();
-  await own.click({ force: true }); await settle(page);
+  await page.locator('.obj.dim:not(.from-bd)').first().click({ force: true }); await settle(page);
   assert.equal(await page.locator('.obj.sel.dim').count(), 0, "this card's things are not selectable while editing the backdrop");
-  assert.equal(await page.isVisible('#bdTip'), false, 'no card tip while editing the backdrop');
-  await page.click('#bdDone');
-  assert.ok(!(await page.isVisible('#bdBanner')), 'Done hides the banner');
-  assert.equal(await page.getAttribute(seg + ':nth-child(1)', 'aria-checked'), 'true', 'Done returns to editing the card');
-  assert.equal(await page.locator('.obj.from-bd').count() >= 1, true);
+  await page.focus(seg + ':nth-child(2)'); await page.keyboard.press('ArrowLeft'); await settle(page);
+  assert.equal(await page.getAttribute(seg + ':nth-child(1)', 'aria-checked'), 'true', 'arrow key switches back to the card');
+  await page.click(seg + ':nth-child(2)'); await page.click(seg + ':nth-child(1)');
+  assert.equal(await page.getAttribute(seg + ':nth-child(1)', 'aria-checked'), 'true', 'the same toggle returns to the card');
+  assert.ok(await page.locator('.obj.from-bd').count() >= 1);
+  assert.equal(await page.locator(seg + '[aria-checked=true] .choice-check').evaluate((e) => getComputedStyle(e).display !== 'none'), true, 'the chosen option shows a check mark');
 
   // ---- menu: picker wording, used-by line, diagram, info guide ----
   await page.click('#menuBtn'); await page.waitForSelector('#menuDlg[open]');
@@ -101,39 +102,38 @@ export async function verifyBackdrop({ engine, page, root }) {
   for (const old of ['Shared background', 'shared background', 'Card only', 'Parchment', 'Shared:']) assert.ok(!all.includes(old), 'old wording is gone: ' + old);
   await closeAll();
 
-  // ---- every look, light and dark ----
+  // ---- every look, light and dark, at 360 and 390 ----
   const ids = await page.evaluate(() => [...document.querySelectorAll('.look-tile')].map((b) => b.dataset.lookId));
   assert.equal(ids.length, 15);
   const bad = [];
-  for (const id of ids) for (const scheme of ['light', 'dark']) {
-    await setLook(id, scheme); await settle(page);
-    const tag = id + '/' + scheme;
-    const probe = () => page.evaluate(() => {
-      const num = (s) => (String(s).match(/[\d.]+/g) || []).slice(0, 4).map(Number);
-      const box = (sel) => { const e = document.querySelector(sel); if (!e || e.hidden) return null; const r = e.getBoundingClientRect(); return { w: r.width, h: r.height, l: r.left, r: r.right }; };
-      const ink = (sel) => { const e = document.querySelector(sel); const cs = getComputedStyle(e); return { fg: num(cs.color), bg: num(cs.backgroundColor) }; };
-      return { over: document.documentElement.scrollWidth > innerWidth + 1, seg1: box('#layerSeg [role=radio]:nth-child(1)'), seg2: box('#layerSeg [role=radio]:nth-child(2)'),
-        done: box('#bdDone'), edit: box('#bdEditBtn'), banner: box('#bdBanner'), tip: box('#bdTip'),
-        bannerInk: document.querySelector('#bdBanner').hidden ? null : ink('#bdBanner'), tipInk: document.querySelector('#bdTip').hidden ? null : ink('#bdTip'), segOver: document.getElementById('layerBar').scrollWidth > document.getElementById('layerBar').clientWidth + 1 };
-    });
-    let m = await probe();
-    if (m.over) bad.push(tag + ': page scrolls sideways'); if (m.segOver) bad.push(tag + ': the switch bar overflows');
-    for (const k of ['seg1', 'seg2', 'edit']) if (!m[k] || m[k].h < 43.5 || m[k].w < 43.5) bad.push(tag + ': ' + k + ' is smaller than 44px');
-    if (m.tipInk) { const c = ratio(m.tipInk.fg, m.tipInk.bg.length > 3 && m.tipInk.bg[3] < 0.5 ? [255, 255, 255] : m.tipInk.bg); if (m.tipInk.bg[3] === undefined || m.tipInk.bg[3] > 0.5) if (c < 4.5) bad.push(tag + ': tip contrast ' + c.toFixed(2)); }
-    await page.click(seg + ':nth-child(2)'); await settle(page);
-    m = await probe();
-    if (!m.banner) bad.push(tag + ': no banner'); else {
-      if (m.over) bad.push(tag + ': page scrolls sideways (banner)');
-      if (!m.done || m.done.h < 43.5 || m.done.w < 43.5) bad.push(tag + ': Done is smaller than 44px');
-      if (m.banner.r > 391 || m.banner.l < -1) bad.push(tag + ': banner leaves the screen');
-      const bgc = m.bannerInk.bg; if (bgc.length === 3 || bgc[3] > 0.5) { const c = ratio(m.bannerInk.fg, bgc); if (c < 4.5) bad.push(tag + ': banner contrast ' + c.toFixed(2)); }
+  const probe = () => page.evaluate(() => {
+    const box = (sel) => { const e = document.querySelector(sel); if (!e || e.hidden) return null; const r = e.getBoundingClientRect(); return { w: r.width, h: r.height, l: r.left, r: r.right }; };
+    const bar = document.querySelector('nav.bottom');
+    return { over: document.documentElement.scrollWidth > innerWidth + 1, barOver: bar.scrollWidth > bar.clientWidth + 1, vw: innerWidth,
+      seg1: box('#layerSeg [role=radio]:nth-child(1)'), seg2: box('#layerSeg [role=radio]:nth-child(2)'), prev: box('#prevBtn'), next: box('#nextBtn'), counter: box('#counter'), seg: box('#layerSeg'),
+      segClip: [...document.querySelectorAll('#layerSeg .choice-label')].some((e) => e.scrollWidth > e.clientWidth + 1) };
+  });
+  for (const width of [360, 390]) {
+    await page.setViewportSize({ width, height: 800 }); await settle(page);
+    for (const id of ids) for (const scheme of ['light', 'dark']) {
+      await setLook(id, scheme); await settle(page);
+      const tag = id + '/' + scheme + '/' + width;
+      for (const which of [1, 2]) {
+        await page.click(seg + ':nth-child(' + which + ')'); await settle(page);
+        const m = await probe();
+        if (m.over) bad.push(tag + ': page scrolls sideways'); if (m.barOver) bad.push(tag + ': the bottom bar overflows'); if (m.segClip) bad.push(tag + ': a toggle label is cut off');
+        for (const k of ['seg1', 'seg2', 'prev', 'next']) if (!m[k] || m[k].h < 43.5 || m[k].w < 43.5) bad.push(tag + ': ' + k + ' is smaller than 44px');
+        if (m.seg && (m.seg.r > width + 0.5 || m.seg.l < -0.5)) bad.push(tag + ': the toggle leaves the screen');
+        if (m.seg && m.next && m.seg.l < m.next.r - 0.5) bad.push(tag + ': the toggle overlaps the next button');
+        if (m.counter && m.next && m.counter.r > m.next.l + 0.5) bad.push(tag + ': the counter overlaps the next button');
+      }
+      if (width === 390 && ['retro', 'toy', 'terminal'].includes(id) && scheme === 'light') {
+        await page.click(seg + ':nth-child(2)'); await settle(page); await shot('editing-backdrop-' + id);
+        await page.click(seg + ':nth-child(1)'); await settle(page); await shot('editing-card-' + id);
+      }
     }
-    if (!(await page.textContent('#bdBannerT')).includes('changes show on ' + cards + ' cards')) bad.push(tag + ': wrong card count');
-    if (['retro', 'toy', 'terminal'].includes(id) && scheme === 'light') await shot('editing-backdrop-' + id);
-    await page.click('#bdDone'); await settle(page);
-    if (['retro', 'toy', 'terminal'].includes(id) && scheme === 'light') await shot('editing-card-' + id);
-    if (await page.isVisible('#bdBanner')) bad.push(tag + ': Done did not hide the banner');
   }
+  await page.setViewportSize({ width: 390, height: 844 });
   assert.equal(bad.length, 0, 'backdrop flow in all looks:\n' + [...new Set(bad)].slice(0, 30).join('\n'));
   await setLook('retro', 'light');
 }
