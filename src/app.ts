@@ -152,9 +152,9 @@ function makeControl(o: StackObject, editing: boolean): HTMLElement {
   return c;
 }
 
-function makeObj(o: StackObject, interactive: boolean, dim: boolean): HTMLElement {
+function makeObj(o: StackObject, interactive: boolean, dim: boolean, fromBd = false): HTMLElement {
   const w = document.createElement('div');
-  w.className = 'obj' + (dim ? ' dim' : '') + (S.mode === 'edit' && !o.visible ? ' hidden-obj' : '') + (S.sel === o.id ? ' sel' : '');
+  w.className = 'obj' + (dim ? ' dim' : '') + (dim && fromBd ? ' from-bd' : '') + (S.mode === 'edit' && !o.visible ? ' hidden-obj' : '') + (S.sel === o.id ? ' sel' : '');
   w.dataset.id = o.id; w.dataset.type = o.type; // the wrapper takes the control's radius, so the selection ring is rounded the same
   Object.assign(w.style, { left: o.x + 'px', top: o.y + 'px', width: o.w + 'px', height: o.h + 'px' });
   const editing = S.mode === 'edit';
@@ -163,6 +163,10 @@ function makeObj(o: StackObject, interactive: boolean, dim: boolean): HTMLElemen
     w.setAttribute('role', 'button'); w.tabIndex = 0; w.setAttribute('aria-label', 'Select ' + o.type + ' ' + (o.name || ''));
     bindDrag(w, o);
     if (S.sel === o.id) { const h = document.createElement('div'); h.className = 'handle'; bindResize(h, o, w); w.appendChild(h); }
+  } else if (editing && dim && fromBd) { // faded backdrop thing: not selectable, but a tap offers the Edit backdrop shortcut
+    w.setAttribute('role', 'button'); w.tabIndex = 0; w.setAttribute('aria-label', 'On the backdrop: ' + (o.name || o.type) + '. Tap to edit the backdrop.');
+    const tap = () => { bdTap = o.id; refreshLayers(); (document.getElementById('bdEditBtn') as HTMLElement).focus(); };
+    w.addEventListener('click', tap); w.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tap(); } });
   } else if (!editing && o.type === 'button') {
     w.firstChild?.addEventListener('click', () => void fire(o, 'mouseUp'));
   }
@@ -181,7 +185,7 @@ function render() {
     st.appendChild(lay); st.style.setProperty('--card-ink', rb.ink);
   } else st.style.removeProperty('--card-ink');
   const cardActive = !editing || S.layer === 'card';
-  for (const o of bg().objects) if (editing || o.visible) st.appendChild(makeObj(o, editing && S.layer === 'bg', editing && cardActive));
+  for (const o of bg().objects) if (editing || o.visible) st.appendChild(makeObj(o, editing && S.layer === 'bg', editing && cardActive, true));
   for (const o of card().objects) if (editing || o.visible) st.appendChild(makeObj(o, editing && S.layer === 'card', editing && !cardActive));
   st.setAttribute('aria-label', 'Card ' + (S.cur + 1) + ' of ' + S.stack.cards.length + (card().name ? ', ' + card().name : ''));
   $('title').textContent = S.stack.name;
@@ -509,50 +513,74 @@ $('propsForm').addEventListener('submit', (e: Event) => {
   const big: string[] = []; afterBig(big); if (big.length) toast(big.join(' '), 8000);
 });
 
-// ---------- shared background: pick which one this card uses, and which layer you are editing ----------
+// ---------- backdrop: pick which one this card uses, and which layer you are editing ----------
 const choiceHost = { open: openDlg, wire: (d: HTMLDialogElement) => { installDialogShim(document); wireDialog(d); } };
-function layerPreview(objs: { x: number; y: number; w: number; h: number }[] | null): () => Node {
+type Box = { x: number; y: number; w: number; h: number };
+// A small picture of the card on top of a backdrop: the backdrop things are solid, this card's things are outlines.
+function layerPreview(back: Box[] | null, front: Box[]): () => Node {
   return () => {
     const v = document.createElementNS(SVG_NS, 'svg'); v.setAttribute('viewBox', '0 0 ' + CARD_W + ' ' + CARD_H); v.setAttribute('class', 'layer-pv'); v.setAttribute('aria-hidden', 'true');
-    if (!objs) { const r = document.createElementNS(SVG_NS, 'rect'); r.setAttribute('class', 'pv-card'); r.setAttribute('x', '30'); r.setAttribute('y', '30'); r.setAttribute('width', String(CARD_W - 60)); r.setAttribute('height', String(CARD_H - 60)); v.appendChild(r); return v; }
-    for (const o of objs.slice(0, 40)) { const r = document.createElementNS(SVG_NS, 'rect'); r.setAttribute('x', String(o.x)); r.setAttribute('y', String(o.y)); r.setAttribute('width', String(o.w)); r.setAttribute('height', String(o.h)); r.setAttribute('rx', '12'); v.appendChild(r); }
+    const add = (list: Box[], cls: string) => { for (const o of list.slice(0, 30)) { const r = document.createElementNS(SVG_NS, 'rect'); r.setAttribute('class', cls); r.setAttribute('x', String(o.x)); r.setAttribute('y', String(o.y)); r.setAttribute('width', String(o.w)); r.setAttribute('height', String(o.h)); r.setAttribute('rx', '12'); v.appendChild(r); } };
+    if (back) add(back, 'pv-back');
+    add(front, 'pv-front');
     return v;
   };
+}
+// Two layers in a picture: the card on top, the backdrop behind it.
+function bdDiagram(): SVGElement {
+  const v = document.createElementNS(SVG_NS, 'svg'); v.setAttribute('viewBox', '0 0 132 84'); v.setAttribute('class', 'bd-diagram'); v.setAttribute('role', 'img'); v.setAttribute('aria-label', 'A card in front of a backdrop');
+  const box = (cls: string, x: number, y: number) => { const r = document.createElementNS(SVG_NS, 'rect'); r.setAttribute('class', cls); r.setAttribute('x', String(x)); r.setAttribute('y', String(y)); r.setAttribute('width', '88'); r.setAttribute('height', '52'); r.setAttribute('rx', '8'); v.appendChild(r); };
+  const label = (t: string, x: number, y: number) => { const e = document.createElementNS(SVG_NS, 'text'); e.setAttribute('x', String(x)); e.setAttribute('y', String(y)); e.textContent = t; v.appendChild(e); };
+  box('bd-back', 4, 28); box('bd-card', 40, 4);
+  label('Backdrop', 10, 76); label('Card', 50, 22);
+  return v;
 }
 const PLUS_ICON = 'M12 5v14|M5 12h14';
 const COPY_ICON = 'M8 8h12v12H8z|M4 16V4h12';
 const plural = (n: number, one: string, many: string) => n + ' ' + (n === 1 ? one : many);
 function layerOptions(): ChoiceOption[] {
-  const st = S.stack, out: ChoiceOption[] = [{ value: 'solo', label: 'Card only', hint: 'Only this card. Nothing is shared.', preview: layerPreview(null) }];
-  for (const b of sharedLayers(st)) out.push({ value: b.id, label: b.name, hint: 'Shared by ' + plural(usersOf(st, b.id).length, 'card', 'cards') + ', ' + plural(b.objects.length, 'thing', 'things'), preview: layerPreview(b.objects) });
-  out.push({ value: 'new:empty', label: 'New shared background', hint: 'Starts empty. Name it, then put things on it.', icon: PLUS_ICON });
-  out.push({ value: 'new:copy', label: 'New one, copied from this card', hint: 'Starts with what this card shows from its background now.', icon: COPY_ICON });
+  const st = S.stack, mine = card().objects;
+  const out: ChoiceOption[] = [{ value: 'solo', label: 'Just this card', hint: 'Only this card. Nothing is shared.', preview: layerPreview(null, mine) }];
+  for (const b of sharedLayers(st)) out.push({ value: b.id, label: b.name, hint: 'Used by ' + plural(usersOf(st, b.id).length, 'card', 'cards') + ' (' + plural(b.objects.length, 'thing', 'things') + ' on it)', preview: layerPreview(b.objects, mine) });
+  out.push({ value: 'new:empty', label: 'Make a new backdrop', hint: 'Starts empty. Name it, then put things on it.', icon: PLUS_ICON });
+  out.push({ value: 'new:copy', label: "Copy this card's backdrop", hint: 'Makes a new backdrop with the same things on it.', icon: COPY_ICON });
   return out;
 }
 const layerPick: Choice = makeChoice({
-  label: 'Background layer of this card', options: layerOptions(), value: 'solo', host: choiceHost,
+  label: 'Backdrop of this card', options: layerOptions(), value: 'solo', host: choiceHost,
   onChange: (v) => {
     if (v.slice(0, 4) === 'new:') {
       const c = card();
-      void uiDialog({ text: 'Name of the new shared background', input: 'Background ' + (sharedLayers(S.stack).length + 1), cancel: true, ok: 'Create' })
+      void uiDialog({ text: 'Name of the new backdrop', input: 'Backdrop ' + (sharedLayers(S.stack).length + 1), cancel: true, ok: 'Create' })
         .then((r) => { if (r.ok) mutate(() => { createShared(S.stack, c, r.value, v === 'new:copy'); S.sel = null; }); else refreshLayers(); });
     } else mutate(() => { if (v === 'solo') useCardOnly(S.stack, card()); else useShared(S.stack, card(), v); S.sel = null; S.layer = 'card'; });
   },
 });
 $('layerPick').appendChild(layerPick.el);
+const BD_ICON = 'M7 3h12v14H7z|M4 7v14h12';
+let bdTap: string | null = null; // the faded backdrop thing the user just tapped
 const layerSeg: Choice = makeChoice({
-  label: 'Which layer you are editing', variant: 'segmented', value: 'card',
-  options: [{ value: 'card', label: 'This card', icon: 'M5 3h14v18H5z' }, { value: 'bg', label: 'Shared background', icon: 'M7 3h12v14H7z|M4 7v14h12' }],
-  onChange: (v) => { S.layer = v === 'bg' ? 'bg' : 'card'; S.sel = null; render(); },
+  label: 'What am I editing?', variant: 'segmented', value: 'card',
+  options: [{ value: 'card', label: 'This card', icon: 'M5 3h14v18H5z' }, { value: 'bg', label: 'Backdrop (on every card that shares it)', icon: BD_ICON }],
+  onChange: (v) => { S.layer = v === 'bg' ? 'bg' : 'card'; S.sel = null; bdTap = null; render(); },
 });
 $('layerSeg').appendChild(layerSeg.el);
+$('bdDiagram').appendChild(bdDiagram()); $('bdHelpDiagram').appendChild(bdDiagram());
+$('bdInfoBtn').addEventListener('click', () => openDlg($('bdHelpDlg')));
+$('bdDone').addEventListener('click', () => { S.layer = 'card'; S.sel = null; bdTap = null; render(); });
+$('bdEditBtn').addEventListener('click', () => { S.layer = 'bg'; S.sel = bdTap && bg().objects.some((o) => o.id === bdTap) ? bdTap : null; bdTap = null; render(); });
 function refreshLayers(): void {
-  const c = card(), only = isCardOnly(S.stack, c), b = bgFor(S.stack, c);
+  const c = card(), only = isCardOnly(S.stack, c), b = bgFor(S.stack, c), editing = S.mode === 'edit';
   if (only) S.layer = 'card';
   layerPick.setOptions(layerOptions(), only ? 'solo' : b.id);
-  layerSeg.setOptions([{ value: 'card', label: 'This card', icon: 'M5 3h14v18H5z' }, only ? { value: 'bg', label: 'No shared background', icon: 'M7 3h12v14H7z|M4 7v14h12', disabled: true } : { value: 'bg', label: 'Shared: ' + b.name, hint: 'Things here show on every card that uses "' + b.name + '"', icon: 'M7 3h12v14H7z|M4 7v14h12' }], S.layer);
-  $('layerBar').hidden = S.mode !== 'edit';
-  $('layerBarT').textContent = 'Editing';
+  layerSeg.setOptions([{ value: 'card', label: 'This card', icon: 'M5 3h14v18H5z' }, only ? { value: 'bg', label: 'Backdrop (this card has none)', icon: BD_ICON, disabled: true } : { value: 'bg', label: 'Backdrop (on every card that shares it)', hint: 'Things here show on every card that uses "' + b.name + '"', icon: BD_ICON }], S.layer);
+  $('layerBar').hidden = !editing;
+  const n = usersOf(S.stack, b.id).length, tapped = bdTap ? b.objects.find((o) => o.id === bdTap) : undefined;
+  $('bdBanner').hidden = !(editing && S.layer === 'bg' && !only);
+  $('bdBannerT').textContent = 'Editing the backdrop "' + b.name + '": changes show on ' + plural(n, 'card', 'cards');
+  const showTip = editing && S.layer === 'card' && !only && b.objects.length > 0;
+  $('bdTip').hidden = !showTip; $('bdTip').classList.toggle('hot', !!tapped);
+  $('bdTip').firstElementChild!.textContent = tapped ? '"' + (tapped.name || tapped.type) + '" is on the backdrop. Tap Edit backdrop to change it.' : 'Faded things come from the backdrop. Tap Edit backdrop to change them.';
 }
 
 // ---------- menu actions ----------
@@ -620,13 +648,13 @@ $('delCardBtn').addEventListener('click', () => { if (S.stack.cards.length < 2) 
 $('renCardBtn').addEventListener('click', () => { void uiDialog({ text: 'Card name', input: card().name, cancel: true }).then((r) => { if (r.ok) { mutate(() => { card().name = r.value.trim(); }); } }); });
 $('moveLBtn').addEventListener('click', () => { if (S.cur > 0) { mutate(() => { const [c] = S.stack.cards.splice(S.cur, 1); S.stack.cards.splice(--S.cur, 0, c); }); } });
 $('moveRBtn').addEventListener('click', () => { if (S.cur < S.stack.cards.length - 1) { mutate(() => { const [c] = S.stack.cards.splice(S.cur, 1); S.stack.cards.splice(++S.cur, 0, c); }); } });
-$('renBgBtn').addEventListener('click', () => { const b = bg(); void uiDialog({ text: 'Name of this shared background', input: b.name, cancel: true }).then((r) => { if (r.ok) mutate(() => renameShared(S.stack, b.id, r.value)); }); });
+$('renBgBtn').addEventListener('click', () => { const b = bg(); void uiDialog({ text: 'Name of this backdrop', input: b.name, cancel: true }).then((r) => { if (r.ok) mutate(() => renameShared(S.stack, b.id, r.value)); }); });
 $('delBgBtn').addEventListener('click', () => {
   const b = bg(); if (b.solo) return;
   const users = usersOf(S.stack, b.id).length, other = sharedLayers(S.stack).find((x) => x !== b);
-  const where = other ? 'They will move to "' + other.name + '".' : 'They will become "Card only".';
-  void uiDialog({ text: 'Delete the shared background "' + b.name + '"? It has ' + b.objects.length + (b.objects.length === 1 ? ' thing' : ' things') + ' on it and ' + users + (users === 1 ? ' card uses' : ' cards use') + ' it. ' + where + ' You can undo this.', cancel: true, ok: 'Delete' })
-    .then((r) => { if (r.ok) { mutate(() => { deleteShared(S.stack, b.id); S.layer = 'card'; S.sel = null; }); toast('Shared background deleted. Undo is in the tool bar.'); } });
+  const where = other ? 'They will move to "' + other.name + '".' : 'They will become "Just this card".';
+  void uiDialog({ text: 'Delete the backdrop "' + b.name + '"? It has ' + b.objects.length + (b.objects.length === 1 ? ' thing' : ' things') + ' on it and ' + users + (users === 1 ? ' card uses' : ' cards use') + ' it. ' + where + ' You can undo this.', cancel: true, ok: 'Delete' })
+    .then((r) => { if (r.ok) { mutate(() => { deleteShared(S.stack, b.id); S.layer = 'card'; S.sel = null; }); toast('Backdrop deleted. Undo is in the tool bar.'); } });
 });
 $('newBtn').addEventListener('click', () => { void uiDialog({ text: 'Start a new empty stack? You can undo this.', cancel: true, ok: 'Start new' }).then((r) => { if (r.ok) { closeMenu(); loadStack(newStack('My Stack')); } }); });
 $('exportBtn').addEventListener('click', () => { S.unsaved = false; closeMenu(); saveFile(slug() + '.html', exportHtml(), 'text/html'); toast('Exporting ' + slug() + '.html. Send that one file to a friend.'); });

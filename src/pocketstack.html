@@ -30,7 +30,9 @@
   <button class="btn" id="undoBtn" type="button" disabled aria-label="Undo">Undo</button>
   <button class="btn" id="redoBtn" type="button" disabled aria-label="Redo">Redo</button>
 </div>
-<div class="layerbar" id="layerBar" hidden><span id="layerBarT">Editing</span><div id="layerSeg"></div></div>
+<div class="layerbar" id="layerBar" hidden><span id="layerBarT">What am I editing?</span><div id="layerSeg"></div></div>
+<div class="bdnote" id="bdBanner" role="status" hidden><span id="bdBannerT"></span><button class="btn" type="button" id="bdDone">Done</button></div>
+<div class="bdnote soft" id="bdTip" hidden><span>Faded things come from the backdrop. Tap Edit backdrop to change them.</span><button class="btn" type="button" id="bdEditBtn">Edit backdrop</button></div>
 <main class="stage-wrap" id="wrap">
   <div class="stage-box" id="box"><div class="stage" id="stage" role="group" aria-label="Card"></div></div>
 </main>
@@ -55,7 +57,7 @@
     </div>
     <div class="row"><button class="btn" type="button" id="sampleBtn" aria-haspopup="dialog">Open a sample</button><button class="btn" type="button" id="newBtn">New empty stack</button></div>
     <div class="row"><button class="btn" type="button" id="lookBtn" aria-haspopup="dialog">Look and color</button><button class="btn" type="button" id="helpMenuBtn" aria-haspopup="dialog">Help</button></div>
-    <h3>Cards and backgrounds</h3>
+    <h3>Cards and backdrops</h3>
     <div class="row">
       <button class="btn" type="button" id="addCardBtn">Add card</button>
       <button class="btn" type="button" id="dupCardBtn">Duplicate card</button>
@@ -64,11 +66,11 @@
       <button class="btn" type="button" id="moveLBtn">Move earlier</button>
       <button class="btn" type="button" id="moveRBtn">Move later</button>
     </div>
-    <div class="row"><button class="btn" type="button" id="backBtn" aria-haspopup="dialog">Background of this card</button></div>
-    <h3 id="layerH">Shared background</h3>
+    <div class="row"><button class="btn" type="button" id="backBtn" aria-haspopup="dialog">Color or picture of this card</button></div>
+    <div class="h3row"><h3 id="layerH">Backdrop</h3><button class="btn" type="button" id="bdInfoBtn" aria-haspopup="dialog">What's a backdrop?</button></div>
     <div id="layerPick"></div>
-    <p class="help" id="layerHelp">Things on a shared background show on every card that uses it.</p>
-    <div class="row"><button class="btn" type="button" id="renBgBtn">Rename shared background</button><button class="btn" type="button" id="delBgBtn">Delete shared background</button></div>
+    <div class="bd-explain" id="layerHelp"><span id="bdDiagram"></span><p class="help">A backdrop is the layer behind a card. Many cards can share one.<br>Put something on it once, and every card that shares it shows it.</p></div>
+    <div class="row"><button class="btn" type="button" id="renBgBtn">Rename backdrop</button><button class="btn" type="button" id="delBgBtn">Delete backdrop</button></div>
     <p class="help">Edit mode: tap an object to select it, drag to move, drag the round handle to resize. Use Props for the script.</p>
   </div>
   <div class="dlg-foot"><button class="btn primary" type="button" data-close id="menuDone">Done</button></div>
@@ -106,7 +108,7 @@
 </form></dialog>
 
 <dialog id="backDlg" class="sheet" aria-labelledby="backH"><form method="dialog" onsubmit="return false">
-  <div class="dlg-head"><span id="backH">Background of this card</span><button class="btn dlg-x" type="button" data-close aria-label="Close">&times;</button></div>
+  <div class="dlg-head"><span id="backH">Color or picture of this card</span><button class="btn dlg-x" type="button" data-close aria-label="Close">&times;</button></div>
   <div class="dlg-body" id="backBody"></div>
   <div class="dlg-foot"><button class="btn" type="button" id="backAll">Use on all cards</button><button class="btn primary" type="button" data-close id="backDone">Done</button></div>
 </form></dialog>
@@ -115,6 +117,20 @@
   <div class="dlg-head"><span id="helpH">Help</span><button class="btn dlg-x" type="button" data-close aria-label="Close">&times;</button></div>
   <div class="dlg-body"><ol class="help-list" id="helpList"></ol></div>
   <div class="dlg-foot"><button class="btn primary" type="button" data-close id="helpDone">Done</button></div>
+</form></dialog>
+
+<dialog id="bdHelpDlg" class="sheet" aria-labelledby="bdHelpH"><form method="dialog" onsubmit="return false">
+  <div class="dlg-head"><span id="bdHelpH">What's a backdrop?</span><button class="btn dlg-x" type="button" data-close aria-label="Close">&times;</button></div>
+  <div class="dlg-body">
+    <div id="bdHelpDiagram"></div>
+    <ol class="help-list bd-steps">
+      <li><div><b>1. Two layers.</b> Every card has your things on top and a backdrop behind them.</div></li>
+      <li><div><b>2. Share it.</b> Many cards can use the same backdrop. Pick one in Menu > Backdrop.</div></li>
+      <li><div><b>3. Edit it once.</b> In Edit mode, tap Backdrop at the top. Your change shows on every card that shares it.</div></li>
+    </ol>
+    <p class="help">Example: put your school logo on the backdrop once, and every card shows it.</p>
+  </div>
+  <div class="dlg-foot"><button class="btn primary" type="button" data-close id="bdHelpDone">Done</button></div>
 </form></dialog>
 
 <dialog id="propsDlg" aria-labelledby="propsH"><form method="dialog" id="propsForm">
