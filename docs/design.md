@@ -133,3 +133,4 @@ User feedback: the bottom bar buttons looked cramped. Shared tokens in `:root` (
 | Other `.btn` (toolbar, dialog Done/Cancel, picker rows, row buttons) | 0 to 4px vertical, 9px side under 400px | 8px vertical, 12px side |
 
 Trade-offs at 360px: the counter reads `2/5` under 380px (aria-label keeps "Card 2 of 5"), counter padding is 0 and Gadget's LCD is tighter, and Boxes' bottom bar margin is 4px instead of 8px. Green Screen shows no brackets on bottom bar buttons. `verify-backdrop.mjs` measures padding, gap, clipping, equal width, 8px gaps and centering in all 15 looks, both schemes, at 360 and 390.
+- Inline favicon: `<link rel="icon" href="data:image/svg+xml,...">` in the page head (a 16x16 pixel 'P' card, under 1 KB). GitHub project sites cannot serve `/favicon.ico` (it is asked at the origin root), so this avoids that 404; `scripts/dist-rules.mjs` allows only `data:` icon links.

@@ -2,6 +2,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { distProblems } from './dist-rules.mjs';
 
 const dist = join(dirname(fileURLToPath(import.meta.url)), '..', 'dist');
 const bad = [];
@@ -11,15 +12,6 @@ const file = join(dist, 'pocketstack.html');
 const size = statSync(file).size;
 const html = readFileSync(file, 'utf8');
 if (size > 500 * 1024) bad.push('file is ' + size + ' bytes, limit is 512000');
-const checks = [
-  [/<script[^>]*\bsrc=/i, 'external script'],
-  [/<link[^>]*\bhref=/i, 'link tag (external stylesheet or preload)'],
-  [/\b(?:src|href)=["']https?:/i, 'http(s) src/href'],
-  [/url\(\s*["']?https?:/i, 'http(s) url()'],
-  [/@import/, '@import'],
-  [/\bfetch\s*\(/, 'fetch call'],
-  [/XMLHttpRequest|WebSocket|EventSource|sendBeacon/, 'network API'],
-];
-for (const [re, what] of checks) if (re.test(html)) bad.push('found ' + what);
+bad.push(...distProblems(html));
 if (bad.length) { console.error('check-dist: ' + bad.join('; ')); process.exit(1); }
 console.log('built dist/pocketstack.html (' + size + ' bytes), self-contained');
