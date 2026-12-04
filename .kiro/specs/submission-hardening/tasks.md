@@ -9,7 +9,7 @@
   - [x] 2.2 Fix what the tests find in `src/format.ts` / `src/app.ts`
   - [x] 2.3 Browser check: 6 MB picture and failing storage show friendly messages, no uncaught error
 - [x] 3. `scripts/verify-e2e.mjs`: open, sample, play, edit, add field and button with script, change look and color, export HTML, reopen it with empty storage, export and import JSON (R1.2-R1.4)
-- [ ] 4. Fresh-clone test and dist comparison (R2.2)
+- [x] 4. Fresh-clone test and dist comparison (R2.2)
 - [x] 5. Three-engine run of `npm run verify`, including the 15-look loop (R1.2, R3)
-- [ ] 6. Deploy readiness: `.github/workflows/pages.yml`, `.github/workflows/ci.yml`, valid `vercel.json` and `netlify.toml` (R2.3)
-- [ ] 7. Curated `docs/screenshots/` (at most 10 images, under 2 MB) referenced from the README (R6.1)
+- [x] 6. Deploy readiness: `.github/workflows/pages.yml`, `.github/workflows/ci.yml`, valid `vercel.json` and `netlify.toml` (R2.3)
+- [x] 7. Curated `docs/screenshots/` (at most 10 images, under 2 MB) referenced from the README (R6.1)
