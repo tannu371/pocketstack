@@ -30,16 +30,15 @@
   <button class="btn" id="undoBtn" type="button" disabled aria-label="Undo">Undo</button>
   <button class="btn" id="redoBtn" type="button" disabled aria-label="Redo">Redo</button>
 </div>
-<div class="layerbar" id="layerBar" hidden><span id="layerBarT">What am I editing?</span><div id="layerSeg"></div></div>
-<div class="bdnote" id="bdBanner" role="status" hidden><span id="bdBannerT"></span><button class="btn" type="button" id="bdDone">Done</button></div>
-<div class="bdnote soft" id="bdTip" hidden><span>Faded things come from the backdrop. Tap Edit backdrop to change them.</span><button class="btn" type="button" id="bdEditBtn">Edit backdrop</button></div>
 <main class="stage-wrap" id="wrap">
   <div class="stage-box" id="box"><div class="stage" id="stage" role="group" aria-label="Card"></div></div>
 </main>
+<div class="toast bdchip" id="bdTip" role="status" hidden><span id="bdTipT"></span><button class="btn" type="button" id="bdEditBtn">Edit backdrop</button></div>
 <nav class="bar bottom" aria-label="Card navigation">
   <button class="btn" id="prevBtn" type="button" aria-label="Previous card">&#9664;</button>
   <div class="counter" id="counter" aria-live="polite"></div>
   <button class="btn" id="nextBtn" type="button" aria-label="Next card">&#9654;</button>
+  <div id="layerSeg" hidden></div>
 </nav>
 <div class="chip" id="helpChip" hidden><button class="btn" type="button" id="helpChipGo">New here? Tap Help</button><button class="btn" type="button" id="helpChipX" aria-label="Hide this hint">&times;</button></div>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
@@ -126,7 +125,7 @@
     <ol class="help-list bd-steps">
       <li><div><b>1. Two layers.</b> Every card has your things on top and a backdrop behind them.</div></li>
       <li><div><b>2. Share it.</b> Many cards can use the same backdrop. Pick one in Menu > Backdrop.</div></li>
-      <li><div><b>3. Edit it once.</b> In Edit mode, tap Backdrop at the top. Your change shows on every card that shares it.</div></li>
+      <li><div><b>3. Edit it once.</b> In Edit mode, tap Backdrop in the bottom bar. Your change shows on every card that shares it.</div></li>
     </ol>
     <p class="help">Example: put your school logo on the backdrop once, and every card shows it.</p>
   </div>

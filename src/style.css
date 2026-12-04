@@ -268,11 +268,6 @@ dialog.pick.pop.ps-modal { transform: none; }
 .layer-pv { display: block; width: 44px; height: 60px; border: 2px solid currentColor; border-radius: 4px; background: var(--surface); color: inherit; }
 .layer-pv .pv-back { fill: currentColor; opacity: .5; }
 .layer-pv .pv-front { fill: none; stroke: currentColor; stroke-width: 12; }
-.layerbar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 4px var(--space); flex: none; background: var(--bar-fill); color: var(--bar-ink); border-bottom: var(--bar-line); }
-.layerbar > span { font: 700 13px var(--font-title); flex: none; }
-.layerbar .choice-seg { flex: 1 1 auto; min-width: 0; }
-.layerbar .choice-seg .btn { padding: 0 8px; min-width: 0; }
-.layerbar .choice-label { white-space: normal; max-width: 100%; text-align: left; line-height: 1.15; }
 @media (prefers-reduced-motion: no-preference) { .choice-chev { transition: transform .12s; } }
 
 /* Scrollbars: thin, themed, with a round thumb, so a scroll area inside a rounded box never shows a square bar. */
@@ -284,14 +279,6 @@ dialog.pick.pop.ps-modal { transform: none; }
 .ask-opts { display: flex; flex-direction: column; gap: 8px; }
 .ask-opts .pick-opt { min-height: 64px; }
 .no-flex-gap .ask-opts > * + * { margin-top: 8px; }
-.layerbar > div { flex: 1 1 100%; min-width: 0; }
-.layerbar .choice-seg-btn { min-height: 52px; height: auto; padding-top: 4px; padding-bottom: 4px; }
-.bdnote { display: flex; align-items: center; gap: 8px; padding: 6px var(--space); flex: none; background: var(--ink); color: var(--surface); font: 700 14px/1.25 var(--font-ui); border-bottom: var(--bar-line); }
-.bdnote > span { flex: 1 1 auto; min-width: 0; }
-.bdnote .btn { flex: none; }
-.bdnote.soft { background: var(--bar-fill); color: var(--bar-ink); font-weight: 400; font-size: 13px; }
-.bdnote.soft.hot { outline: 3px solid var(--accent); outline-offset: -3px; }
-.bdnote[hidden] { display: none; }
 .h3row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .bd-explain { display: flex; align-items: center; gap: 12px; margin: 8px 0; }
 .bd-explain .help { margin: 0; }
@@ -302,3 +289,11 @@ dialog.pick.pop.ps-modal { transform: none; }
 .bd-diagram .bd-card { fill: var(--surface); }
 .bd-diagram text { fill: var(--ink); font: 700 11px var(--font-ui, sans-serif); }
 .bd-steps li { display: block; }
+/* Layer switch in the bottom bar: one compact two-option toggle; the chosen option shows a check mark, not only a color. */
+#layerSeg { flex: 0 1 auto; min-width: 0; display: flex; }
+#layerSeg .choice-seg { display: flex; min-width: 0; }
+#layerSeg .choice-seg .btn { padding: 0 6px; min-width: 44px; gap: 3px; font-size: 13px; }
+#layerSeg .choice-seg-btn .choice-check { width: 14px; height: 14px; }
+.bar.bottom.has-seg .counter { min-width: 0; flex: 0 1 auto; }
+.bdchip { display: flex; align-items: center; gap: 8px; }
+.bdchip[hidden] { display: none; }

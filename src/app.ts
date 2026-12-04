@@ -165,7 +165,7 @@ function makeObj(o: StackObject, interactive: boolean, dim: boolean, fromBd = fa
     if (S.sel === o.id) { const h = document.createElement('div'); h.className = 'handle'; bindResize(h, o, w); w.appendChild(h); }
   } else if (editing && dim && fromBd) { // faded backdrop thing: not selectable, but a tap offers the Edit backdrop shortcut
     w.setAttribute('role', 'button'); w.tabIndex = 0; w.setAttribute('aria-label', 'On the backdrop: ' + (o.name || o.type) + '. Tap to edit the backdrop.');
-    const tap = () => { bdTap = o.id; refreshLayers(); (document.getElementById('bdEditBtn') as HTMLElement).focus(); };
+    const tap = () => { bdTap = o.id; refreshLayers(); (document.getElementById('bdEditBtn') as HTMLElement).focus(); window.setTimeout(() => { if (bdTap === o.id) { bdTap = null; $('bdTip').hidden = true; } }, 8000); };
     w.addEventListener('click', tap); w.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tap(); } });
   } else if (!editing && o.type === 'button') {
     w.firstChild?.addEventListener('click', () => void fire(o, 'mouseUp'));
@@ -557,30 +557,25 @@ const layerPick: Choice = makeChoice({
   },
 });
 $('layerPick').appendChild(layerPick.el);
-const BD_ICON = 'M7 3h12v14H7z|M4 7v14h12';
 let bdTap: string | null = null; // the faded backdrop thing the user just tapped
 const layerSeg: Choice = makeChoice({
   label: 'What am I editing?', variant: 'segmented', value: 'card',
-  options: [{ value: 'card', label: 'This card', icon: 'M5 3h14v18H5z' }, { value: 'bg', label: 'Backdrop (on every card that shares it)', icon: BD_ICON }],
+  options: [{ value: 'card', label: 'This card' }, { value: 'bg', label: 'Backdrop' }],
   onChange: (v) => { S.layer = v === 'bg' ? 'bg' : 'card'; S.sel = null; bdTap = null; render(); },
 });
 $('layerSeg').appendChild(layerSeg.el);
 $('bdDiagram').appendChild(bdDiagram()); $('bdHelpDiagram').appendChild(bdDiagram());
 $('bdInfoBtn').addEventListener('click', () => openDlg($('bdHelpDlg')));
-$('bdDone').addEventListener('click', () => { S.layer = 'card'; S.sel = null; bdTap = null; render(); });
 $('bdEditBtn').addEventListener('click', () => { S.layer = 'bg'; S.sel = bdTap && bg().objects.some((o) => o.id === bdTap) ? bdTap : null; bdTap = null; render(); });
 function refreshLayers(): void {
   const c = card(), only = isCardOnly(S.stack, c), b = bgFor(S.stack, c), editing = S.mode === 'edit';
   if (only) S.layer = 'card';
   layerPick.setOptions(layerOptions(), only ? 'solo' : b.id);
-  layerSeg.setOptions([{ value: 'card', label: 'This card', icon: 'M5 3h14v18H5z' }, only ? { value: 'bg', label: 'Backdrop (this card has none)', icon: BD_ICON, disabled: true } : { value: 'bg', label: 'Backdrop (on every card that shares it)', hint: 'Things here show on every card that uses "' + b.name + '"', icon: BD_ICON }], S.layer);
-  $('layerBar').hidden = !editing;
-  const n = usersOf(S.stack, b.id).length, tapped = bdTap ? b.objects.find((o) => o.id === bdTap) : undefined;
-  $('bdBanner').hidden = !(editing && S.layer === 'bg' && !only);
-  $('bdBannerT').textContent = 'Editing the backdrop "' + b.name + '": changes show on ' + plural(n, 'card', 'cards');
-  const showTip = editing && S.layer === 'card' && !only && b.objects.length > 0;
-  $('bdTip').hidden = !showTip; $('bdTip').classList.toggle('hot', !!tapped);
-  $('bdTip').firstElementChild!.textContent = tapped ? '"' + (tapped.name || tapped.type) + '" is on the backdrop. Tap Edit backdrop to change it.' : 'Faded things come from the backdrop. Tap Edit backdrop to change them.';
+  layerSeg.setOptions([{ value: 'card', label: 'This card', hint: only ? 'Editing this card' : 'Editing this card. Faded things come from the backdrop. Tap Backdrop to change them.' }, only ? { value: 'bg', label: 'Backdrop', hint: 'This card has no backdrop', disabled: true } : { value: 'bg', label: 'Backdrop', hint: 'Things here show on every card that uses "' + b.name + '"' }], S.layer);
+  $('layerSeg').hidden = !editing; $('layerSeg').parentElement!.classList.toggle('has-seg', editing);
+  const tapped = bdTap ? b.objects.find((o) => o.id === bdTap) : undefined;
+  $('bdTip').hidden = !(editing && S.layer === 'card' && !only && tapped); // quiet: only after you tap a faded backdrop thing
+  if (tapped) $('bdTipT').textContent = '"' + (tapped.name || tapped.type) + '" is on the backdrop.';
 }
 
 // ---------- menu actions ----------

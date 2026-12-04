@@ -322,6 +322,7 @@ html[data-look="retro"], [data-look="retro"] body { cursor: url("data:image/svg+
 [data-look="terminal"] .btn::before, [data-look="terminal"] .o-button::before { content: "[ "; white-space: pre; }
 [data-look="terminal"] .btn::after, [data-look="terminal"] .o-button::after { content: " ]"; white-space: pre; }
 [data-look="terminal"] .btn:active:not(:disabled), [data-look="terminal"] .o-button:active { background: var(--ink); color: var(--paper); text-shadow: none; }
+[data-look="terminal"] #layerSeg .btn::before, [data-look="terminal"] #layerSeg .btn::after { content: none; } /* the brackets would not fit beside the card arrows; the check mark and inverted fill still show the choice */
 [data-look="terminal"] .btn.primary, [data-look="terminal"] .btn.on, [data-look="terminal"] .btn[aria-pressed="true"] { background: var(--ink); color: var(--paper); text-shadow: none; }
 [data-look="terminal"] .btn:disabled { border: 0; text-decoration: line-through; }
 [data-look="terminal"] .stage { border: 4px double var(--edge); }
