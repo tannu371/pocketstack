@@ -26,20 +26,20 @@ export async function verifyBackdrop({ engine, page, root }) {
   assert.ok(cards >= 2, 'the first stack has several cards sharing one backdrop');
   if ((await page.getAttribute('#modeBtn', 'aria-pressed')) !== 'true') await page.click('#modeBtn');
 
-  // ---- the switch lives in the bottom bar; no banner, no Done, no top bar ----
-  const seg = '#layerSeg [role=radio]';
-  assert.ok(await page.isVisible('#layerSeg'), 'the switch shows in edit mode');
-  assert.equal(await page.locator('nav.bottom #layerSeg').count(), 1, 'the switch is inside the bottom bar');
-  assert.equal(await page.locator('#bdBanner, #bdDone, #layerBar, #bdBannerT').count(), 0, 'banner, Done and top switch bar are gone');
-  assert.equal(await page.getAttribute('#layerSeg', 'role'), null);
-  assert.equal(await page.getAttribute('#layerSeg [role=radiogroup]', 'aria-label'), 'What am I editing?');
-  assert.equal((await page.textContent(seg + ':nth-child(1)')).trim(), 'This card');
-  assert.equal((await page.textContent(seg + ':nth-child(2)')).trim(), 'Backdrop');
-  assert.ok((await page.getAttribute(seg + ':nth-child(1)', 'aria-label')).includes('Faded things come from the backdrop'), 'the faded-things tip lives in the toggle label');
+  // ---- one flip button in the bottom bar; no banner, no Done, no top bar ----
+  const btn = '#layerBtn';
+  const layerOf = () => page.evaluate(() => document.querySelector('#layerBtn').dataset.layer);
+  const label = async () => (await page.textContent(btn)).trim();
+  assert.ok(await page.isVisible(btn), 'the button shows in edit mode');
+  assert.equal(await page.locator('nav.bottom ' + btn).count(), 1, 'the button is inside the bottom bar');
+  assert.equal(await page.locator('#bdBanner, #bdDone, #layerBar, #bdBannerT, #layerSeg').count(), 0, 'banner, Done, top switch bar and the old pair are gone');
+  assert.equal(await page.locator(btn + ' svg').count(), 1, 'one small icon');
+  assert.equal(await label(), 'Card'); assert.equal(await page.getAttribute(btn, 'aria-label'), 'Editing: Card. Tap to edit the backdrop');
+  assert.equal(await page.getAttribute(btn, 'title'), 'Editing: Card. Tap to edit the backdrop');
   assert.equal(await page.isVisible('#bdTip'), false, 'no persistent tip bar');
-  await page.click('#modeBtn'); assert.equal(await page.isVisible('#layerSeg'), false, 'the switch hides in play mode'); await page.click('#modeBtn');
+  await page.click('#modeBtn'); assert.equal(await page.isVisible(btn), false, 'the button hides in play mode'); await page.click('#modeBtn');
 
-  // ---- faded backdrop things: not selectable; a tap offers the shortcut ----
+  // ---- faded backdrop things: not selectable; a tap offers the shortcut, which flips the button ----
   assert.ok(await page.locator('.obj.from-bd').count() >= 1, 'backdrop things are drawn faded');
   assert.equal(await page.locator('.obj.from-bd.sel').count(), 0);
   await page.locator('.obj.from-bd').first().click();
@@ -49,23 +49,28 @@ export async function verifyBackdrop({ engine, page, root }) {
   assert.equal(await page.locator('.obj.from-bd [data-x], .obj.from-bd .handle').count(), 0, 'no resize handle on a faded thing');
   await page.click('#bdEditBtn');
   assert.equal(await page.isVisible('#bdTip'), false, 'the shortcut goes away');
-  assert.equal(await page.getAttribute(seg + ':nth-child(2)', 'aria-checked'), 'true', 'the shortcut opens the backdrop');
+  assert.equal(await layerOf(), 'bg', 'the shortcut flips the button to the backdrop'); assert.equal(await label(), 'Backdrop');
+  assert.equal(await page.getAttribute(btn, 'aria-label'), 'Editing: Backdrop. Tap to edit the card');
   assert.equal(await page.locator('.obj.sel:not(.dim)').count(), 1, 'the thing you tapped is now selected');
 
-  // ---- backdrop: card things are faded and not selectable; the same toggle goes back; keyboard works ----
+  // ---- backdrop: card things are faded and not selectable; the same button goes back; keyboard works ----
   assert.ok(await page.locator('.obj.dim:not(.from-bd)').count() >= 1, "this card's own things are faded");
   await page.mouse.click(1, 1);
   await page.locator('.obj.dim:not(.from-bd)').first().click({ force: true }); await settle(page);
   assert.equal(await page.locator('.obj.sel.dim').count(), 0, "this card's things are not selectable while editing the backdrop");
-  await page.focus(seg + ':nth-child(2)'); await page.keyboard.press('ArrowLeft'); await settle(page);
-  assert.equal(await page.getAttribute(seg + ':nth-child(1)', 'aria-checked'), 'true', 'arrow key switches back to the card');
-  await page.click(seg + ':nth-child(2)'); await page.click(seg + ':nth-child(1)');
-  assert.equal(await page.getAttribute(seg + ':nth-child(1)', 'aria-checked'), 'true', 'the same toggle returns to the card');
+  await page.focus(btn); await page.keyboard.press('Enter'); await settle(page);
+  assert.equal(await layerOf(), 'card', 'Enter flips back to the card'); assert.equal(await label(), 'Card');
+  await page.focus(btn); await page.keyboard.press(' '); await settle(page);
+  assert.equal(await layerOf(), 'bg', 'Space flips to the backdrop');
+  assert.equal(await page.locator('.obj.from-bd').count(), 0, 'no faded backdrop things while editing the backdrop'); assert.ok(await page.locator('.obj.dim').count() >= 1, 'card things are faded while editing the backdrop');
+  await page.click(btn); await settle(page);
+  assert.equal(await layerOf(), 'card', 'tapping again returns to the card');
   assert.ok(await page.locator('.obj.from-bd').count() >= 1);
-  assert.equal(await page.locator('#layerSeg .choice-check').count(), 0, 'no check mark in the toggle');
-  const st = (n) => page.locator(seg + ':nth-child(' + n + ')').evaluate((e) => { const c = getComputedStyle(e), l = getComputedStyle(e.querySelector('.choice-label')); return { fw: c.fontWeight, sh: c.boxShadow, ul: l.textDecorationLine, bg: c.backgroundColor, ink: c.color }; });
-  const on = await st(1), off = await st(2);
-  assert.ok(on.fw !== off.fw && on.sh !== off.sh && on.ul !== off.ul, 'chosen option differs in weight, ring and underline');
+  assert.equal(await page.locator('#layerBtn .choice-check').count(), 0, 'no check mark');
+  const st = async () => page.locator(btn).evaluate((e) => ({ ul: getComputedStyle(e.querySelector('.layer-name')).textDecorationLine, bg: getComputedStyle(e).backgroundColor }));
+  const offS = await st(); await page.click(btn); const onS = await st(); await page.click(btn);
+  assert.equal(offS.ul, 'none'); assert.equal(onS.ul, 'none', 'no underline');
+  assert.notEqual(offS.bg, onS.bg, 'the two states look different');
 
   // ---- menu: picker wording, used-by line, diagram, info guide ----
   await page.click('#menuBtn'); await page.waitForSelector('#menuDlg[open]');
@@ -113,18 +118,16 @@ export async function verifyBackdrop({ engine, page, root }) {
   const probe = () => page.evaluate(() => {
     const box = (sel) => { const e = document.querySelector(sel); if (!e || e.hidden) return null; const r = e.getBoundingClientRect(); return { w: r.width, h: r.height, l: r.left, r: r.right }; };
     const bar = document.querySelector('nav.bottom');
+    const e = document.querySelector('#layerBtn');
+    const stack = []; if (e) for (let n = e; n; n = n.parentElement) { const v = (getComputedStyle(n).backgroundColor.match(/[\d.]+/g) || [0, 0, 0, 0]).map(Number); const a = v.length > 3 ? v[3] : 1; stack.push([v[0], v[1], v[2], a]); if (a >= 1) break; }
+    let bg = [255, 255, 255]; for (const [r, g, b, a] of stack.reverse()) bg = [r * a + bg[0] * (1 - a), g * a + bg[1] * (1 - a), b * a + bg[2] * (1 - a)];
+    const n = document.querySelector('.cardnav').getBoundingClientRect(), br = bar.getBoundingClientRect(), lb = e && e.getBoundingClientRect();
     return { over: document.documentElement.scrollWidth > innerWidth + 1, barOver: bar.scrollWidth > bar.clientWidth + 1, vw: innerWidth,
-      seg1: box('#layerSeg [role=radio]:nth-child(1)'), seg2: box('#layerSeg [role=radio]:nth-child(2)'), prev: box('#prevBtn'), next: box('#nextBtn'), counter: box('#counter'), seg: box('#layerSeg'), nav: box('.cardnav'),
-      navMid: (() => { const n = document.querySelector('.cardnav').getBoundingClientRect(); return (n.left + n.right) / 2 - (bar.getBoundingClientRect().left + bar.getBoundingClientRect().right) / 2; })(),
-      sty: [1, 2].map((i) => {
-        const e = document.querySelector('#layerSeg [role=radio]:nth-child(' + i + ')'); if (!e) return null;
-        // the fill you see: the first ancestor color that is not see-through, with the see-through ones laid over it
-        const stack = []; for (let n = e; n; n = n.parentElement) { const v = (getComputedStyle(n).backgroundColor.match(/[\d.]+/g) || [0, 0, 0, 0]).map(Number); const a = v.length > 3 ? v[3] : 1; stack.push([v[0], v[1], v[2], a]); if (a >= 1) break; }
-        let bg = [255, 255, 255]; for (const [r, g, b, a] of stack.reverse()) bg = [r * a + bg[0] * (1 - a), g * a + bg[1] * (1 - a), b * a + bg[2] * (1 - a)];
-        const sh = getComputedStyle(e).boxShadow, ring = sh && sh !== 'none' && !sh.includes('inset') ? (sh.match(/rgba?\([^)]*\)/) || [null])[0] : null;
-        return { bg: 'rgb(' + bg.join(',') + ')', ink: getComputedStyle(e).color, on: e.getAttribute('aria-checked') === 'true', ring };
-      }),
-      segClip: [...document.querySelectorAll('#layerSeg .choice-label')].some((e) => e.scrollWidth > e.clientWidth + 1) };
+      btn: box('#layerBtn'), barR: br.right, padR: parseFloat(getComputedStyle(bar).paddingRight), prev: box('#prevBtn'), next: box('#nextBtn'), counter: box('#counter'), nav: box('.cardnav'),
+      navMid: (n.left + n.right) / 2 - (br.left + br.right) / 2,
+      oneLine: e ? e.getClientRects().length === 1 && lb.height < 60 && e.querySelector('.layer-name').getBoundingClientRect().height < 24 : true,
+      cut: e ? e.scrollWidth > e.clientWidth + 1 : false,
+      sty: e ? { bg: 'rgb(' + bg.join(',') + ')', ink: getComputedStyle(e).color } : null };
   });
   for (const width of [360, 390]) {
     await page.setViewportSize({ width, height: 800 }); await settle(page);
@@ -136,24 +139,23 @@ export async function verifyBackdrop({ engine, page, root }) {
       const pm = await probe();
       if (Math.abs(pm.navMid) > 2) bad.push(tag + ': play mode navigator is ' + pm.navMid.toFixed(1) + 'px off center');
       await page.click('#modeBtn'); await settle(page);
-      for (const which of [1, 2]) {
-        await page.click(seg + ':nth-child(' + which + ')'); await settle(page);
+      for (const want of ['bg', 'card']) {
+        await page.click(btn); await settle(page);
+        assert.equal(await layerOf(), want, tag + ': the button flips');
         const m = await probe();
-        if (m.over) bad.push(tag + ': page scrolls sideways'); if (m.barOver) bad.push(tag + ': the bottom bar overflows'); if (m.segClip) bad.push(tag + ': a toggle label is cut off');
-        for (const k of ['seg1', 'seg2', 'prev', 'next']) if (!m[k] || m[k].h < 43.5 || m[k].w < 43.5) bad.push(tag + ': ' + k + ' is smaller than 44px');
-        if (m.seg && (m.seg.r > width + 0.5 || m.seg.l < -0.5)) bad.push(tag + ': the toggle leaves the screen');
-        if (m.seg && m.nav && m.seg.r > m.nav.l - 2) bad.push(tag + ': the toggle touches the card arrows');
-        if (Math.abs(m.navMid) > 2) bad.push(tag + ': edit mode navigator is ' + m.navMid.toFixed(1) + 'px off center');
-        const [a, b] = m.sty, o = a.on ? a : b, u = a.on ? b : a;
-        // the chosen one must stand out by at least 3:1: by its fill, or by its outer ring (the bar's text color) against the other segment
-        const fillR = ratio(num(o.bg), num(u.bg)), ringR = o.ring ? ratio(num(o.ring), num(u.bg)) : 0;
-        if (Math.max(fillR, ringR) < 3) bad.push(tag + ': chosen vs other segment ' + fillR.toFixed(2) + ':1 fill, ' + ringR.toFixed(2) + ':1 ring');
-        if (ratio(num(o.ink), num(o.bg)) < 4.5 || ratio(num(u.ink), num(u.bg)) < 4.5) bad.push(tag + ': toggle label contrast under 4.5:1');
+        if (m.over) bad.push(tag + '/' + want + ': page scrolls sideways'); if (m.barOver) bad.push(tag + '/' + want + ': the bottom bar overflows'); if (m.cut || !m.oneLine) bad.push(tag + '/' + want + ': the button label wraps or is cut off');
+        for (const k of ['btn', 'prev', 'next']) if (!m[k] || m[k].h < 43.5 || m[k].w < 43.5) bad.push(tag + ': ' + k + ' is smaller than 44px');
+        if (m.btn && (m.btn.r > width + 0.5 || m.btn.l < -0.5)) bad.push(tag + ': the button leaves the screen');
+        if (m.btn && m.nav && m.btn.l < m.nav.r + 2) bad.push(tag + '/' + want + ': the button touches the card arrows');
+        if (m.btn && Math.abs(m.btn.w - 76) > 0.5 || Math.abs(m.btn.h - 44) > 0.5) bad.push(tag + '/' + want + ': the button is not 76x44 (' + m.btn.w + 'x' + m.btn.h + ')');
+        if (m.btn && m.btn.r > m.barR - m.padR + 0.5) bad.push(tag + '/' + want + ': the button leaves the bar padding');
+        if (Math.abs(m.navMid) > 2) bad.push(tag + '/' + want + ': edit mode navigator is ' + m.navMid.toFixed(1) + 'px off center');
+        if (ratio(num(m.sty.ink), num(m.sty.bg)) < 4.5) bad.push(tag + '/' + want + ': button label contrast under 4.5:1');
         if (m.counter && m.next && m.counter.r > m.next.l + 0.5) bad.push(tag + ': the counter overlaps the next button');
       }
       if (width === 390 && ['retro', 'toy', 'terminal'].includes(id) && scheme === 'light') {
-        await page.click(seg + ':nth-child(2)'); await settle(page); await shot('editing-backdrop-' + id);
-        await page.click(seg + ':nth-child(1)'); await settle(page); await shot('editing-card-' + id);
+        await page.click(btn); await settle(page); await shot('editing-backdrop-' + id);
+        await page.click(btn); await settle(page); await shot('editing-card-' + id);
       }
     }
   }

@@ -287,17 +287,15 @@ dialog.pick.pop.ps-modal { transform: none; }
 .bd-diagram .bd-card { fill: var(--surface); }
 .bd-diagram text { fill: var(--ink); font: 700 11px var(--font-ui, sans-serif); }
 .bd-steps li { display: block; }
-/* Bottom bar: three columns, so the card arrows and counter sit in the exact center whatever the sides hold. The layer toggle is on the left, stacked (two 44px rows) because the side is only about 100px wide at 360px. */
+/* Bottom bar: three columns, so the card arrows and counter sit in the exact center whatever the sides hold. The one layer button (Card / Backdrop) is in the right column, one fixed size (76x44) in both states. */
 .bar.bottom { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
 .bar.bottom > * { margin: 0; }
 .cardnav { grid-column: 2; display: flex; align-items: center; gap: 4px; }
 .cardnav .counter { min-width: 0; padding: 0 2px; }
-#layerSeg { grid-column: 1; grid-row: 1; justify-self: start; min-width: 0; display: flex; }
-#layerSeg .choice-seg { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-#layerSeg .choice-seg .btn { padding: 0 6px; min-width: 44px; font-size: 12px; font-weight: 500; letter-spacing: 0; }
-/* The chosen option is told apart by shape and weight, not color alone: a solid accent pill with a ring in the bar's text color
-   (at least 3:1 against the bar in every look, whatever the accent), and a bold underlined label. */
-#layerSeg .choice-seg .btn[aria-checked="true"] { font-weight: 800 !important; box-shadow: 0 0 0 2px var(--bar-ink) !important; }
-#layerSeg .choice-seg .btn[aria-checked="true"] .choice-label { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 2px; }
+#layerBtn { grid-column: 3; grid-row: 1; justify-self: end; box-sizing: border-box; width: 76px; height: 44px; min-width: 44px; padding: 0; gap: 3px; display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; overflow: hidden; font-size: 11px; letter-spacing: 0; text-transform: none; }
+#layerBtn[hidden] { display: none; }
+#layerBtn svg { width: 14px; height: 14px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+/* Backdrop state uses the accent fill (same rule as pressed buttons); the icon and label differ too, so color is not the only sign. */
+.btn[data-layer="bg"] { background-color: var(--accent) !important; background-image: none !important; color: var(--on-accent) !important; text-shadow: none !important; }
 .bdchip { display: flex; align-items: center; gap: 8px; }
 .bdchip[hidden] { display: none; }
