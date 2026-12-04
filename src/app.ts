@@ -5,6 +5,8 @@ import { HELP_STEPS } from './help';
 import { INK_DARK, PRESETS, readableOverPicture, resolveBack, presetById, type Back, type BackFit } from './backs';
 import { DEFAULT_LOOK, LOOKS, SWATCHES, cleanTheme, lookById, onAccent, phosphor, type Theme } from './themes';
 import { ScriptError, parseScript, runHandlerAsync, type Host, type HostRef, type Parsed } from './script';
+import { SVG_NS, icon, makeChoice, type Choice, type ChoiceOption } from './choice';
+import { bgFor, createShared, deleteShared, isCardOnly, renameShared, sharedLayers, useCardOnly, useShared, usersOf } from './format';
 import { chooseExportRoute, createStore, detectExportEnv, installDialogShim, missingFeatures, readText, setViewportUnit, supportsFlexGap } from './compat';
 
 const PRISTINE = '<!DOCTYPE html>\n' + document.documentElement.outerHTML; // template for "Export HTML"
@@ -72,7 +74,7 @@ function releaseHistory(): void { if (dlgStack.length || !histHeld) return; hist
 function syncDialogs(): void {
   const top = dlgStack[dlgStack.length - 1];
   const sheet = !!top && top.classList.contains('sheet');
-  dlgStack.forEach((d, i) => d.classList.toggle('under', !!top && top.id !== 'msgDlg' && i < dlgStack.length - 1)); // a sheet hides the dialog below it, so the page shows
+  dlgStack.forEach((d, i) => d.classList.toggle('under', !!top && top.id !== 'msgDlg' && !top.classList.contains('pick') && i < dlgStack.length - 1)); // a sheet hides the dialog below it, so the page shows
   document.body.classList.toggle('sheet-open', sheet);
 }
 function openDlg(d: HTMLDialogElement): void {
@@ -80,6 +82,19 @@ function openDlg(d: HTMLDialogElement): void {
   d.showModal(); dlgStack.push(d); holdHistory(); syncDialogs();
 }
 function closeAll(): void { for (const d of dlgStack.slice()) d.close(); }
+function wireDialog(d: HTMLDialogElement): void {
+  d.addEventListener('close', () => {
+    const i = dlgStack.indexOf(d); if (i >= 0) dlgStack.splice(i, 1);
+    syncDialogs();
+    if (!dlgStack.length) setTimeout(releaseHistory, 80); // a dialog opened right after (Menu to Help) keeps the entry
+  });
+  for (const b of Array.from(d.querySelectorAll('[data-close]'))) b.addEventListener('click', () => d.close());
+  // tap outside: a native dialog gets the click itself (target = dialog, outside its box); a pointer that started inside must not close it
+  let downOutside = false;
+  const outside = (e: MouseEvent) => { const r = d.getBoundingClientRect(); return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom; };
+  d.addEventListener('pointerdown', (e) => { downOutside = e.target === d && outside(e); });
+  d.addEventListener('click', (e) => { if (e.target === d && downOutside && outside(e)) d.close(); downOutside = false; });
+}
 function installDialogs(): void {
   window.addEventListener('popstate', () => {
     if (ignorePops > 0) { ignorePops--; return; }
@@ -88,19 +103,7 @@ function installDialogs(): void {
     const top = dlgStack[dlgStack.length - 1];
     if (top) { if (dlgStack.length > 1) holdHistory(); top.close(); }
   });
-  for (const d of Array.from(document.querySelectorAll('dialog')) as HTMLDialogElement[]) {
-    d.addEventListener('close', () => {
-      const i = dlgStack.indexOf(d); if (i >= 0) dlgStack.splice(i, 1);
-      syncDialogs();
-      if (!dlgStack.length) setTimeout(releaseHistory, 80); // a dialog opened right after (Menu to Help) keeps the entry
-    });
-    for (const b of Array.from(d.querySelectorAll('[data-close]'))) b.addEventListener('click', () => d.close());
-    // tap outside: a native dialog gets the click itself (target = dialog, outside its box); a pointer that started inside must not close it
-    let downOutside = false;
-    const outside = (e: MouseEvent) => { const r = d.getBoundingClientRect(); return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom; };
-    d.addEventListener('pointerdown', (e) => { downOutside = e.target === d && outside(e); });
-    d.addEventListener('click', (e) => { if (e.target === d && downOutside && outside(e)) d.close(); downOutside = false; });
-  }
+  for (const d of Array.from(document.querySelectorAll('dialog')) as HTMLDialogElement[]) wireDialog(d);
   // the <dialog> shim has no real backdrop: a click outside the top dialog closes it
   document.addEventListener('click', (e) => {
     const top = dlgStack[dlgStack.length - 1];
@@ -186,9 +189,7 @@ function render() {
   $('modeBtn').textContent = editing ? 'Play' : 'Edit';
   $('modeBtn').setAttribute('aria-pressed', String(editing));
   $('tools').hidden = !editing;
-  $('layerBtn').hidden = !editing;
-  $('layerBtn').textContent = S.layer === 'bg' ? 'Layer: background' : 'Layer: card';
-  $('layerBtn').setAttribute('aria-pressed', String(S.layer === 'bg'));
+  refreshLayers();
   $('propsBtn').disabled = $('delBtn').disabled = !selObj();
   $('undoBtn').disabled = !S.undo.length; $('redoBtn').disabled = !S.redo.length;
   fit();
@@ -342,7 +343,7 @@ function bindResize(h: HTMLElement, o: StackObject, el: HTMLElement): void {
 })();
 
 document.addEventListener('keydown', (e) => {
-  if ((e.target as Element | null)?.closest('input,textarea,select,dialog')) return;
+  if ((e.target as Element | null)?.closest('input,textarea,dialog')) return;
   if (S.mode === 'play') { if (e.key === 'ArrowRight') nav(1); else if (e.key === 'ArrowLeft') nav(-1); }
   else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); }
   else if (e.key === 'Delete' || e.key === 'Backspace') { if (selObj()) deleteSel(); }
@@ -360,12 +361,6 @@ function addObject(type: ObjectType): void {
 function deleteSel() { const o = selObj(); if (!o) return; mutate(() => { for (const l of [card().objects, bg().objects]) { const i = l.indexOf(o); if (i >= 0) l.splice(i, 1); } S.sel = null; }); }
 
 // ---------- picture chooser: one big tap/drop zone, a preview, Replace and Remove. Used by Image properties and card backgrounds ----------
-const SVG_NS = 'http://www.w3.org/2000/svg';
-function icon(paths: string): SVGElement {
-  const s = document.createElementNS(SVG_NS, 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); s.setAttribute('focusable', 'false');
-  for (const d of paths.split('|')) { const p = document.createElementNS(SVG_NS, 'path'); p.setAttribute('d', d); s.appendChild(p); }
-  return s;
-}
 const PICTURE_ICON = 'M3 5h18v14H3z|M3 16l5-5 4 4 3-3 6 6|M16 9.5h.01';
 // Reads a picture file and shrinks it to at most 800px. Rejects with a plain message.
 function readPicture(f: File): Promise<string> {
@@ -446,15 +441,60 @@ $('propsForm').addEventListener('submit', (e: Event) => {
   $('propsDlg').close();
 });
 
+// ---------- shared background: pick which one this card uses, and which layer you are editing ----------
+const choiceHost = { open: openDlg, wire: (d: HTMLDialogElement) => { installDialogShim(document); wireDialog(d); } };
+function layerPreview(objs: { x: number; y: number; w: number; h: number }[] | null): () => Node {
+  return () => {
+    const v = document.createElementNS(SVG_NS, 'svg'); v.setAttribute('viewBox', '0 0 ' + CARD_W + ' ' + CARD_H); v.setAttribute('class', 'layer-pv'); v.setAttribute('aria-hidden', 'true');
+    if (!objs) { const r = document.createElementNS(SVG_NS, 'rect'); r.setAttribute('class', 'pv-card'); r.setAttribute('x', '30'); r.setAttribute('y', '30'); r.setAttribute('width', String(CARD_W - 60)); r.setAttribute('height', String(CARD_H - 60)); v.appendChild(r); return v; }
+    for (const o of objs.slice(0, 40)) { const r = document.createElementNS(SVG_NS, 'rect'); r.setAttribute('x', String(o.x)); r.setAttribute('y', String(o.y)); r.setAttribute('width', String(o.w)); r.setAttribute('height', String(o.h)); r.setAttribute('rx', '12'); v.appendChild(r); }
+    return v;
+  };
+}
+const PLUS_ICON = 'M12 5v14|M5 12h14';
+const COPY_ICON = 'M8 8h12v12H8z|M4 16V4h12';
+const plural = (n: number, one: string, many: string) => n + ' ' + (n === 1 ? one : many);
+function layerOptions(): ChoiceOption[] {
+  const st = S.stack, out: ChoiceOption[] = [{ value: 'solo', label: 'Card only', hint: 'Only this card. Nothing is shared.', preview: layerPreview(null) }];
+  for (const b of sharedLayers(st)) out.push({ value: b.id, label: b.name, hint: 'Shared by ' + plural(usersOf(st, b.id).length, 'card', 'cards') + ', ' + plural(b.objects.length, 'thing', 'things'), preview: layerPreview(b.objects) });
+  out.push({ value: 'new:empty', label: 'New shared background', hint: 'Starts empty. Name it, then put things on it.', icon: PLUS_ICON });
+  out.push({ value: 'new:copy', label: 'New one, copied from this card', hint: 'Starts with what this card shows from its background now.', icon: COPY_ICON });
+  return out;
+}
+const layerPick: Choice = makeChoice({
+  label: 'Background layer of this card', options: layerOptions(), value: 'solo', host: choiceHost,
+  onChange: (v) => {
+    if (v.slice(0, 4) === 'new:') {
+      const c = card();
+      void uiDialog({ text: 'Name of the new shared background', input: 'Background ' + (sharedLayers(S.stack).length + 1), cancel: true, ok: 'Create' })
+        .then((r) => { if (r.ok) mutate(() => { createShared(S.stack, c, r.value, v === 'new:copy'); S.sel = null; }); else refreshLayers(); });
+    } else mutate(() => { if (v === 'solo') useCardOnly(S.stack, card()); else useShared(S.stack, card(), v); S.sel = null; S.layer = 'card'; });
+  },
+});
+$('layerPick').appendChild(layerPick.el);
+const layerSeg: Choice = makeChoice({
+  label: 'Which layer you are editing', variant: 'segmented', value: 'card',
+  options: [{ value: 'card', label: 'This card', icon: 'M5 3h14v18H5z' }, { value: 'bg', label: 'Shared background', icon: 'M7 3h12v14H7z|M4 7v14h12' }],
+  onChange: (v) => { S.layer = v === 'bg' ? 'bg' : 'card'; S.sel = null; render(); },
+});
+$('layerSeg').appendChild(layerSeg.el);
+function refreshLayers(): void {
+  const c = card(), only = isCardOnly(S.stack, c), b = bgFor(S.stack, c);
+  if (only) S.layer = 'card';
+  layerPick.setOptions(layerOptions(), only ? 'solo' : b.id);
+  layerSeg.setOptions([{ value: 'card', label: 'This card', icon: 'M5 3h14v18H5z' }, only ? { value: 'bg', label: 'No shared background', icon: 'M7 3h12v14H7z|M4 7v14h12', disabled: true } : { value: 'bg', label: 'Shared: ' + b.name, hint: 'Things here show on every card that uses "' + b.name + '"', icon: 'M7 3h12v14H7z|M4 7v14h12' }], S.layer);
+  $('layerBar').hidden = S.mode !== 'edit';
+  $('layerBarT').textContent = 'Editing';
+}
+
 // ---------- menu actions ----------
 function fillMenu() {
   $('stackName').value = S.stack.name;
-  $('bgSel').textContent = '';
-  S.stack.backgrounds.forEach((b) => { const op = document.createElement('option'); op.value = b.id; op.textContent = b.name; op.selected = b.id === card().bg; $('bgSel').appendChild(op); });
   $('delCardBtn').disabled = S.stack.cards.length < 2;
   const edit = S.mode === 'edit';
-  for (const id of ['addCardBtn', 'dupCardBtn', 'delCardBtn', 'renCardBtn', 'moveLBtn', 'moveRBtn', 'addBgBtn', 'renBgBtn', 'newBtn']) $(id).disabled = $(id).disabled || !edit;
-  $('bgSel').disabled = !edit; $('stackName').disabled = !edit;
+  for (const id of ['addCardBtn', 'dupCardBtn', 'delCardBtn', 'renCardBtn', 'moveLBtn', 'moveRBtn', 'newBtn']) $(id).disabled = $(id).disabled || !edit;
+  $('stackName').disabled = !edit; layerPick.setDisabled(!edit);
+  $('renBgBtn').disabled = !edit || isCardOnly(S.stack, card()); $('delBgBtn').disabled = $('renBgBtn').disabled;
 }
 function fillMenuLive() { for (const b of $('menuDlg').querySelectorAll('button')) b.disabled = false; fillMenu(); }
 function openMenu() { fillMenuLive(); openDlg($('menuDlg')); }
@@ -499,7 +539,6 @@ $('modeBtn').addEventListener('click', () => { S.mode = S.mode === 'edit' ? 'pla
 $('menuBtn').addEventListener('click', openMenu);
 $('prevBtn').addEventListener('click', () => nav(-1));
 $('nextBtn').addEventListener('click', () => nav(1));
-$('layerBtn').addEventListener('click', () => { S.layer = S.layer === 'bg' ? 'card' : 'bg'; S.sel = null; render(); });
 $('undoBtn').addEventListener('click', undo);
 $('redoBtn').addEventListener('click', redo);
 $('propsBtn').addEventListener('click', openProps);
@@ -513,9 +552,14 @@ $('delCardBtn').addEventListener('click', () => { if (S.stack.cards.length < 2) 
 $('renCardBtn').addEventListener('click', () => { void uiDialog({ text: 'Card name', input: card().name, cancel: true }).then((r) => { if (r.ok) { mutate(() => { card().name = r.value.trim(); }); } }); });
 $('moveLBtn').addEventListener('click', () => { if (S.cur > 0) { mutate(() => { const [c] = S.stack.cards.splice(S.cur, 1); S.stack.cards.splice(--S.cur, 0, c); }); } });
 $('moveRBtn').addEventListener('click', () => { if (S.cur < S.stack.cards.length - 1) { mutate(() => { const [c] = S.stack.cards.splice(S.cur, 1); S.stack.cards.splice(++S.cur, 0, c); }); } });
-$('bgSel').addEventListener('change', () => { mutate(() => { card().bg = $('bgSel').value; S.sel = null; }); });
-$('addBgBtn').addEventListener('click', () => { mutate(() => { const b = { id: uid('b'), name: 'Background ' + (S.stack.backgrounds.length + 1), objects: [] }; S.stack.backgrounds.push(b); card().bg = b.id; S.sel = null; }); });
-$('renBgBtn').addEventListener('click', () => { void uiDialog({ text: 'Background name', input: bg().name, cancel: true }).then((r) => { if (r.ok) { mutate(() => { bg().name = r.value.trim() || 'Background'; }); } }); });
+$('renBgBtn').addEventListener('click', () => { const b = bg(); void uiDialog({ text: 'Name of this shared background', input: b.name, cancel: true }).then((r) => { if (r.ok) mutate(() => renameShared(S.stack, b.id, r.value)); }); });
+$('delBgBtn').addEventListener('click', () => {
+  const b = bg(); if (b.solo) return;
+  const users = usersOf(S.stack, b.id).length, other = sharedLayers(S.stack).find((x) => x !== b);
+  const where = other ? 'They will move to "' + other.name + '".' : 'They will become "Card only".';
+  void uiDialog({ text: 'Delete the shared background "' + b.name + '"? It has ' + b.objects.length + (b.objects.length === 1 ? ' thing' : ' things') + ' on it and ' + users + (users === 1 ? ' card uses' : ' cards use') + ' it. ' + where + ' You can undo this.', cancel: true, ok: 'Delete' })
+    .then((r) => { if (r.ok) { mutate(() => { deleteShared(S.stack, b.id); S.layer = 'card'; S.sel = null; }); toast('Shared background deleted. Undo is in the tool bar.'); } });
+});
 $('newBtn').addEventListener('click', () => { void uiDialog({ text: 'Start a new empty stack? You can undo this.', cancel: true, ok: 'Start new' }).then((r) => { if (r.ok) { closeMenu(); loadStack(newStack('My Stack')); } }); });
 $('exportBtn').addEventListener('click', () => { S.unsaved = false; closeMenu(); saveFile(slug() + '.html', exportHtml(), 'text/html'); toast('Exporting ' + slug() + '.html. Send that one file to a friend.'); });
 $('exportJsonBtn').addEventListener('click', () => { S.stack.theme = { ...theme }; S.unsaved = false; closeMenu(); saveFile(slug() + '.stack.json', JSON.stringify(S.stack, null, 1), 'application/json'); toast('Exporting ' + slug() + '.stack.json'); });

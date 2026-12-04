@@ -30,6 +30,7 @@
   <button class="btn" id="undoBtn" type="button" disabled aria-label="Undo">Undo</button>
   <button class="btn" id="redoBtn" type="button" disabled aria-label="Redo">Redo</button>
 </div>
+<div class="layerbar" id="layerBar" hidden><span id="layerBarT">Editing</span><div id="layerSeg"></div></div>
 <main class="stage-wrap" id="wrap">
   <div class="stage-box" id="box"><div class="stage" id="stage" role="group" aria-label="Card"></div></div>
 </main>
@@ -37,7 +38,6 @@
   <button class="btn" id="prevBtn" type="button" aria-label="Previous card">&#9664;</button>
   <div class="counter" id="counter" aria-live="polite"></div>
   <button class="btn" id="nextBtn" type="button" aria-label="Next card">&#9654;</button>
-  <button class="btn" id="layerBtn" type="button" hidden aria-pressed="false">Card layer</button>
 </nav>
 <div class="chip" id="helpChip" hidden><button class="btn" type="button" id="helpChipGo">New here? Tap Help</button><button class="btn" type="button" id="helpChipX" aria-label="Hide this hint">&times;</button></div>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
@@ -65,8 +65,10 @@
       <button class="btn" type="button" id="moveRBtn">Move later</button>
     </div>
     <div class="row"><button class="btn" type="button" id="backBtn" aria-haspopup="dialog">Background of this card</button></div>
-    <label>Shared layer of this card <select id="bgSel"></select></label>
-    <div class="row"><button class="btn" type="button" id="addBgBtn">New shared layer</button><button class="btn" type="button" id="renBgBtn">Rename shared layer</button></div>
+    <h3 id="layerH">Shared background</h3>
+    <div id="layerPick"></div>
+    <p class="help" id="layerHelp">Things on a shared background show on every card that uses it.</p>
+    <div class="row"><button class="btn" type="button" id="renBgBtn">Rename shared background</button><button class="btn" type="button" id="delBgBtn">Delete shared background</button></div>
     <p class="help">Edit mode: tap an object to select it, drag to move, drag the round handle to resize. Use Props for the script.</p>
   </div>
   <div class="dlg-foot"><button class="btn primary" type="button" data-close id="menuDone">Done</button></div>

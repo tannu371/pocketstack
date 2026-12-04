@@ -102,7 +102,7 @@ html[data-look="retro"], [data-look="retro"] body { cursor: url("data:image/svg+
 [data-look="warm"] .btn, [data-look="warm"] .o-button, [data-look="warm"] label, [data-look="warm"] .help { font-family: var(--font-serif); }
 [data-look="warm"] .btn { font-weight: 600; }
 [data-look="warm"] .o-text { font-weight: 400; font-size: 20px; line-height: 1.5; }
-[data-look="warm"] .o-field, [data-look="warm"] input[type=text], [data-look="warm"] textarea, [data-look="warm"] select { font-family: var(--font-serif); }
+[data-look="warm"] .o-field, [data-look="warm"] input[type=text], [data-look="warm"] textarea { font-family: var(--font-serif); }
 [data-look="warm"] .dlg-head { font-size: 19px; font-style: italic; }
 [data-look="warm"][data-scheme="light"] { --paper: #ebe2cc; --paper-2: #f3ecda; --surface: #fbf6e9; --ink: #2b2118; --ink-soft: #5a4a3a; --edge: #8a7556; --shade: #4a3a22; --accent: #9c3f22; --on-accent: #fff8ec; --bar-ink: #2b2118; --btn-bg: #f5eedb; --field-bg: #fffdf5; --danger: #8f1d1d; --focus: #1f4f8a;
   --page-bg: repeating-linear-gradient(0deg, rgba(120, 90, 40, .05) 0 1px, transparent 1px 3px), #ebe2cc; }
@@ -312,7 +312,7 @@ html[data-look="retro"], [data-look="retro"] body { cursor: url("data:image/svg+
   --font-title: var(--font-mono); --font-btn: var(--font-mono); --font-text: var(--font-mono); --title-ls: .06em;
   --bar-line: 3px double var(--edge);
 }
-[data-look="terminal"], [data-look="terminal"] .btn, [data-look="terminal"] label, [data-look="terminal"] input, [data-look="terminal"] select, [data-look="terminal"] textarea, [data-look="terminal"] .o-field, [data-look="terminal"] .help, [data-look="terminal"] .toast { font-family: var(--font-mono); }
+[data-look="terminal"], [data-look="terminal"] .btn, [data-look="terminal"] label, [data-look="terminal"] input, [data-look="terminal"] textarea, [data-look="terminal"] .o-field, [data-look="terminal"] .help, [data-look="terminal"] .toast { font-family: var(--font-mono); }
 [data-look="terminal"] .btn, [data-look="terminal"] .o-button { border: 0; padding-left: 4px; padding-right: 4px; box-shadow: none; background: transparent; text-shadow: var(--text-shadow); }
 [data-look="terminal"] .btn::before, [data-look="terminal"] .o-button::before { content: "[ "; white-space: pre; }
 [data-look="terminal"] .btn::after, [data-look="terminal"] .o-button::after { content: " ]"; white-space: pre; }
@@ -321,7 +321,7 @@ html[data-look="retro"], [data-look="retro"] body { cursor: url("data:image/svg+
 [data-look="terminal"] .btn:disabled { border: 0; text-decoration: line-through; }
 [data-look="terminal"] .stage { border: 4px double var(--edge); }
 [data-look="terminal"] dialog { border: 4px double var(--edge); }
-[data-look="terminal"] .o-field, [data-look="terminal"] input[type=text], [data-look="terminal"] input[type=number], [data-look="terminal"] select, [data-look="terminal"] textarea { border: 0; border-bottom: 2px dashed var(--edge); background: var(--field-bg); }
+[data-look="terminal"] .o-field, [data-look="terminal"] input[type=text], [data-look="terminal"] input[type=number], [data-look="terminal"] textarea { border: 0; border-bottom: 2px dashed var(--edge); background: var(--field-bg); }
 [data-look="terminal"] .title::before { content: "> "; }
 [data-look="terminal"] .title::after { content: "_"; }
 [data-look="terminal"] .o-text, [data-look="terminal"] .title, [data-look="terminal"] .counter, [data-look="terminal"] h3, [data-look="terminal"] .dlg-head { text-shadow: var(--text-shadow); }
