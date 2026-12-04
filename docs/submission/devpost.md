@@ -10,7 +10,7 @@ PocketStack: HyperCard Reborn
 
 ## Elevator pitch (200 characters max)
 ```
-HyperCard, resurrected: build a small app on your phone, then send it as ONE offline .html file. No install, no account, no server. 15 looks, a tiny script language, 165 KB.
+HyperCard, resurrected: build a small app on your phone, then send it as ONE offline .html file. No install, no account, no server. 15 looks, a tiny script language, 263 KB.
 ```
 (173 characters)
 
@@ -30,10 +30,10 @@ PocketStack is a HyperCard-style player and editor that runs in the browser.
 - Backdrops are scenery shared by many cards. Cards can have a color, gradient, pattern, texture or your own picture.
 - There are 15 looks (Old Computer, Warm Paper, Midnight Glow and 12 more), Light, Dark or Auto, and an accent color. The look travels inside the stack.
 - Menu > Export HTML saves the player and your stack as ONE file. Send it by chat. Your friend opens it, offline, and it runs. Export JSON and Import JSON move just the data.
-- Four sample stacks ship inside: Flashcards, Tiny Adventure, Reading Log and Clinic Triage.
+- 13 stacks ship inside: 4 samples (Flashcards, Tiny Adventure, Reading Log, Clinic Triage), 3 starters (Quiz Maker, Mini Blog, Checklist) and 6 app ideas under Menu > Open a sample > App ideas. Each app has one idea of its own, built only from fields, buttons, counters and if/otherwise: Calm Circle (a feed that ends after 5 posts), Table for Many (group ordering with the fee split), Real Monthly Cost (rent plus commute time, with dealbreakers greyed out), Safe Ride Code (a 4-digit code the driver checks), Think Twice Cart (prices as hours of work, and Sleep on it), Trip Phrases (a 3-box memory system). Good for: quizzes, trackers, checklists, small blogs and small apps like these, all offline. Not yet: sending or collecting answers from many people, timers, sounds beyond a beep, text that scrolls (see docs/good-for.md).
 
 ### How we built it
-Vanilla TypeScript and plain DOM, no framework and no runtime dependencies. Vite with vite-plugin-singlefile inlines the JavaScript, the CSS and one embedded pixel font into `dist/pocketstack.html` (165 KB, 54 KB gzipped, limit 500 KB). A build check fails if the file has an external link or is over the limit. We built it through Kiro Crew: a conductor bot that plans and checks, and worker sessions that write code, run tests and drive real browsers. The details, with what we did not use, are in the Kiro section below and in `docs/kiro-usage.md`.
+Vanilla TypeScript and plain DOM, no framework and no runtime dependencies. Vite with vite-plugin-singlefile inlines the JavaScript, the CSS and one embedded pixel font into `dist/pocketstack.html` (263 KB, 97 KB gzipped, limit 500 KB; the 13 stacks' small pictures are inside). A build check fails if the file has an external link or is over the limit. We built it through Kiro Crew: a conductor bot that plans and checks, and worker sessions that write code, run tests and drive real browsers. The details, with what we did not use, are in the Kiro section below and in `docs/kiro-usage.md`.
 
 ### Challenges
 - "Works offline on a phone" is a promise you have to test, not state. We run the built file from `file://` in Chromium, Firefox and WebKit with the network blocked and count requests.
@@ -42,8 +42,8 @@ Vanilla TypeScript and plain DOM, no framework and no runtime dependencies. Vite
 - Hostile input. On the last day we fuzzed imports and found two real bugs (below).
 
 ### Accomplishments
-- One 165 KB file, zero network requests, three browser engines green.
-- 108 unit and property tests, a 15-look loop, an accessibility scan with axe-core on 6 screens in 3 looks, and an offline end-to-end story test, all in `npm run check` and `npm run verify`.
+- One 263 KB file, zero network requests, three browser engines green.
+- 145 unit and property tests, a 15-look loop, an accessibility scan with axe-core on 6 screens in 3 looks, and an offline end-to-end story test, all in `npm run check` and `npm run verify`.
 - Real bugs found by the final QA pass and fixed: axe found serious accessibility errors (button names that did not match their visible text, controls nested inside controls in edit mode, an unfocusable scroll area in Help). Fuzzing found that a stack with a `null` card crashed the importer with a raw TypeError, and that an imported picture could point to a web address, which would make the page send a request when opened.
 
 ### What we learned
@@ -62,6 +62,7 @@ No login, no install, no network after the page loads.
 3. Tap **Edit**, tap **+ Field**, then **+ Button**. Tap **Props**, give the button the script `on mouseUp` / `go next card` / `end mouseUp`, tap **Done**, then **Play** and tap your button.
 4. Tap **Menu > Look and color**. Pick Warm Paper or Midnight Glow and a color.
 5. Tap **Menu > Export HTML**. Open the downloaded file (try airplane mode). It runs and keeps the look.
+6. Optional: tap **Menu > Open a sample > App ideas > Calm Circle**, tap **Try it**, then **Next post** five times. The feed ends with "You are all caught up. Go outside."
 
 Source and run instructions: https://github.com/tannu371/pocketstack (README). To run from source: `npm ci && npm run check && npm run build`, then open `dist/pocketstack.html`.
 
@@ -69,7 +70,7 @@ Source and run instructions: https://github.com/tannu371/pocketstack (README). T
 - Silkscreen font, Copyright 2001 The Silkscreen Project Authors, SIL Open Font License 1.1, embedded (7.5 KB). License text: `src/fonts/OFL.txt`.
 - Development tools only (not shipped in the page): TypeScript, Vite, vite-plugin-singlefile, lightningcss, browserslist, Vitest, fast-check, axe-core. Playwright is used for browser checks and is not a dependency.
 - HyperCard is an Apple trademark; PocketStack is not affiliated with it. The name is used to describe the idea.
-- All code, samples, looks and screenshots were written for this project on 2026-12-04 (all commits are dated that day). Details: `docs/third-party.md`.
+- All code, samples, looks and screenshots were written for this project during the hackathon (dates are in `git log`). Details: `docs/third-party.md`.
 
 ## How Kiro was used (answers in the order of the rules)
 
@@ -89,4 +90,4 @@ Source and run instructions: https://github.com/tannu371/pocketstack (README). T
 
 **Powers.** None. The skills in `.kiro/skills/` are plain Agent Skills, not Powers.
 
-**Numbers.** 108 tests in 13 files. 15 looks. 3 browser engines (Chromium 158, Firefox 148, WebKit 26.4). 4 samples. 46 commits before this pack, all dated 2026-12-04. Built file 165 KB (54 KB gzipped) against a 500 KB limit. Fresh clone: `npm ci`, `npm run check` and `npm run build` pass, and the rebuilt file is byte-identical to the committed one (SHA-256 359d3ef2c598...).
+**Numbers.** 145 tests in 18 files. 15 looks. 3 browser engines (Chromium 158, Firefox 148, WebKit 26.4). 13 built-in stacks (4 samples, 3 starters, 6 app ideas). The `integration` branch has 76 commits at the time of writing (see `git log` for dates). Built file 263 KB (97 KB gzipped) against a 500 KB limit. Fresh clone: `npm ci`, `npm run check` and `npm run build` pass, and the rebuilt file is byte-identical to the committed one (checked on the final commit).

@@ -26,10 +26,12 @@ All of these work offline. Nothing is sent anywhere.
 - No camera.
 - A stack lives on one device unless you send the file. Changes made on a phone stay on that phone.
 
+## Six app ideas
+
+Menu > Open a sample > App ideas has six small apps, each with one idea of its own: a calm social feed, group food ordering, a true-cost home finder, a code-checked ride, a budget-guarding cart and a travel-phrase trainer. They show what a stack can do with only fields, buttons, counters and if/otherwise. See [apps.md](apps.md).
+
 ## Where it is going next
 
-- Steps for common jobs, so more things can be built without typing scripts.
-- Buttons that open a web link or copy text.
 - Text that scrolls when it is long.
 - Checkboxes and choice lists you can place on a card.
 - A way to share a score or a list as text, still without a server.

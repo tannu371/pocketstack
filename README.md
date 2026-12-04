@@ -19,6 +19,8 @@ PocketStack was built with Kiro Crew: a conductor bot plus worker sessions, with
 - 15 looks (Old Computer, Warm Paper, Midnight Glow and 12 more), Light, Dark or Auto, and an accent color.
 - PocketTalk, a small script language (about 15 commands) with line-numbered error messages.
 - Actions: build what a button does from plain steps (go to a card, show or hide, counters, if/otherwise, repeat, copy, open a link) with no code. The script is written behind the scenes and stays editable under Advanced.
+- Samples, starters and six app ideas: 4 samples (Flashcards, Tiny Adventure, Reading Log, Clinic Triage), 3 starters (Quiz Maker, Mini Blog, Checklist) and 6 phone-style apps, each with one idea of its own. What it is good for, and what not yet: [`docs/good-for.md`](docs/good-for.md). The six apps: [`docs/apps.md`](docs/apps.md).
+- Samples, starters and six app ideas: 4 samples (Flashcards, Tiny Adventure, Reading Log, Clinic Triage), 3 starters (Quiz Maker, Mini Blog, Checklist) and 6 phone-style apps, each with one idea of its own. What it is good for and what not yet: [`docs/good-for.md`](docs/good-for.md). The six apps: [`docs/apps.md`](docs/apps.md).
 - Export to one HTML file (player and stack inside), or to JSON and back.
 - No network at runtime: the build fails on any external link, and the deploy config sets a Content-Security-Policy that blocks all requests.
 - Mobile first (works at 360px, touch targets of 44px or more), keyboard friendly, themed pickers instead of native dropdowns, `prefers-reduced-motion` and `prefers-color-scheme` honored.
@@ -37,7 +39,7 @@ Phone width: `docs/screenshots/phone-360.png`, `docs/screenshots/phone-390.png`.
 
 ## Use it (full tour)
 1. Open `dist/pocketstack.html` (double-click on a computer, or open it from your phone's Files app or a chat).
-2. It opens a sample stack. Open **Menu > Open a sample** and tap a card to try *Flashcards*, *Tiny Adventure*, *Reading Log* (a classroom reading tracker with a running total) or *Clinic Triage* (a 6-card field notebook). Tap **?** at any time for a short Help.
+2. It opens a sample stack. Open **Menu > Open a sample** and tap a card to try *Flashcards*, *Tiny Adventure*, *Reading Log* (a classroom reading tracker with a running total) or *Clinic Triage* (a 6-card field notebook). Below them are three Starters (*Quiz Maker*, *Mini Blog*, *Checklist*) and six App ideas (*Calm Circle*, *Table for Many*, *Real Monthly Cost*, *Safe Ride Code*, *Think Twice Cart*, *Trip Phrases*). Tap **?** at any time for a short Help.
 3. **Play:** tap buttons. Swipe left or right (or use the arrow buttons or keys) to change cards.
 4. **Edit:** tap **Edit**. Add a Button, Field, Text or Image. Drag to move. Drag the round handle to resize. Double-tap an object, or tap **Props**, to set its name, text, position and script.
 5. **Cards:** Menu has Add, Duplicate, Delete, Rename and Move for cards (the menu stays open while you work), **Backdrop** (the layer behind a card that many cards can share: pick Just this card or a named backdrop, with live previews and "Used by N cards"; a "What's a backdrop?" guide explains it), **Color or picture of this card** (colors, gradients, patterns, textures or your own picture; "Use on all cards"), and Make, Copy, Rename and Delete for backdrops. In Edit mode, **What am I editing?** is one button on the right of the bottom bar that flips between Card and Backdrop on each tap; things of the other layer are faded.
