@@ -36,3 +36,24 @@ Strings `"..."`, numbers, `true/false/empty`, variables, `it`, `&` (join), `&&` 
 
 ## Errors and limits
 Parse errors list line numbers (shown live in the Props dialog; a script with errors does not run). Runtime errors show a toast with the line. A run stops after 20000 steps. `ask`/`answer` use the browser's native prompt/alert (synchronous).
+
+## Actions builder (steps)
+The Props dialog has an **Actions** area where a person builds a handler from plain steps instead of typing it. `src/actions.ts` writes the script (`stepsToScript`) and reads one back (`scriptToSteps`). It uses only the grammar above and does not change the interpreter. The text script stays under **Advanced** and is the saved value; the two stay in sync.
+
+| Step | Script it writes |
+|---|---|
+| Go to the next, previous, first or last card | `go next card`, `go previous card`, ... |
+| Go to a chosen card | `go to card "Name"` |
+| Show / Hide something | `show button "A"` / `hide text "B"` |
+| Set the text of something | `set text of field "A" to <value>` |
+| Remember a number or words | `put <value> into counter` |
+| Add a number to a counter | `add <value> to counter` |
+| Show a message | `answer <value>` |
+| Ask a question (keep the answer) | `ask <value>` then `put it into counter` or a field |
+| Play a beep | `play beep` |
+| If / then / otherwise | `if <value> = / <> / contains / > / < <value> then` ... `else` ... `end if` |
+| Repeat | `repeat <number> times` ... `end repeat` |
+
+A value is typed words, a number, `field "Name"` or a counter. A counter is a script variable with a one-word lower-case name (the UI turns "Total pages" into `total_pages`; names such as `it` or `field` are not allowed). Typed words cannot hold a quote mark or a line break (PocketTalk strings cannot), so `"` becomes `'` and a line break becomes a space.
+
+The builder shows a script as steps only when every line is one of the steps above, in one `on mouseUp` or one `on openCard` handler, with no `--` notes. Anything else (joining words with `&`, math, `global`, `set width`, two handlers, a syntax error) is a **custom script**: the Actions area says so, the text is never changed, and it can be edited under Advanced. Of the 33 scripts in the built-in samples, 24 show as steps and 9 (the ones that join words) stay custom (`test/actions.test.ts`).
