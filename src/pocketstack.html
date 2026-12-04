@@ -148,9 +148,13 @@
       <label>Height <input type="number" id="pH" inputmode="numeric"></label>
     </div>
     <label class="inline"><input type="checkbox" id="pVis"> Visible</label>
-    <label>Script <textarea class="code" id="pScript" spellcheck="false" autocapitalize="off" autocorrect="off" aria-describedby="pErr"></textarea></label>
-    <pre class="errors" id="pErr" role="status"></pre>
-    <p class="help">Example: <code>on mouseUp</code> / <code>go next card</code> / <code>end mouseUp</code>. Also: <code>on openCard</code>.</p>
+    <section class="actions" id="pActions" aria-labelledby="pActionsH"></section>
+    <details class="adv" id="pAdv">
+      <summary>Advanced: see or edit the script</summary>
+      <label>Script <textarea class="code" id="pScript" spellcheck="false" autocapitalize="off" autocorrect="off" aria-describedby="pErr"></textarea></label>
+      <pre class="errors" id="pErr" role="status"></pre>
+      <p class="help">Example: <code>on mouseUp</code> / <code>go next card</code> / <code>end mouseUp</code>. Also: <code>on openCard</code>.</p>
+    </details>
   </div>
   <div class="dlg-foot">
     <button class="btn" type="button" id="pCancel">Cancel</button>

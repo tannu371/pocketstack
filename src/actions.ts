@@ -199,3 +199,17 @@ export function stepWords(s: Step): string {
     case 'repeat': return 'Repeat ' + valueWords(s.count) + ' times';
   }
 }
+
+// Counter names a script puts or adds to (any script, even one the builder cannot show), so a picker can list them.
+export function scriptCounters(text: string): string[] {
+  const out: string[] = [];
+  const walk = (l: Stmt[]) => {
+    for (const s of l) {
+      if ((s.k === 'put' || s.k === 'add') && s.target.v && !RESERVED.has(s.target.v) && !out.includes(s.target.v)) out.push(s.target.v);
+      if (s.k === 'if') { walk(s.then); walk(s.else); }
+      if (s.k === 'repeat') walk(s.body);
+    }
+  };
+  try { const p = parseScript(String(text || '')); for (const h of Object.keys(p.handlers)) walk(p.handlers[h]); } catch (e) { /* a script that cannot be read has no counters to list */ }
+  return out;
+}

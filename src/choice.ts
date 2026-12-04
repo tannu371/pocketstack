@@ -63,7 +63,7 @@ export interface ChoiceConfig {
   onChange: (value: string) => void;
   host?: ChoiceHost;                   // needed for 'menu'
 }
-export interface Choice { el: HTMLElement; set(value: string): void; setOptions(options: ChoiceOption[], value?: string): void; setDisabled(d: boolean): void; close(): void }
+export interface Choice { el: HTMLElement; set(value: string): void; setOptions(options: ChoiceOption[], value?: string): void; setDisabled(d: boolean): void; close(): void; dispose(): void }
 
 const mk = <K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string): HTMLElementTagNameMap[K] => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 const wide = () => typeof matchMedia === 'function' && matchMedia('(min-width: 700px)').matches;
@@ -100,7 +100,7 @@ export function makeChoice(cfg: ChoiceConfig): Choice {
       if (had >= 0 && btns[had]) btns[had].focus();
     };
     build();
-    return { el, set(v) { value = v; paint(); }, setOptions(o, v) { opts = o.slice(); if (v !== undefined) value = v; build(); }, setDisabled(d) { disabled = d; paint(); }, close() { /* nothing to close */ } };
+    return { el, set(v) { value = v; paint(); }, setOptions(o, v) { opts = o.slice(); if (v !== undefined) value = v; build(); }, setDisabled(d) { disabled = d; paint(); }, close() { /* nothing to close */ }, dispose() { /* nothing outside el */ } };
   }
 
   // ----- menu -----
@@ -191,5 +191,7 @@ export function makeChoice(cfg: ChoiceConfig): Choice {
     setOptions(o, v) { opts = o.slice(); if (v !== undefined) value = v; paintTrigger(); },
     setDisabled(d) { disabled = d; paintTrigger(); },
     close() { if (dlg && dlg.hasAttribute('open')) dlg.close(); },
+    // Take the list out of the page for good (a picker that is rebuilt often must not leave lists behind).
+    dispose() { if (dlg) { const d = dlg; if (d.hasAttribute('open')) d.close(); setTimeout(() => d.remove(), 60); dlg = null; list = null; } }, // removed a moment later so its close event still runs
   };
 }
