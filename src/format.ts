@@ -1,5 +1,6 @@
-// Stack format v2 (v1 files still load). See docs/stack-format.md.
-export const FORMAT_VERSION = 2;
+// Stack format v3 (v1 and v2 files still load). See docs/stack-format.md.
+import { cleanTheme, type Theme } from './themes';
+export const FORMAT_VERSION = 3;
 const OLDEST_VERSION = 1;
 export const CARD_W = 360;
 export const CARD_H = 560;
@@ -14,7 +15,7 @@ export interface StackObject {
 }
 export interface Background { id: string; name: string; objects: StackObject[] }
 export interface Card { id: string; name: string; bg: string; objects: StackObject[] }
-export interface Stack { v: number; name: string; vars: Record<string, VarValue>; backgrounds: Background[]; cards: Card[] }
+export interface Stack { v: number; name: string; vars: Record<string, VarValue>; backgrounds: Background[]; cards: Card[]; theme?: Theme }
 // Untrusted input being validated: any shape.
 type Loose = any;
 
@@ -58,6 +59,7 @@ export function validateStack(input: unknown): { ok: boolean; errors: string[] }
     if (!s.vars || typeof s.vars !== 'object' || Array.isArray(s.vars)) errors.push('vars must be an object');
     else for (const k of Object.keys(s.vars)) if (!['string', 'number', 'boolean'].includes(typeof s.vars[k]) || (typeof s.vars[k] === 'number' && !Number.isFinite(s.vars[k]))) errors.push('variable ' + k + ' must be text, a number or true/false');
   }
+  if (s.theme !== undefined && (!s.theme || typeof s.theme !== 'object' || Array.isArray(s.theme))) errors.push('theme must be an object');
   if (errors.length) return { ok: false, errors };
   const bgIds = new Set<string>();
   s.backgrounds.forEach((b: Loose, i: number) => {
@@ -81,7 +83,8 @@ export function normalizeStack(input: unknown): Stack {
   const r = validateStack(s);
   if (!r.ok) throw new Error('Invalid stack: ' + r.errors.slice(0, 3).join('; '));
   const fix = (o: Loose): StackObject => Object.assign({ id: uid('o'), name: '', text: '', src: '', visible: true, script: '' }, o, { visible: o.visible !== false });
-  s.v = FORMAT_VERSION; // v1 -> v2: adds stack variables
+  s.v = FORMAT_VERSION; // v1 -> v2 added stack variables, v2 -> v3 added the optional theme
+  const theme = cleanTheme(s.theme); if (theme) s.theme = theme; else delete s.theme;
   s.vars = Object.fromEntries(Object.entries(s.vars || {})); // own properties only, so a "__proto__" key stays data
   s.name = String(s.name || 'Untitled Stack');
   s.backgrounds.forEach((b: Loose) => { b.name = String(b.name || 'Background'); b.objects = b.objects.map(fix); });
