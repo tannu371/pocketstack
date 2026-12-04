@@ -1,6 +1,7 @@
 // PocketStack app: player + editor. Runs fully offline, no network calls.
 import { CARD_W, CARD_H, jsonForHtml, newObject, newStack, normalizeStack, parseStack, uid, type Card, type ObjectType, type Stack, type StackObject } from './format';
 import { SAMPLES, SAMPLE_INFO } from './samples';
+import { APPS } from './apps';
 import { HELP_STEPS } from './help';
 import { INK_DARK, PRESETS, readableOverPicture, resolveBack, presetById, type Back, type BackFit } from './backs';
 import { DEFAULT_LOOK, LOOKS, SWATCHES, cleanTheme, lookById, onAccent, phosphor, type Theme } from './themes';
@@ -689,20 +690,23 @@ function samplePreview(st: Stack): SVGElement {
   }
   return s;
 }
-function openSample(name: string): void {
-  const go = () => { closeAll(); loadStack(SAMPLES[name]()); };
+function openSample(name: string, make: () => Stack): void {
+  const go = () => { closeAll(); loadStack(make()); };
   if (!S.unsaved) { go(); return; }
   void uiDialog({ text: 'Open "' + name + '"? The stack you have now has changes you have not exported. You can undo this.', cancel: true, ok: 'Open sample' }).then((r) => { if (r.ok) go(); });
 }
 function buildSamplePicker(): void {
-  for (const name of Object.keys(SAMPLES)) {
-    const st = SAMPLES[name]();
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'sample-card'; b.dataset.sample = name;
+  const add = (name: string, make: () => Stack, info: string, app = false) => {
+    const st = make();
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'sample-card'; b.dataset.sample = name; if (app) b.dataset.app = 'yes';
     const n = st.cards.length;
-    b.append(samplePreview(st), span('', name), Object.assign(document.createElement('small'), { textContent: SAMPLE_INFO[name] || '' }), span('count', n + (n === 1 ? ' card' : ' cards')));
-    b.addEventListener('click', () => openSample(name));
+    b.append(samplePreview(st), span('', name), Object.assign(document.createElement('small'), { textContent: info }), span('count', n + (n === 1 ? ' card' : ' cards')));
+    b.addEventListener('click', () => openSample(name, make));
     $('sampleGrid').appendChild(b);
-  }
+  };
+  for (const name of Object.keys(SAMPLES)) add(name, SAMPLES[name], SAMPLE_INFO[name] || '');
+  $('sampleGrid').appendChild(Object.assign(document.createElement('p'), { className: 'sample-group', textContent: 'App ideas' }));
+  for (const a of APPS) add(a.name, a.make, a.info, true);
   $('sampleBtn').addEventListener('click', () => openDlg($('sampleDlg')));
 }
 
@@ -895,7 +899,7 @@ function refreshMode(): void {
     else { const saved = JSON.parse(lsGet(LS_KEY) || 'null'); if (saved && saved.stack) { stack = normalizeStack(saved.stack); cur = saved.cur || 0; } }
   } catch (e) { stack = null; }
   S.stack = stack || SAMPLES.Flashcards();
-  S.unsaved = !!stack && !S.embedded && !Object.values(SAMPLES).some((mk) => JSON.stringify(mk()) === JSON.stringify(stack)); // saved work that is not a pristine sample
+  S.unsaved = !!stack && !S.embedded && !Object.values(SAMPLES).concat(APPS.map((a) => a.make)).some((mk) => JSON.stringify(mk()) === JSON.stringify(stack)); // saved work that is not a pristine sample
   if (S.stack.theme) setTheme(S.stack.theme); // a theme saved in the stack wins on open
   S.cur = Math.max(0, Math.min(cur, S.stack.cards.length - 1));
   render();

@@ -173,7 +173,7 @@ export async function verifyUi({ engine, mk, url, errors, root }) {
 
   // ---- sample picker ----
   await page.click('#menuBtn'); await page.click('#sampleBtn');
-  assert.equal(await page.locator('.sample-card').count(), 4); await shot(page, 'sample-picker');
+  assert.equal(await page.locator('.sample-card:not([data-app])').count(), 4); assert.equal(await page.locator('.sample-card[data-app]').count(), 6); await shot(page, 'sample-picker');
   for (const n of ['Flashcards', 'Tiny Adventure', 'Reading Log', 'Clinic Triage']) { const t = await page.textContent('.sample-card[data-sample="' + n + '"]'); assert.ok(/\d cards?/.test(t) && t.includes(n), n); }
   await page.click('#sampleDlg .dlg-foot .btn'); await page.click('#menuDone');
   await page.click('#modeBtn'); await page.click('[data-add=text]'); await page.click('#modeBtn'); // unsaved change
