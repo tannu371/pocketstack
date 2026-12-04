@@ -1,8 +1,39 @@
 # PocketStack
 
-A tiny HyperCard for your phone. Build a stack of cards with buttons, text, fields and pictures. Hand it to a friend as **one `.html` file**. It works offline, with no install.
+**HyperCard, resurrected: build a small app on your phone and hand it to a friend as one `.html` file.** It works offline, with no install, no account and no server.
 
-## Use it
+![Contact sheet of the 15 looks](docs/screenshots/contact-sheet.png)
+
+## Try it in 30 seconds
+1. Open the live demo: **LIVE_URL_HERE** (or open `dist/pocketstack.html` from this repo; no server needed).
+2. Tap **Menu > Open a sample > Reading Log**, then tap **Play** and add an entry.
+3. Tap **Edit**, add a Field and a Button, give the button a script, and tap **Menu > Look and color** to pick one of 15 looks.
+4. Tap **Menu > Export HTML**. You get one file. Open it on any phone, even in airplane mode.
+
+## Built with Kiro
+PocketStack was built with Kiro Crew: a conductor bot plus worker sessions, with real Kiro steering, hooks, custom agents, skills, MCP config and specs in [`.kiro/`](.kiro/). What was used, what was not, and where to verify each claim: [`docs/kiro-usage.md`](docs/kiro-usage.md).
+
+## Features
+- Cards with buttons, text, fields and pictures. Swipe, tap, type. Undo and redo.
+- Backdrops: scenery shared by many cards. Color, gradient, pattern, texture or your own picture.
+- 15 looks (Old Computer, Warm Paper, Midnight Glow and 12 more), Light, Dark or Auto, and an accent color.
+- PocketTalk, a small script language (about 15 commands) with line-numbered error messages.
+- Export to one HTML file (player and stack inside), or to JSON and back.
+- No network at runtime: the build fails on any external link, and the deploy config sets a Content-Security-Policy that blocks all requests.
+- Mobile first (works at 360px, touch targets of 44px or more), keyboard friendly, themed pickers instead of native dropdowns, `prefers-reduced-motion` and `prefers-color-scheme` honored.
+
+## Screenshots
+| Play | Edit | Backdrop |
+|---|---|---|
+| ![Play mode](docs/screenshots/play.png) | ![Edit mode](docs/screenshots/edit.png) | ![Backdrop picker](docs/screenshots/backdrop.png) |
+
+| Image chooser | Sample picker | Help |
+|---|---|---|
+| ![Image chooser](docs/screenshots/image-chooser.png) | ![Sample picker](docs/screenshots/sample-picker.png) | ![Help](docs/screenshots/help.png) |
+
+Phone width: `docs/screenshots/phone-360.png`, `docs/screenshots/phone-390.png`.
+
+## Use it (full tour)
 1. Open `dist/pocketstack.html` (double-click on a computer, or open it from your phone's Files app or a chat).
 2. It opens a sample stack. Open **Menu > Open a sample** and tap a card to try *Flashcards*, *Tiny Adventure*, *Reading Log* (a classroom reading tracker with a running total) or *Clinic Triage* (a 6-card field notebook). Tap **?** at any time for a short Help.
 3. **Play:** tap buttons. Swipe left or right (or use the arrow buttons or keys) to change cards.
@@ -43,3 +74,6 @@ See `AGENTS.md` and `docs/`.
 
 ## Browsers
 Chrome, Edge, Firefox, Safari (macOS and iOS 14+), Samsung Internet and Android WebView, with touch, mouse and keyboard. Fallbacks and test results: `docs/browser-support.md`.
+
+## License
+MIT, see [`LICENSE`](LICENSE). Third-party notices (Silkscreen font, SIL OFL 1.1): [`docs/third-party.md`](docs/third-party.md).

@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "description": "A HyperCard-style stack player and editor that ships as one HTML file.",
+  "license": "MIT",
   "scripts": {
     "lint": "tsc --noEmit && tsc --noEmit -p test && node scripts/lint.mjs",
     "build": "vite build && node scripts/check-dist.mjs",
