@@ -69,7 +69,7 @@ npm run build    # vite + vite-plugin-singlefile -> dist/pocketstack.html, then 
 npm run check    # all three
 npm run search -- "touch targets"   # search docs/
 ```
-`npm run verify` drives the built file in Chrome at 390x844 and writes screenshots to `shots/` (needs `PLAYWRIGHT_CORE` pointing at a playwright-core install). To run tests before every commit: `git config core.hooksPath .githooks`.
+`npm run verify` drives the built file in Chromium, Firefox and WebKit at 390x844: the 15-look loop, axe-core accessibility scans, an offline end-to-end story (sample, edit, script, export HTML, reopen it with empty storage, JSON round trip, bad imports, a 6 MB picture, full storage). It writes scratch output to `shots/` (git-ignored) and needs `PLAYWRIGHT_CORE` pointing at a playwright-core install (not a dependency). `node scripts/screenshots.mjs` rebuilds `docs/screenshots/`. To run tests before every commit: `git config core.hooksPath .githooks`.
 See `AGENTS.md` and `docs/`.
 
 ## Browsers
