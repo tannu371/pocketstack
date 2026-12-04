@@ -9,6 +9,7 @@ import assert from 'node:assert/strict';
 import { auditContrast } from './contrast-audit.mjs';
 import { verifyUi } from './verify-ui.mjs';
 import { verifyA11y } from './verify-a11y.mjs';
+import { verifyE2e } from './verify-e2e.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const pw = createRequire(import.meta.url)(process.env.PLAYWRIGHT_CORE || 'playwright-core');
@@ -253,6 +254,7 @@ assert.deepEqual(audit.failures, [], 'text contrast below the limit');
 await verifyUi({ engine, mk, url, errors, root });
 console.log('ui ok');
 await verifyA11y({ engine, mk, url, errors });
+await verifyE2e({ engine, mk, url, errors, root });
 
 // ---- Browser quirks: storage that throws, in-app browsers without downloads, keyboard focus ----
 {
