@@ -39,7 +39,7 @@ export async function verifyE2e({ engine, mk, url, errors, root }) {
     await page.click('[data-add=' + kind + ']'); await page.click('#propsBtn'); await page.waitForSelector('#propsDlg[open]');
     await page.fill('#pName', name);
     if (text !== undefined) await page.fill('#pText', text);
-    if (script) await page.fill('#pScript', script);
+    if (script) { await page.evaluate(() => { document.getElementById('pAdv').open = true; }); await page.fill('#pScript', script); }
     await done(page);
   };
   await add('field', 'Who');

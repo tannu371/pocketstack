@@ -206,7 +206,10 @@ header.bar::after { content: ""; position: absolute; left: 0; right: 0; bottom: 
 
 /* Samples */
 .sample-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+.sample-sub { margin-top: 18px; }
+.sample-note { margin: 0 0 10px; font: 400 14px/1.4 var(--font-ui); color: var(--ink); }
 .sample-card { display: flex; flex-direction: column; gap: 4px; min-height: var(--touch); padding: 8px; text-align: left; color: var(--ink); background: var(--btn-bg); border: var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow); font: 700 16px/1.25 var(--font-title); cursor: pointer; }
+.sample-card > span, .sample-card small { min-width: 0; overflow-wrap: anywhere; }
 .sample-card:active { transform: var(--press-t); box-shadow: var(--shadow-press); }
 .sample-card small { display: block; font: 400 13px/1.3 var(--font-ui); }
 .sample-card .count { font: 700 12px var(--font-ui); }
@@ -305,3 +308,55 @@ dialog.pick.pop.ps-modal { transform: none; }
 /* Under 380px: a short counter ('2/5') and plain padding so the 100px layer button fits beside the arrows at 360px. */
 @media (max-width: 380px) { [data-look] .cardnav .counter { padding: 0; font-size: 13px; letter-spacing: 0; } [data-look] .cardnav .counter::before { content: none; } }
 @media (max-width: 400px) { [data-look="neon"] .cardnav .counter::before { content: none; } } /* the "T-" prefix would squeeze the layer button */
+
+/* Actions builder (src/actionsui.ts): step cards inside the Props dialog. Pickers and buttons reuse .btn and the themed picker, so every look styles them. */
+.actions { display: flex; flex-direction: column; gap: 10px; }
+.actions h3 { margin: 6px 0 0; }
+.act-pick { min-width: 0; flex: 1 1 150px; }
+/* in the column of the Actions area the 150px basis would become a height */
+.actions > .act-pick { flex: none; }
+.act-pick .choice-btn .choice-hint { display: none; }
+.act-pick .choice-seg .btn { white-space: normal; text-align: center; line-height: 1.2; }
+.act-when, .act-sub { margin: 4px 0 0; font: 700 14px var(--font-ui); }
+.act-sub { font-size: 13px; color: var(--ink-soft); margin-top: 8px; }
+.act-list { display: flex; flex-direction: column; gap: 8px; }
+.act-list.nested { margin: 4px 0 0 6px; padding-left: 8px; border-left: 4px solid var(--accent); }
+.act-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.act-step { padding: 8px; background: var(--field-bg); border: var(--border); border-radius: var(--radius-field); }
+.act-top { display: flex; flex-wrap: wrap; gap: 6px; align-items: flex-start; }
+.act-ic { flex: none; width: 28px; height: 44px; display: inline-flex; align-items: center; justify-content: center; }
+.act-ic svg, .act-add svg, .ico-btn svg, .act-tryrow svg { flex: none; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.act-sentence { flex: 1 1 0; min-width: 0; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; min-height: 44px; }
+.act-lead { font-weight: 700; overflow-wrap: anywhere; }
+.act-val { flex: 1 1 100%; min-width: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.act-val > .act-pick:first-child { flex: 0 1 150px; }
+.act-val > input { flex: 1 1 110px; min-width: 0; width: auto; }
+.act-tools { flex: 1 1 100%; display: flex; gap: 6px; justify-content: flex-end; }
+.ico-btn { padding: 0; width: var(--touch); }
+.act-empty { margin: 0; padding: 12px; text-align: center; font-weight: 600; background: var(--field-bg); border: 2px dashed var(--ink-soft); border-radius: var(--radius-field); }
+.act-add { width: 100%; }
+.act-add.primary { min-height: 52px; }
+.act-tryrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.act-tryrow .help { flex: 1 1 140px; }
+.act-custom { padding: 12px; background: var(--field-bg); border: var(--border); border-radius: var(--radius-field); }
+.act-note { margin: 0 0 6px; font-weight: 700; }
+.adv { border-top: 1px solid var(--edge); padding-top: 4px; }
+.adv > summary { min-height: var(--touch); display: flex; align-items: center; padding: 6px 8px; font-weight: 700; cursor: pointer; border-radius: var(--radius-field); }
+.adv[open] > summary { margin-bottom: 8px; }
+.adv > label, .adv > .errors, .adv > .help { margin-top: 8px; }
+dialog.act-sheet { z-index: 5; }
+.act-group { padding: 8px 6px 2px; font: 700 12px var(--font-title); letter-spacing: var(--title-ls); text-transform: var(--title-tx); color: var(--ink-soft); }
+.act-sheet-foot { flex: none; padding: 8px; border-top: var(--bar-line); display: flex; justify-content: flex-end; }
+.act-opt .pick-vis svg { width: 24px; height: 24px; }
+.no-flex-gap .act-sentence > * + *, .no-flex-gap .act-val > * + *, .no-flex-gap .act-tools > * + * { margin-left: 6px; }
+.no-flex-gap .act-list > * + *, .no-flex-gap .act-steps > * + *, .no-flex-gap .actions > * + * { margin-top: 8px; }
+
+/* Search box in the step sheet and in long pickers (src/stepsearch.ts). It stays at the top while the list scrolls. */
+.act-search { flex: none; position: relative; display: flex; align-items: center; gap: 6px; padding: 8px; border-bottom: var(--bar-line); background: var(--dlg-fill); }
+.act-search-ic { position: absolute; left: 18px; width: 20px; height: 20px; fill: none; stroke: var(--ink-soft); stroke-width: 2; stroke-linecap: round; pointer-events: none; }
+.act-search input.act-search-in { flex: 1 1 auto; min-width: 0; width: auto; padding-left: 38px; }
+.act-search-x svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; width: 22px; height: 22px; }
+.act-tag { margin-left: auto; flex: none; padding: 2px 8px; font: 700 11px var(--font-ui); text-transform: none; letter-spacing: 0; border: 1px solid currentColor; border-radius: var(--radius-field); }
+.pick-none { padding: 14px 8px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; font-weight: 600; }
+.pick-none p { margin: 0; }
+.no-flex-gap .act-search > * + * { margin-left: 6px; }
