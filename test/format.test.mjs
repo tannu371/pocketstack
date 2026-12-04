@@ -60,7 +60,7 @@ test('import rejects empty, non-object and structurally empty input', () => {
 
 test('version field: missing, old, future and string versions are refused', () => {
   const base = newStack();
-  for (const v of [undefined, 0, FORMAT_VERSION + 1, String(FORMAT_VERSION)]) {
+  for (const v of [undefined, 0, FORMAT_VERSION + 1, String(FORMAT_VERSION), 1.5]) {
     const s = { ...base, v };
     assert.equal(validateStack(s).ok, false, String(v));
     assert.match(validateStack(s).errors[0], /unsupported version/);
@@ -96,4 +96,22 @@ test('normalize: blank names get defaults and visible:false is kept', () => {
   const n = parseStack(JSON.stringify(s));
   assert.equal(n.name, 'Untitled Stack');
   assert.equal(n.cards[0].objects[0].visible, false);
+});
+
+test('v1 stacks load and gain empty stack variables', () => {
+  const old = { v: 1, name: 'Old', backgrounds: [{ id: 'b', objects: [] }], cards: [{ id: 'c', bg: 'b', objects: [] }] };
+  const s = parseStack(JSON.stringify(old));
+  assert.equal(s.v, FORMAT_VERSION);
+  assert.deepEqual(s.vars, {});
+});
+
+test('stack variables are validated and survive JSON and HTML round-trips', () => {
+  const s = newStack('V');
+  s.vars = { total: 42, who: 'Ana <b>', ok: true };
+  assert.equal(validateStack(s).ok, true);
+  assert.deepEqual(parseStack(serializeStack(s)).vars, s.vars);
+  assert.deepEqual(parseStack(jsonForHtml(s)).vars, s.vars);
+  for (const bad of [[], null, 'x', { a: {} }, { a: null }, { a: NaN }]) {
+    assert.equal(validateStack({ ...s, vars: bad }).ok, false, JSON.stringify(bad));
+  }
 });

@@ -1,3 +1,4 @@
+import { FORMAT_VERSION } from './format.js';
 // Sample stacks. Built with small helpers so they stay readable.
 function mk(type, name, x, y, w, h, text, script, extra) {
   return Object.assign({ id: 'o' + (mk.n = (mk.n || 0) + 1), type, name, x, y, w, h, text: text || '', src: '', visible: true, script: script || '' }, extra || {});
@@ -26,7 +27,7 @@ function flashcards() {
       mk('button', 'Reveal', 70, 400, 220, 56, 'Show answer', 'on mouseUp\n  show text "Answer"\nend mouseUp'),
     ],
   }));
-  return { v: 1, name: 'Flashcards', backgrounds: [bg], cards };
+  return { v: FORMAT_VERSION, vars: {}, name: 'Flashcards', backgrounds: [bg], cards };
 }
 
 function adventure() {
@@ -42,7 +43,7 @@ function adventure() {
   river.objects.push(mk('button', 'Try boat', 30, 400, 300, 56, 'Try the boat', 'on mouseUp\n  answer "It is locked. Maybe the cave has a key."\nend mouseUp'));
   const key = card('c4', 'Key', 'You pocket the key and hurry to the river. The boat unlocks. You sail home. The end!', [['Play again', 'Start']]);
   key.objects[1].script = 'on mouseUp\n  play beep\n  go to card "Start"\nend mouseUp';
-  return { v: 1, name: 'Tiny Adventure', backgrounds: [bg], cards: [start, cave, river, key] };
+  return { v: FORMAT_VERSION, vars: {}, name: 'Tiny Adventure', backgrounds: [bg], cards: [start, cave, river, key] };
 }
 
 const on = (name, body) => 'on ' + name + '\n' + body.map((l) => '  ' + l).join('\n') + '\nend ' + name;
@@ -106,7 +107,7 @@ function readingLog() {
       mk('button', 'Reset', 70, 380, 220, 56, 'Start over', on('mouseUp', ['put 0 into total', 'put 0 into entries', 'put empty into last', 'go to card "Log"'])),
     ],
   };
-  return { v: 1, name: 'Reading Log', backgrounds: [bg], cards: [log, summary] };
+  return { v: FORMAT_VERSION, vars: {}, name: 'Reading Log', backgrounds: [bg], cards: [log, summary] };
 }
 
 function clinicTriage() {
@@ -187,7 +188,7 @@ function clinicTriage() {
     question('c4', 'Danger', 'Any danger sign: cannot drink, convulsions, or very sleepy?', 'danger', 'Result'),
     result, referral,
   ];
-  return { v: 1, name: 'Clinic Triage', backgrounds: [bg], cards };
+  return { v: FORMAT_VERSION, vars: {}, name: 'Clinic Triage', backgrounds: [bg], cards };
 }
 
 export const SAMPLES = { 'Flashcards': flashcards, 'Tiny Adventure': adventure, 'Reading Log': readingLog, 'Clinic Triage': clinicTriage };

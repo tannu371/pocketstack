@@ -5,7 +5,7 @@ const LS_THEME = 'pocketstack.theme';
 const $ = (id) => document.getElementById(id);
 const MIN_SIZE = 44;
 
-const S = { stack: null, cur: 0, mode: 'play', layer: 'card', sel: null, vars: {}, undo: [], redo: [], scale: 1, embedded: false, depth: 0 };
+const S = { stack: null, cur: 0, mode: 'play', layer: 'card', sel: null, undo: [], redo: [], scale: 1, embedded: false, depth: 0 };
 
 // ---------- storage ----------
 function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
@@ -168,7 +168,7 @@ function fire(o, name, quiet) {
   if (p.errors.length) { if (!quiet) toast(o.name + ': ' + p.errors[0].msg + (p.errors[0].msg.startsWith('Line') ? '' : ' (line ' + p.errors[0].line + ')')); return; }
   if (!p.handlers[name.toLowerCase()]) return;
   S.depth++; S.pendingGo = null;
-  try { runHandler(p, name, makeHost(o), S.vars); }
+  try { runHandler(p, name, makeHost(o), S.stack.vars); }
   catch (e) { if (e instanceof ScriptError) toast(o.name + ': ' + e.message); else throw e; }
   finally { S.depth--; }
   const go = S.pendingGo; S.pendingGo = null; S.edited = true;
@@ -331,7 +331,7 @@ const clone = (x) => JSON.parse(JSON.stringify(x));
 const reid = (c) => { c.id = uid('c'); c.objects.forEach((o) => { o.id = uid('o'); }); return c; };
 
 function loadStack(stack, cur) {
-  pushUndo(snapshot()); S.stack = stack; S.cur = cur || 0; S.sel = null; S.vars = {}; S.edited = true; persist(); render();
+  pushUndo(snapshot()); S.stack = stack; S.cur = cur || 0; S.sel = null; S.edited = true; persist(); render();
 }
 function download(name, text, type) {
   const url = URL.createObjectURL(new Blob([text], { type }));
@@ -368,7 +368,7 @@ $('addBgBtn').addEventListener('click', () => { closeMenu(); mutate(() => { cons
 $('renBgBtn').addEventListener('click', () => { const n = window.prompt('Background name', bg().name); if (n !== null) { closeMenu(); mutate(() => { bg().name = n.trim() || 'Background'; }); } });
 $('newBtn').addEventListener('click', () => { if (window.confirm('Start a new empty stack? You can undo this.')) { closeMenu(); loadStack(newStack('My Stack')); } });
 $('exportBtn').addEventListener('click', () => { download(slug() + '.html', exportHtml(), 'text/html'); closeMenu(); toast('Saved ' + slug() + '.html. Send that one file to a friend.'); });
-$('exportJsonBtn').addEventListener('click', () => { download(slug() + '.stack.json', JSON.stringify(S.stack, null, 1), 'application/json'); closeMenu(); });
+$('exportJsonBtn').addEventListener('click', () => { download(slug() + '.stack.json', JSON.stringify(S.stack, null, 1), 'application/json'); closeMenu(); toast('Saved ' + slug() + '.stack.json'); });
 $('importBtn').addEventListener('click', () => $('importFile').click());
 $('importFile').addEventListener('change', () => {
   const f = $('importFile').files[0]; if (!f) return;

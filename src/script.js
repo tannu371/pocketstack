@@ -147,6 +147,13 @@ function parseStatement(toks, line) {
       if (target.ref && !tp.atEnd()) tp.fail('Unexpected text');
       return { k: w, e, target, line };
     }
+    case 'global': {
+      // All variables already live for the whole stack; `global` just makes sure they exist (empty) so they do not read as their own name.
+      const names = [];
+      for (const t of rest) { if (t.t === 'word') names.push(t.l); else if (!(t.t === 'op' && t.v === ',')) throw new ScriptError('Say: global name, name', line); }
+      if (!names.length) throw new ScriptError('Say: global name, name', line);
+      return { k: 'global', names, line };
+    }
     case 'play': case 'beep': return { k: 'beep', line };
     case 'ask': return { k: 'ask', e: parseExprAll(rest, line), line };
     case 'answer': return { k: 'answer', e: parseExprAll(rest, line), line };
@@ -274,6 +281,7 @@ export function runHandler(parsed, name, host, vars) {
         if (s.target.ref) { const r = refOf(s.target.ref); host.set(r, 'text', toStr(toNum(host.get(r, 'text')) + n)); } else vars[s.target.v] = toNum(vars[s.target.v] || 0) + n;
         break;
       }
+      case 'global': for (const n of s.names) if (!Object.prototype.hasOwnProperty.call(vars, n)) vars[n] = ''; break;
       case 'beep': host.beep(); break;
       case 'ask': vars.it = toStr(host.ask(toStr(ev(s.e)))); break;
       case 'answer': host.answer(toStr(ev(s.e))); break;

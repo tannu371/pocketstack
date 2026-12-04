@@ -110,3 +110,20 @@ test('divide by zero and missing end repeat are reported', () => {
   assert.throws(() => runHandler(p, 'mouseUp', mkHost()), /Line 2: Divide by zero/);
   assert.match(parseScript('on mouseUp\n repeat 2 times\n beep\nend mouseUp').errors[0].msg, /Missing "end mouseUp"/);
 });
+
+test('global declares variables that persist across handlers (cards) in one vars object', () => {
+  const vars = {};
+  const h = mkHost();
+  runHandler(parseScript('on mouseUp\n  global count, label\n  add 2 to count\n  put "x" into label\nend mouseUp'), 'mouseUp', h, vars);
+  assert.deepEqual(vars, { count: 2, label: 'x' });
+  runHandler(parseScript('on openCard\n  global count\n  add 3 to count\nend openCard'), 'openCard', h, vars);
+  assert.equal(vars.count, 5);
+  // a declared but unset global is empty, not its own name
+  runHandler(parseScript('on mouseUp\n  global fresh\n  put fresh & "!" into field "name"\nend mouseUp'), 'mouseUp', h, {});
+  assert.equal(h.fields.name, '!');
+});
+
+test('global needs names and rejects junk', () => {
+  assert.match(parseScript('on mouseUp\n  global\nend mouseUp').errors[0].msg, /global/);
+  assert.match(parseScript('on mouseUp\n  global 3\nend mouseUp').errors[0].msg, /global/);
+});
