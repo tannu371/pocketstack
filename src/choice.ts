@@ -91,7 +91,6 @@ export function makeChoice(cfg: ChoiceConfig): Choice {
         const b = mk('button', 'btn choice-seg-btn'); b.type = 'button'; b.setAttribute('role', 'radio');
         const v = visual(o); if (v) b.appendChild(v);
         b.appendChild(mk('span', 'choice-label', o.label));
-        const ck = icon(CHECK_ICON); ck.setAttribute('class', 'choice-check'); b.appendChild(ck);
         if (o.hint) { b.title = o.hint; b.setAttribute('aria-label', o.label + '. ' + o.hint); }
         b.addEventListener('click', () => pick(i));
         b.addEventListener('keydown', (e) => { const j = keyIndex(opts, i, e.key); if (j !== null && j >= 0) { e.preventDefault(); pick(j); } });

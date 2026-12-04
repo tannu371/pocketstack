@@ -103,7 +103,7 @@ body {
 .stage.edit .obj > .handle { width: 32px; height: 32px; pointer-events: auto; }
 
 .toast {
-  position: fixed; left: 50%; bottom: 76px; transform: translateX(-50%); max-width: min(92vw, 420px);
+  position: fixed; left: 50%; bottom: 120px; transform: translateX(-50%); max-width: min(92vw, 420px);
   background: var(--ink); color: var(--surface); border: var(--toast-border); box-shadow: var(--toast-shadow);
   padding: 10px 14px; border-radius: var(--radius); font-size: 14px; z-index: 50;
 }
@@ -200,7 +200,7 @@ header.bar::after { content: ""; position: absolute; left: 0; right: 0; bottom: 
 .help-list li { display: flex; gap: 12px; align-items: flex-start; font-size: 15px; line-height: 1.35; }
 .help-list svg { flex: none; width: 28px; height: 28px; fill: none; stroke: var(--ink); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .help-list code { display: block; margin-top: 4px; padding: 4px 8px; font: 14px/1.4 var(--font-mono); white-space: pre; overflow-x: auto; background: var(--field-bg); border: 1px solid var(--edge); border-radius: var(--radius-field); }
-.chip { position: fixed; bottom: 70px; left: 50%; transform: translateX(-50%); z-index: 40; display: flex; gap: 4px; align-items: center; max-width: calc(100vw - 16px); }
+.chip { position: fixed; bottom: 114px; left: 50%; transform: translateX(-50%); z-index: 40; display: flex; gap: 4px; align-items: center; max-width: calc(100vw - 16px); }
 .no-flex-gap .chip > * + * { margin-left: 4px; }
 
 /* Samples */
@@ -246,8 +246,6 @@ header.bar::after { content: ""; position: absolute; left: 0; right: 0; bottom: 
 .choice-chev { margin-left: auto; }
 .choice-btn[aria-expanded="true"] .choice-chev { transform: rotate(180deg); }
 .choice .choice-btn:disabled { justify-content: flex-start; }
-.choice-seg-btn .choice-check { display: none; width: 18px; height: 18px; }
-.choice-seg-btn[aria-checked="true"] .choice-check { display: block; }
 .choice-seg-btn:disabled { opacity: .7; }
 dialog.pick { top: auto; bottom: 0; left: 0; right: 0; margin: 0 auto; width: min(100vw, 520px); max-width: 100vw; max-height: min(calc(var(--vh, 1vh) * 72), 560px); display: flex; flex-direction: column; border-radius: var(--radius-lg) var(--radius-lg) 0 0; overflow: hidden; }
 dialog.pick:not([open]) { display: none; }
@@ -289,11 +287,17 @@ dialog.pick.pop.ps-modal { transform: none; }
 .bd-diagram .bd-card { fill: var(--surface); }
 .bd-diagram text { fill: var(--ink); font: 700 11px var(--font-ui, sans-serif); }
 .bd-steps li { display: block; }
-/* Layer switch in the bottom bar: one compact two-option toggle; the chosen option shows a check mark, not only a color. */
-#layerSeg { flex: 0 1 auto; min-width: 0; display: flex; }
-#layerSeg .choice-seg { display: flex; min-width: 0; }
-#layerSeg .choice-seg .btn { padding: 0 6px; min-width: 44px; gap: 3px; font-size: 13px; }
-#layerSeg .choice-seg-btn .choice-check { width: 14px; height: 14px; }
-.bar.bottom.has-seg .counter { min-width: 0; flex: 0 1 auto; }
+/* Bottom bar: three columns, so the card arrows and counter sit in the exact center whatever the sides hold. The layer toggle is on the left, stacked (two 44px rows) because the side is only about 100px wide at 360px. */
+.bar.bottom { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+.bar.bottom > * { margin: 0; }
+.cardnav { grid-column: 2; display: flex; align-items: center; gap: 4px; }
+.cardnav .counter { min-width: 0; padding: 0 2px; }
+#layerSeg { grid-column: 1; grid-row: 1; justify-self: start; min-width: 0; display: flex; }
+#layerSeg .choice-seg { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+#layerSeg .choice-seg .btn { padding: 0 6px; min-width: 44px; font-size: 12px; font-weight: 500; letter-spacing: 0; }
+/* The chosen option is told apart by shape and weight, not color alone: a solid accent pill with a ring in the bar's text color
+   (at least 3:1 against the bar in every look, whatever the accent), and a bold underlined label. */
+#layerSeg .choice-seg .btn[aria-checked="true"] { font-weight: 800 !important; box-shadow: 0 0 0 2px var(--bar-ink) !important; }
+#layerSeg .choice-seg .btn[aria-checked="true"] .choice-label { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 2px; }
 .bdchip { display: flex; align-items: center; gap: 8px; }
 .bdchip[hidden] { display: none; }

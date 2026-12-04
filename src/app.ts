@@ -572,7 +572,7 @@ function refreshLayers(): void {
   if (only) S.layer = 'card';
   layerPick.setOptions(layerOptions(), only ? 'solo' : b.id);
   layerSeg.setOptions([{ value: 'card', label: 'This card', hint: only ? 'Editing this card' : 'Editing this card. Faded things come from the backdrop. Tap Backdrop to change them.' }, only ? { value: 'bg', label: 'Backdrop', hint: 'This card has no backdrop', disabled: true } : { value: 'bg', label: 'Backdrop', hint: 'Things here show on every card that uses "' + b.name + '"' }], S.layer);
-  $('layerSeg').hidden = !editing; $('layerSeg').parentElement!.classList.toggle('has-seg', editing);
+  $('layerSeg').hidden = !editing;
   const tapped = bdTap ? b.objects.find((o) => o.id === bdTap) : undefined;
   $('bdTip').hidden = !(editing && S.layer === 'card' && !only && tapped); // quiet: only after you tap a faded backdrop thing
   if (tapped) $('bdTipT').textContent = '"' + (tapped.name || tapped.type) + '" is on the backdrop.';
