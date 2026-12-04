@@ -12,6 +12,7 @@ import { verifyA11y } from './verify-a11y.mjs';
 import { verifyE2e } from './verify-e2e.mjs';
 import { verifyStarters } from './verify-starters.mjs';
 import { verifyActions } from './verify-actions.mjs';
+import { verifyTopbar } from './verify-topbar.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const pw = createRequire(import.meta.url)(process.env.PLAYWRIGHT_CORE || 'playwright-core');
@@ -255,6 +256,7 @@ console.log('contrast: ' + audit.rows.length + ' look/scheme pairs, lowest body 
 assert.deepEqual(audit.failures, [], 'text contrast below the limit');
 
 await verifyUi({ engine, mk, url, errors, root });
+await verifyTopbar({ mk, url });
 console.log('ui ok');
 await verifyA11y({ engine, mk, url, errors });
 await verifyE2e({ engine, mk, url, errors, root });
