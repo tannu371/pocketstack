@@ -18,7 +18,7 @@ Sketchbook is owned by another branch and is not scored here.
 | Cutout Collage (collage) | 3 | Tape and torn edge are small; no halftone photo | not changed | 3 |
 | Old Computer (retro) | 4 | Default look, kept as is | not changed | 4 |
 | Shiny 2000 (shiny) | 4 | Gel buttons good; few bubbles | not changed | 4 |
-| Green Screen (terminal) | 3 | Light scheme is grey, not phosphor | not changed | 3 |
+| Green Screen (terminal) | 3 | Light scheme is grey, not phosphor | Light scheme is dark green ink on pale phosphor paper with a CRT vignette | 4 |
 | Cinema Scroll (cinema) | 3 | Card tilt alone reads as a shadow, not depth | Two cards stacked behind the first in real depth, spotlit floor | 4 |
 
 Scores are my own reading of the screenshots, not a user test. Not checked: a real phone, real Safari.

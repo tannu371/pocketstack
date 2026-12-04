@@ -351,6 +351,8 @@ html[data-look="retro"], [data-look="retro"] body { cursor: url("data:image/svg+
 [data-look="terminal"] body::after { content: ""; position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 900; pointer-events: none; background: repeating-linear-gradient(rgba(0, 0, 0, .18) 0 1px, transparent 1px 3px); }
 @keyframes scanline { from { background-position: 0 0; } to { background-position: 0 12px; } }
 @media (prefers-reduced-motion: no-preference) { [data-look="terminal"] body::after { animation: scanline 1.2s linear infinite; } }
+[data-look="terminal"][data-scheme="light"] { --paper: #d3e5cc; --paper-2: #e3efdd; --surface: #eef6ea; --ink: #0a3d1a; --ink-soft: #1d5a2e; --edge: #0a3d1a; --shade: #0a3d1a; --accent: #0a5a24; --on-accent: #f0fff1; --bar-ink: #0a3d1a; --btn-bg: #e3efdd; --field-bg: #f6fbf3; --danger: #8a1a10; --focus: #6b2fd0;
+  --page-bg: radial-gradient(ellipse at 50% 40%, #eef6ea, #b9d3b0 85%); }
 [data-look="terminal"][data-scheme="dark"] { --paper: #010a03; --paper-2: #031608; --surface: #021008; --ink: #3dff7a; --ink-soft: #2bd160; --edge: #3dff7a; --shade: #000000; --accent: #3dff7a; --on-accent: #001a08; --bar-ink: #3dff7a; --btn-bg: #021008; --field-bg: #020d06; --danger: #ff8a7a; --focus: #ffe600;
   --page-bg: radial-gradient(ellipse at 50% 40%, #052a12, #010a03 75%); }
 
