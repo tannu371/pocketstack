@@ -1,7 +1,7 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import fc from 'fast-check';
-import { createShared, deleteShared, isCardOnly, newObject, newStack, parseStack, renameShared, serializeStack, sharedLayers, tidyLayers, useCardOnly, useShared, usersOf, type Stack } from '../src/format';
+import { bgFor, createShared, deleteShared, isCardOnly, newObject, newStack, parseStack, renameShared, serializeStack, sharedLayers, tidyLayers, useCardOnly, useShared, usersOf, type Stack } from '../src/format';
 import { SAMPLES } from '../src/samples';
 
 const twoCards = (): Stack => { const s = newStack('T'); s.cards.push({ id: 'c2', name: 'Card 2', bg: s.backgrounds[0].id, objects: [] }); return s; };
@@ -11,7 +11,7 @@ const sound = (s: Stack) => {
   for (const b of s.backgrounds) if (b.solo) { assert.equal(usersOf(s, b.id).length, 1, 'a solo layer has one card'); assert.equal(b.objects.length, 0, 'a solo layer is empty'); }
 };
 
-test('Card only gives the card its own empty layer and leaves the shared one alone', () => {
+test('Just this card gives the card its own empty layer and leaves the shared one alone', () => {
   const s = twoCards(); s.backgrounds[0].objects.push(newObject('text'));
   useCardOnly(s, s.cards[0]);
   assert.ok(isCardOnly(s, s.cards[0])); assert.ok(!isCardOnly(s, s.cards[1]));
@@ -19,22 +19,22 @@ test('Card only gives the card its own empty layer and leaves the shared one alo
   useCardOnly(s, s.cards[0]); assert.equal(s.backgrounds.length, 2, 'asking again changes nothing');
 });
 
-test('going back to a shared background removes the unused Card only layer', () => {
+test('going back to a backdrop removes the unused Just this card layer', () => {
   const s = twoCards(); const shared = s.backgrounds[0].id;
   useCardOnly(s, s.cards[0]); useShared(s, s.cards[0], shared);
   assert.equal(s.backgrounds.length, 1); assert.equal(s.cards[0].bg, shared); sound(s);
 });
 
-test('create (empty or copy), rename and pick between several shared backgrounds', () => {
+test('create (empty or copy), rename and pick between several backdrops', () => {
   const s = twoCards(); s.backgrounds[0].objects.push(newObject('button'));
   const a = createShared(s, s.cards[0], '  Chapter 1 ', true);
   assert.equal(a.name, 'Chapter 1'); assert.equal(a.objects.length, 1); assert.notEqual(a.objects[0].id, s.backgrounds[0].objects[0].id);
-  const b = createShared(s, s.cards[1], '', false); assert.match(b.name, /^Background \d+$/); assert.equal(b.objects.length, 0);
+  const b = createShared(s, s.cards[1], '', false); assert.match(b.name, /^Backdrop \d+$/); assert.equal(b.objects.length, 0);
   renameShared(s, a.id, 'Intro'); renameShared(s, a.id, '   '); assert.equal(a.name, 'Intro');
   assert.equal(sharedLayers(s).length, 3); sound(s);
 });
 
-test('delete moves cards to another shared background, or to Card only when none is left', () => {
+test('delete moves cards to another backdrop, or to Just this card when none is left', () => {
   const s = twoCards(); const first = s.backgrounds[0].id;
   const a = createShared(s, s.cards[0], 'A', false);
   deleteShared(s, a.id); assert.equal(s.cards[0].bg, first); sound(s);
@@ -70,4 +70,12 @@ test('any run of layer actions keeps the stack sound and survives save and load'
     }
     const back = parseStack(serializeStack(s)); sound(back); assert.deepEqual(back.cards.map((c) => isCardOnly(back, c)), s.cards.map((c) => isCardOnly(s, c)));
   }), { numRuns: 100 });
+});
+
+test('plain wording: new layers say Backdrop and Just this card, and samples share something on their backdrop', () => {
+  const s = twoCards(); useCardOnly(s, s.cards[0]);
+  assert.equal(bgFor(s, s.cards[0]).name, 'Just this card');
+  assert.match(createShared(s, s.cards[1], '', false).name, /^Backdrop \d+$/);
+  for (const name of ['Tiny Adventure', 'Flashcards', 'Reading Log']) assert.ok(SAMPLES[name]().backgrounds[0].objects.length > 0, name + ' teaches the backdrop');
+  assert.ok(!SAMPLES['Tiny Adventure']().backgrounds.some((b) => /Parchment/.test(b.name)));
 });

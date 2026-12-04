@@ -58,7 +58,7 @@ test('cards as backgrounds: each new card carries its picture as back, no object
   addCards(s, 0, it, true);
   assert.equal(s.cards.length, 3); assert.equal(s.cards[2].back?.t, 'image'); assert.equal(s.cards[2].objects.length, 0);
 });
-test('new cards from a Card only card get their own layers', () => {
+test('new cards from a Just this card card get their own layers', () => {
   const s = newStack();
   const f = s.cards[0]; f.bg = s.backgrounds[0].id; s.backgrounds[0].solo = true;
   addCards(s, 0, items(2));

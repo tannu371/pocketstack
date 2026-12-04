@@ -33,13 +33,14 @@ function flashcards(): Stack {
 }
 
 function adventure(): Stack {
-  const bg = { id: 'bg1', name: 'Parchment', objects: [] };
+  // the backdrop is shared scenery: one line at the bottom that every card shows (it teaches Menu > Backdrop)
+  const bg = { id: 'bg1', name: 'Storybook', objects: [mk('text', 'Scenery', 20, 522, 320, 30, '~ Forest, cave and river ~')] };
   const card = (id: string, name: string, text: string, buttons: string[][]): Card => ({
     id, name, bg: 'bg1',
     objects: [mk('text', 'Story', 20, 24, 320, 280, text)].concat(buttons.map((b, i) => mk('button', b[0], 30, 330 + i * 70, 300, 56, b[0], 'on mouseUp\n  go to card "' + b[1] + '"\nend mouseUp'))),
   });
   const start = card('c1', 'Start', 'You wake in a quiet forest. A path leads to a cave. Another leads to a river.', [['Take the cave path', 'Cave'], ['Follow the river', 'River']]);
-  start.objects.push(mk('button', 'Name', 30, 480, 300, 52, 'Tell me your name', 'on mouseUp\n  ask "What is your name?"\n  put "Welcome, " & it & ". The cave or the river?" into text "Story"\nend mouseUp'));
+  start.objects.push(mk('button', 'Name', 30, 462, 300, 52, 'Tell me your name', 'on mouseUp\n  ask "What is your name?"\n  put "Welcome, " & it & ". The cave or the river?" into text "Story"\nend mouseUp'));
   const cave = card('c2', 'Cave', 'The cave is dark. Something glitters in the corner: a small brass key.', [['Take the key', 'Key'], ['Go back', 'Start']]);
   const river = card('c3', 'River', 'The river is wide and cold. A boat is tied to a post, but it needs a key.', [['Go back', 'Start']]);
   river.objects.push(mk('button', 'Try boat', 30, 400, 300, 56, 'Try the boat', 'on mouseUp\n  answer "It is locked. Maybe the cave has a key."\nend mouseUp'));
