@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseScript, runHandler } from '../src/script.js';
+import { parseScript, runHandler, ScriptError } from '../src/script.js';
 
 function mkHost() {
   const log = [];
@@ -65,4 +65,48 @@ test('runtime errors and loop guard', () => {
   assert.throws(() => runHandler(p, 'mouseUp', mkHost()), /Line 2.*not a number/);
   const q = parseScript('on mouseUp\n repeat 99999999 times\n beep\n end repeat\nend mouseUp');
   assert.throws(() => runHandler(q, 'mouseUp', mkHost()), /too long/);
+});
+
+test('go to card out of range: host error surfaces with the line number', () => {
+  const host = mkHost();
+  host.go = (d, a) => { if (a > 5) throw new ScriptError('There is no card "' + a + '"'); };
+  const p = parseScript('on mouseUp\n beep\n go to card 99\nend mouseUp');
+  assert.throws(() => runHandler(p, 'mouseUp', host), /Line 3: There is no card "99"/);
+});
+
+test('unknown command, stray end and bad property are parse errors', () => {
+  assert.match(parseScript('on mouseUp\n explode\nend mouseUp').errors[0].msg, /Unknown command "explode"/);
+  assert.match(parseScript('on mouseUp\n set color of me to 1\nend mouseUp').errors[0].msg, /Unknown property/);
+  assert.match(parseScript('on mouseUp\n end if\nend mouseUp').errors[0].msg, /Start with: on/);
+  assert.match(parseScript('beep').errors[0].msg, /Start with: on/);
+});
+
+test('empty script has no handlers and no errors', () => {
+  for (const src of ['', '   \n\n', '-- only a comment', undefined]) {
+    const p = parseScript(src);
+    assert.deepEqual(p, { handlers: {}, errors: [] });
+  }
+});
+
+test('set and show/hide on fields, me, and numeric properties', () => {
+  const h = run('on mouseUp\n set width of field "name" to 100\n hide me\n show field "name"\n set visible of text "t" to false\nend mouseUp');
+  assert.deepEqual(h.log, [['set', 'name', 'width', 100], ['set', 'me', 'visible', false], ['set', 'name', 'visible', true], ['set', 't', 'visible', false]]);
+});
+
+test('put into field stores text; add into field does math on its text', () => {
+  const h = run('on mouseUp\n put 5 into field "score"\n add 2 to field "score"\n put empty into field "name"\nend mouseUp');
+  assert.equal(h.fields.score, '7');
+  assert.equal(h.fields.name, '');
+});
+
+test('add to a non-numeric field is a runtime error with line', () => {
+  const h = mkHost(); h.fields.name = 'abc';
+  const p = parseScript('on mouseUp\n add 1 to field "name"\nend mouseUp');
+  assert.throws(() => runHandler(p, 'mouseUp', h), /Line 2.*not a number/);
+});
+
+test('divide by zero and missing end repeat are reported', () => {
+  const p = parseScript('on mouseUp\n put 1 / 0 into x\nend mouseUp');
+  assert.throws(() => runHandler(p, 'mouseUp', mkHost()), /Line 2: Divide by zero/);
+  assert.match(parseScript('on mouseUp\n repeat 2 times\n beep\nend mouseUp').errors[0].msg, /Missing "end mouseUp"/);
 });

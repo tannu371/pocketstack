@@ -47,3 +47,53 @@ test('sample stacks are valid and every script parses cleanly', () => {
     }
   }
 });
+
+import { FORMAT_VERSION } from '../src/format.js';
+
+test('import rejects empty, non-object and structurally empty input', () => {
+  assert.throws(() => parseStack(''), /bad JSON/);
+  assert.throws(() => parseStack('null'), /Invalid stack/);
+  assert.throws(() => parseStack('[]'), /Invalid stack/);
+  assert.throws(() => parseStack('{}'), /Invalid stack/);
+  assert.throws(() => parseStack(JSON.stringify({ v: 1, backgrounds: [], cards: [] })), /at least one background/);
+});
+
+test('version field: missing, old, future and string versions are refused', () => {
+  const base = newStack();
+  for (const v of [undefined, 0, FORMAT_VERSION + 1, String(FORMAT_VERSION)]) {
+    const s = { ...base, v };
+    assert.equal(validateStack(s).ok, false, String(v));
+    assert.match(validateStack(s).errors[0], /unsupported version/);
+  }
+  assert.equal(newStack().v, FORMAT_VERSION);
+});
+
+test('every sample round-trips through serialize and parse unchanged', () => {
+  for (const make of Object.values(SAMPLES)) {
+    const once = parseStack(serializeStack(make()));
+    assert.deepEqual(parseStack(serializeStack(once)), once);
+  }
+});
+
+test('round-trip through jsonForHtml keeps hostile text intact', () => {
+  const s = newStack('a</script>\u2028b');
+  s.cards[0].objects.push(newObject('text', { text: '<img src=x onerror=1> & "q"' }));
+  assert.deepEqual(parseStack(jsonForHtml(s)), s);
+});
+
+test('validation reports non-numeric geometry and non-list objects', () => {
+  const s = newStack();
+  s.cards[0].objects.push({ type: 'button', x: '1', y: NaN, w: 1, h: 1 });
+  const errs = validateStack(s).errors;
+  assert.ok(errs.some((e) => /x must be a number/.test(e)));
+  assert.ok(errs.some((e) => /y must be a number/.test(e)));
+  const t = newStack(); t.cards[0].objects = 'nope';
+  assert.match(validateStack(t).errors[0], /objects must be a list/);
+});
+
+test('normalize: blank names get defaults and visible:false is kept', () => {
+  const s = newStack(); s.name = ''; s.cards[0].objects.push({ type: 'text', x: 0, y: 0, w: 1, h: 1, visible: false });
+  const n = parseStack(JSON.stringify(s));
+  assert.equal(n.name, 'Untitled Stack');
+  assert.equal(n.cards[0].objects[0].visible, false);
+});
