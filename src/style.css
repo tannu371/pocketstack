@@ -1,3 +1,5 @@
+/* Silkscreen (SIL Open Font License 1.1, see src/fonts/OFL.txt), latin subset, inlined as data URIs at build time. */
+@font-face { font-family: "Silkscreen"; font-weight: 700; font-style: normal; font-display: swap; src: url("./fonts/silkscreen-700.woff2") format("woff2"); }
 /* PocketStack styles. Tokens first; see docs/design.md. */
 :root {
   --paper: #f3ead3;
@@ -14,6 +16,7 @@
   --touch: 44px;
   --space: 8px;
   --font-ui: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  --font-pixel: "Silkscreen", var(--font-display);
   --font-display: "Chicago", "ChicagoFLF", "Geneva", "Monaco", "Menlo", "Courier New", monospace;
   --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   --dither: repeating-conic-gradient(var(--ink) 0 25%, transparent 0 50%) 0 0 / 4px 4px;
@@ -47,8 +50,7 @@ body {
 .bar.bottom { border-bottom: 0; border-top: var(--border); justify-content: center; }
 .bar.tools { overflow-x: auto; scrollbar-width: none; }
 .title {
-  font: 700 15px/1 var(--font-display); letter-spacing: .08em; text-transform: uppercase;
-  text-shadow: .6px 0 currentColor; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  font: 700 14px/1 var(--font-pixel); letter-spacing: .06em; text-transform: uppercase; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .btn {
   min-height: var(--touch); min-width: var(--touch); padding: 0 12px; font: 600 15px var(--font-ui);
@@ -60,7 +62,7 @@ body {
 .btn:disabled { opacity: .45; cursor: default; }
 .btn.primary { background: var(--accent); color: var(--on-accent); }
 .btn.on { background: var(--ink); color: var(--paper); }
-.counter { font: 700 14px var(--font-display); min-width: 74px; text-align: center; }
+.counter { font: 700 14px var(--font-pixel); min-width: 74px; text-align: center; }
 
 .stage-wrap { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 6px; overflow: hidden; }
 .stage-box { position: relative; flex: none; }
@@ -82,7 +84,7 @@ body {
 .obj.dim { opacity: .45; pointer-events: none; }
 .obj.hidden-obj { opacity: .35; outline: 1px dashed var(--ink-soft); }
 .o-button {
-  font: 700 17px var(--font-display); color: var(--ink); background: var(--surface); border: var(--border);
+  font: 700 15px var(--font-pixel); color: var(--ink); background: var(--surface); border: var(--border);
   border-radius: var(--radius); box-shadow: var(--shadow); cursor: pointer; padding: 4px 8px; overflow: hidden;
 }
 .o-button:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--ink); }
@@ -111,10 +113,10 @@ dialog {
 }
 dialog::backdrop { background: rgba(0, 0, 0, .5); }
 dialog form { display: flex; flex-direction: column; max-height: 92dvh; }
-.dlg-head { padding: 10px 14px; border-bottom: var(--border); font: 700 15px var(--font-display); letter-spacing: .06em; text-transform: uppercase; background: var(--paper-2); }
+.dlg-head { padding: 10px 14px; border-bottom: var(--border); font: 700 14px var(--font-pixel); letter-spacing: .06em; text-transform: uppercase; background: var(--paper-2); }
 .dlg-body { padding: 12px 14px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
 .dlg-foot { padding: 10px 14px; border-top: var(--border); display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
-.dlg-body h3 { margin: 6px 0 0; font: 700 13px var(--font-display); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-soft); }
+.dlg-body h3 { margin: 6px 0 0; font: 700 12px var(--font-pixel); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-soft); }
 .row { display: flex; gap: 8px; flex-wrap: wrap; }
 .row > .btn { flex: 1 1 130px; }
 label { display: flex; flex-direction: column; gap: 3px; font-size: 13px; font-weight: 600; }

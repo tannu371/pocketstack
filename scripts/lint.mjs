@@ -17,7 +17,7 @@ for (const dir of ['scripts']) {
   }
 }
 const forbidden = [/\bfetch\s*\(/, /XMLHttpRequest/, /WebSocket/, /EventSource/, /sendBeacon/, /\b(src|href)=["']https?:/, /url\(\s*["']?https?:/, /@import/, /\beval\s*\(/, /new Function/, /\binnerHTML\s*=/];
-for (const f of readdirSync(join(root, 'src'))) {
+for (const f of readdirSync(join(root, 'src')).filter((n) => /\.(ts|css|html)$/.test(n))) {
   const text = readFileSync(join(root, 'src', f), 'utf8');
   for (const re of forbidden) if (re.test(text)) fail('src/' + f + ' matches forbidden pattern ' + re);
 }
