@@ -114,10 +114,10 @@ export function makeChoice(cfg: ChoiceConfig): Choice {
     const o = opts[cur()];
     const v = o ? visual(o) : null; if (v) trigger.appendChild(v);
     const t = mk('span', 'choice-text'); t.appendChild(mk('span', 'choice-label', o ? o.label : 'Choose'));
-    if (o && o.hint) t.appendChild(mk('small', 'choice-hint', o.hint));
+    if (o && o.hint) { t.appendChild(document.createTextNode(' ')); t.appendChild(mk('small', 'choice-hint', o.hint)); } // the space keeps the visible text equal to the start of the aria-label
     trigger.appendChild(t);
     const ch = icon(CHEVRON_ICON); ch.setAttribute('class', 'choice-chev'); trigger.appendChild(ch);
-    trigger.setAttribute('aria-label', cfg.label + ': ' + (o ? o.label : 'none') + '. Tap to change.');
+    trigger.setAttribute('aria-label', (o ? o.label + (o.hint ? ' ' + o.hint : '') : 'none') + '. ' + cfg.label + '. Tap to change.'); // starts with the visible text (WCAG 2.5.3)
     trigger.disabled = disabled;
   };
 

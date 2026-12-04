@@ -148,7 +148,7 @@ function makeControl(o: StackObject, editing: boolean): HTMLElement {
   } else if (o.type === 'text') { c = document.createElement('div'); c.className = 'o-text'; c.textContent = o.text; }
   else if (o.src) { c = document.createElement('img'); c.className = 'o-image'; c.src = o.src; c.alt = o.name || 'Image'; c.draggable = false; }
   else { c = document.createElement('div'); c.className = 'o-image-empty'; c.textContent = editing ? 'Image: open Props to pick a picture' : ''; }
-  if (editing) { c.tabIndex = -1; c.setAttribute('aria-hidden', 'true'); }
+  if (editing) { c.tabIndex = -1; c.setAttribute('aria-hidden', 'true'); c.inert = true; } // inert: the wrapper is the one control; older browsers keep tabIndex -1 + aria-hidden
   return c;
 }
 
@@ -160,11 +160,11 @@ function makeObj(o: StackObject, interactive: boolean, dim: boolean, fromBd = fa
   const editing = S.mode === 'edit';
   w.appendChild(makeControl(o, editing));
   if (editing && interactive) {
-    w.setAttribute('role', 'button'); w.tabIndex = 0; w.setAttribute('aria-label', 'Select ' + o.type + ' ' + (o.name || ''));
+    w.setAttribute('role', 'button'); w.tabIndex = 0; w.setAttribute('aria-label', 'Select ' + o.type + ' ' + (o.name || '') + (o.type === 'button' || o.type === 'text' ? ': ' + o.text : ''));
     bindDrag(w, o);
     if (S.sel === o.id) { const h = document.createElement('div'); h.className = 'handle'; bindResize(h, o, w); w.appendChild(h); }
   } else if (editing && dim && fromBd) { // faded backdrop thing: not selectable, but a tap offers the Edit backdrop shortcut
-    w.setAttribute('role', 'button'); w.tabIndex = 0; w.setAttribute('aria-label', 'On the backdrop: ' + (o.name || o.type) + '. Tap to edit the backdrop.');
+    w.setAttribute('role', 'button'); w.tabIndex = 0; w.setAttribute('aria-label', 'On the backdrop: ' + (o.name || o.type) + (o.type === 'button' || o.type === 'text' ? ' ' + o.text : '') + '. Tap to edit the backdrop.');
     const tap = () => { bdTap = o.id; refreshLayers(); (document.getElementById('bdEditBtn') as HTMLElement).focus(); window.setTimeout(() => { if (bdTap === o.id) { bdTap = null; $('bdTip').hidden = true; } }, 8000); };
     w.addEventListener('click', tap); w.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tap(); } });
   } else if (!editing && o.type === 'button') {
@@ -841,12 +841,12 @@ function span(cls: string, text?: string): HTMLElement { const e = document.crea
 function buildLookSheet(): void {
   for (const l of LOOKS) {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'look-tile'; b.dataset.lookId = l.id;
-    const pv = span('pv-page'); const card = span('pv-card');
+    const pv = span('pv-page'); pv.setAttribute('aria-hidden', 'true'); const card = span('pv-card');
     card.append(span('pv-btn'), span('pv-btn pri'), span('pv-field'));
     pv.append(span('pv-bar', 'Aa'), card);
     const name = span('', l.name); const about = document.createElement('small'); about.textContent = l.about;
     b.append(pv, name, about);
-    b.setAttribute('aria-label', l.name + '. ' + l.about);
+    // no aria-label: the visible name and hint are the accessible name (axe label-content-name-mismatch)
     b.addEventListener('click', () => chooseTheme({ look: l.id, accent: theme.accent }));
     $('lookGrid').appendChild(b);
   }
