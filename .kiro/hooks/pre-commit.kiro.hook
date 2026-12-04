@@ -1,0 +1,8 @@
+{
+  "enabled": true,
+  "name": "Tests before commit",
+  "description": "Run the unit tests before the agent runs git commit.",
+  "version": "1",
+  "when": { "type": "preToolUse", "toolTypes": ["shell"] },
+  "then": { "type": "askAgent", "prompt": "If the command is a git commit, first run `npm test` and stop if it fails. Otherwise do nothing." }
+}

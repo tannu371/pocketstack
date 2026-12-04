@@ -1,0 +1,3 @@
+#!/bin/sh
+# Enable once with: git config core.hooksPath .githooks
+npm test --silent

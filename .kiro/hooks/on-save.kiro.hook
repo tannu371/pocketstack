@@ -1,0 +1,8 @@
+{
+  "enabled": true,
+  "name": "Lint and build on save",
+  "description": "Run lint and build when a source file is saved.",
+  "version": "1",
+  "when": { "type": "fileEdited", "patterns": ["src/**/*", "scripts/**/*.mjs"] },
+  "then": { "type": "runCommand", "command": "npm run lint && npm run build" }
+}

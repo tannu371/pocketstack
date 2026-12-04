@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>PocketStack</title>
+<style>
+/*__CSS__*/
+</style>
+</head>
+<body>
+<header class="bar">
+  <div class="title" id="title">PocketStack</div>
+  <button class="btn" id="modeBtn" type="button" aria-pressed="false">Edit</button>
+  <button class="btn" id="menuBtn" type="button" aria-haspopup="dialog">Menu</button>
+</header>
+<div class="bar tools" id="tools" hidden role="toolbar" aria-label="Editing tools">
+  <button class="btn" data-add="button" type="button">+ Button</button>
+  <button class="btn" data-add="field" type="button">+ Field</button>
+  <button class="btn" data-add="text" type="button">+ Text</button>
+  <button class="btn" data-add="image" type="button">+ Image</button>
+  <button class="btn" id="propsBtn" type="button" disabled>Props</button>
+  <button class="btn" id="delBtn" type="button" disabled>Delete</button>
+  <button class="btn" id="undoBtn" type="button" disabled aria-label="Undo">Undo</button>
+  <button class="btn" id="redoBtn" type="button" disabled aria-label="Redo">Redo</button>
+</div>
+<main class="stage-wrap" id="wrap">
+  <div class="stage-box" id="box"><div class="stage" id="stage" role="group" aria-label="Card"></div></div>
+</main>
+<nav class="bar bottom" aria-label="Card navigation">
+  <button class="btn" id="prevBtn" type="button" aria-label="Previous card">&#9664;</button>
+  <div class="counter" id="counter" aria-live="polite"></div>
+  <button class="btn" id="nextBtn" type="button" aria-label="Next card">&#9654;</button>
+  <button class="btn" id="layerBtn" type="button" hidden aria-pressed="false">Card layer</button>
+</nav>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<dialog id="menuDlg" aria-labelledby="menuH"><form method="dialog">
+  <div class="dlg-head" id="menuH">Menu</div>
+  <div class="dlg-body">
+    <h3>Stack</h3>
+    <label>Stack name <input type="text" id="stackName" maxlength="60"></label>
+    <div class="row">
+      <button class="btn" type="button" id="exportBtn">Export HTML</button>
+      <button class="btn" type="button" id="shareBtn" hidden>Share file</button>
+      <button class="btn" type="button" id="exportJsonBtn">Export .json</button>
+      <button class="btn" type="button" id="importBtn">Import stack</button>
+    </div>
+    <label>Open a sample <select id="sampleSel"></select></label>
+    <div class="row"><button class="btn" type="button" id="newBtn">New empty stack</button><button class="btn" type="button" id="themeBtn">Theme: auto</button></div>
+    <h3>Cards and backgrounds</h3>
+    <div class="row">
+      <button class="btn" type="button" id="addCardBtn">Add card</button>
+      <button class="btn" type="button" id="dupCardBtn">Duplicate card</button>
+      <button class="btn" type="button" id="delCardBtn">Delete card</button>
+      <button class="btn" type="button" id="renCardBtn">Rename card</button>
+      <button class="btn" type="button" id="moveLBtn">Move earlier</button>
+      <button class="btn" type="button" id="moveRBtn">Move later</button>
+    </div>
+    <label>Background of this card <select id="bgSel"></select></label>
+    <div class="row"><button class="btn" type="button" id="addBgBtn">New background</button><button class="btn" type="button" id="renBgBtn">Rename background</button></div>
+    <p class="help">Edit mode: tap an object to select it, drag to move, drag the round handle to resize. Use Props for the script.</p>
+  </div>
+  <div class="dlg-foot"><button class="btn primary" value="close">Close</button></div>
+</form></dialog>
+
+<dialog id="propsDlg" aria-labelledby="propsH"><form method="dialog" id="propsForm">
+  <div class="dlg-head" id="propsH">Properties</div>
+  <div class="dlg-body">
+    <label>Name <input type="text" id="pName" maxlength="40"></label>
+    <label id="pTextL">Text <textarea id="pText" rows="2"></textarea></label>
+    <label id="pImgL">Picture <input type="file" id="pImg" accept="image/*"></label>
+    <div class="grid4">
+      <label>X <input type="number" id="pX" inputmode="numeric"></label>
+      <label>Y <input type="number" id="pY" inputmode="numeric"></label>
+      <label>Width <input type="number" id="pW" inputmode="numeric"></label>
+      <label>Height <input type="number" id="pH" inputmode="numeric"></label>
+    </div>
+    <label class="inline"><input type="checkbox" id="pVis"> Visible</label>
+    <label>Script <textarea class="code" id="pScript" spellcheck="false" autocapitalize="off" autocorrect="off" aria-describedby="pErr"></textarea></label>
+    <pre class="errors" id="pErr" role="status"></pre>
+    <p class="help">Example: <code>on mouseUp</code> / <code>go next card</code> / <code>end mouseUp</code>. Also: <code>on openCard</code>.</p>
+  </div>
+  <div class="dlg-foot">
+    <button class="btn" type="button" id="pCancel">Cancel</button>
+    <button class="btn primary" type="submit" id="pDone">Done</button>
+  </div>
+</form></dialog>
+<input type="file" id="importFile" accept=".json,application/json" hidden>
+
+<script type="application/json" id="stack-data">null</script>
+<script>
+/*__JS__*/
+</script>
+</body>
+</html>
