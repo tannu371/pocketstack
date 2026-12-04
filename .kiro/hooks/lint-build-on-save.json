@@ -1,0 +1,13 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Lint and build on save",
+      "description": "Run lint and build when a source or script file is saved by the agent.",
+      "trigger": "PostFileSave",
+      "matcher": "^(src|scripts)/.*",
+      "action": { "type": "command", "command": "npm run lint && npm run build" },
+      "timeout": 120
+    }
+  ]
+}

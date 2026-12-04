@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Tests before commit",
+      "description": "Remind the agent to run the unit tests before it runs git commit.",
+      "trigger": "PreToolUse",
+      "matcher": "shell",
+      "action": {
+        "type": "agent",
+        "prompt": "If the shell command is a git commit, first run `npm test` and stop if it fails. Otherwise do nothing."
+      }
+    }
+  ]
+}
