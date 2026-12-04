@@ -20,6 +20,7 @@ const forbidden = [/\bfetch\s*\(/, /XMLHttpRequest/, /WebSocket/, /EventSource/,
 for (const f of readdirSync(join(root, 'src')).filter((n) => /\.(ts|css|html)$/.test(n))) {
   const text = readFileSync(join(root, 'src', f), 'utf8');
   for (const re of forbidden) if (re.test(text)) fail('src/' + f + ' matches forbidden pattern ' + re);
+  if (/<select\b/i.test(text) || /createElement\(\s*['"]select['"]/i.test(text)) fail('src/' + f + ' has a native select: never ship a native select; use the themed picker (src/choice.ts)');
 }
 if (bad) process.exit(1);
 console.log('lint ok');

@@ -29,12 +29,12 @@ test('cleanBack keeps good backgrounds and drops bad ones', () => {
   assert.deepEqual(img, { t: 'image', src: 'data:image/png;base64,iVBORw0KGgo=', fit: 'cover', ink: INK_DARK, veil: 0.9 });
 });
 
-test('stack format v4: card back round-trips, bad backs are dropped, v3 stacks still load', () => {
-  assert.equal(FORMAT_VERSION, 4);
+test('stack format v4+: card back round-trips, bad backs are dropped, v3 stacks still load', () => {
+  assert.ok(FORMAT_VERSION >= 4);
   const s = newStack(); s.cards[0].back = { t: 'preset', id: 'graph' };
   assert.deepEqual(parseStack(JSON.stringify(s)).cards[0].back, { t: 'preset', id: 'graph' });
   const bad = JSON.parse(JSON.stringify(s)); bad.cards[0].back = { t: 'image', src: 'javascript:alert(1)' };
   assert.equal('back' in parseStack(JSON.stringify(bad)).cards[0], false);
   const v3 = { v: 3, name: 'Old', backgrounds: [{ id: 'b', objects: [] }], cards: [{ id: 'c', bg: 'b', objects: [] }] };
-  const r = parseStack(JSON.stringify(v3)); assert.equal(r.v, 4); assert.equal('back' in r.cards[0], false);
+  const r = parseStack(JSON.stringify(v3)); assert.equal(r.v, FORMAT_VERSION); assert.equal('back' in r.cards[0], false);
 });

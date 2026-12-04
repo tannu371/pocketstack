@@ -1,7 +1,7 @@
-// Stack format v4 (v1, v2 and v3 files still load). See docs/stack-format.md.
+// Stack format v5 (v1 to v4 files still load). See docs/stack-format.md.
 import { cleanTheme, type Theme } from './themes';
 import { cleanBack, type Back } from './backs';
-export const FORMAT_VERSION = 4;
+export const FORMAT_VERSION = 5;
 const OLDEST_VERSION = 1;
 export const CARD_W = 360;
 export const CARD_H = 560;
@@ -14,7 +14,8 @@ export interface StackObject {
   x: number; y: number; w: number; h: number;
   text: string; src: string; visible: boolean; script: string;
 }
-export interface Background { id: string; name: string; objects: StackObject[] }
+// solo: a private, empty layer that belongs to one card ("Card only"). Without it a background is shared by every card that uses it.
+export interface Background { id: string; name: string; objects: StackObject[]; solo?: boolean }
 export interface Card { id: string; name: string; bg: string; objects: StackObject[]; back?: Back }
 export interface Stack { v: number; name: string; vars: Record<string, VarValue>; backgrounds: Background[]; cards: Card[]; theme?: Theme }
 // Untrusted input being validated: any shape.
@@ -88,9 +89,58 @@ export function normalizeStack(input: unknown): Stack {
   const theme = cleanTheme(s.theme); if (theme) s.theme = theme; else delete s.theme;
   s.vars = Object.fromEntries(Object.entries(s.vars || {})); // own properties only, so a "__proto__" key stays data
   s.name = String(s.name || 'Untitled Stack');
-  s.backgrounds.forEach((b: Loose) => { b.name = String(b.name || 'Background'); b.objects = b.objects.map(fix); });
+  s.backgrounds.forEach((b: Loose) => { b.name = String(b.name || 'Background'); b.objects = b.objects.map(fix); if (b.solo === true) b.solo = true; else delete b.solo; });
   s.cards.forEach((c: Loose) => { c.name = String(c.name || ''); c.objects = c.objects.map(fix); const back = cleanBack(c.back); if (back) c.back = back; else delete c.back; });
+  tidyLayers(s);
   return s;
+}
+
+// ---------- shared layers ("Card only" or a named shared background per card) ----------
+export const usersOf = (s: Stack, bgId: string): Card[] => s.cards.filter((c) => c.bg === bgId);
+export const sharedLayers = (s: Stack): Background[] => s.backgrounds.filter((b) => !b.solo);
+export const bgFor = (s: Stack, c: Card): Background => s.backgrounds.find((b) => b.id === c.bg) || s.backgrounds[0];
+export const isCardOnly = (s: Stack, c: Card): boolean => !!bgFor(s, c).solo;
+const cloneObjects = (l: StackObject[]): StackObject[] => l.map((o) => Object.assign({}, o, { id: uid('o') }));
+function addSolo(s: Stack, c: Card): void { const b: Background = { id: uid('b'), name: 'Card only', objects: [], solo: true }; s.backgrounds.push(b); c.bg = b.id; }
+
+// Keeps the layers consistent after any change: a solo layer has one card and no objects of its own (they move onto the card),
+// an unused solo layer goes away, and there is always at least one background. Safe to call again and again.
+export function tidyLayers(s: Stack): void {
+  const seen = new Set<string>();
+  for (const c of s.cards) {
+    let b = s.backgrounds.find((x) => x.id === c.bg);
+    if (!b) { b = s.backgrounds.find((x) => !x.solo); if (b) c.bg = b.id; else { addSolo(s, c); b = bgFor(s, c); } }
+    if (b.solo) {
+      if (seen.has(b.id)) { addSolo(s, c); b = bgFor(s, c); } // a second card on a solo layer gets a layer of its own
+      seen.add(b.id);
+      if (b.objects.length) { c.objects = b.objects.concat(c.objects); b.objects = []; }
+    }
+  }
+  s.backgrounds = s.backgrounds.filter((b) => !b.solo || seen.has(b.id));
+  if (!s.backgrounds.length) s.backgrounds.push({ id: uid('b'), name: 'Background 1', objects: [] });
+  for (const c of s.cards) if (!s.backgrounds.some((b) => b.id === c.bg)) c.bg = s.backgrounds[0].id;
+}
+export function useCardOnly(s: Stack, c: Card): void { if (isCardOnly(s, c)) return; addSolo(s, c); tidyLayers(s); }
+export function useShared(s: Stack, c: Card, bgId: string): void {
+  const b = s.backgrounds.find((x) => x.id === bgId && !x.solo); if (!b) return;
+  c.bg = b.id; tidyLayers(s);
+}
+// A new shared background for this card. copy: start from the objects of the layer the card uses now.
+export function createShared(s: Stack, c: Card, name: string, copy: boolean): Background {
+  const from = bgFor(s, c);
+  const b: Background = { id: uid('b'), name: name.trim() || 'Background ' + (sharedLayers(s).length + 1), objects: copy ? cloneObjects(from.objects) : [] };
+  s.backgrounds.push(b); c.bg = b.id; tidyLayers(s); return b;
+}
+export function renameShared(s: Stack, bgId: string, name: string): void {
+  const b = s.backgrounds.find((x) => x.id === bgId && !x.solo); if (b) b.name = name.trim() || b.name;
+}
+// Delete a shared background. Cards that used it move to the first other shared background, or become "Card only" when there is none.
+export function deleteShared(s: Stack, bgId: string): void {
+  const b = s.backgrounds.find((x) => x.id === bgId && !x.solo); if (!b) return;
+  const other = s.backgrounds.find((x) => x !== b && !x.solo);
+  s.backgrounds = s.backgrounds.filter((x) => x !== b);
+  for (const c of s.cards) if (c.bg === bgId) { if (other) c.bg = other.id; else addSolo(s, c); }
+  tidyLayers(s);
 }
 
 export function serializeStack(s: Stack): string { return JSON.stringify(s); }
