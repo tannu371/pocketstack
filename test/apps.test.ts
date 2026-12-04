@@ -195,7 +195,7 @@ test('Checklist toggle buttons have an accessible name and say if they are ticke
   const s = SAMPLE_STARTERS.Checklist();
   const ticks = s.cards[0].objects.filter((o) => o.type === 'button' && /^Tick /.test(o.name));
   assert.equal(ticks.length, 6);
-  for (const t of ticks) { assert.ok(!/\p{L}/u.test(t.text)); assert.match(t.name, /^Tick [A-Za-z ]+$/); }
+  for (const t of ticks) { assert.ok(!/\p{L}{2}/u.test(t.text)); assert.match(t.name, /^Tick [A-Za-z ]+$/); }
   assert.ok(new Set(ticks.map((t) => t.name)).size === 6);
 });
 

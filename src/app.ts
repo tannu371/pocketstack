@@ -145,8 +145,8 @@ function fit() {
 function makeControl(o: StackObject, editing: boolean): HTMLElement {
   let c: any; // one of several element kinds, narrowed by o.type
   if (o.type === 'button') { c = document.createElement('button'); c.type = 'button'; c.className = 'o-button'; c.textContent = o.text;
-    // a button whose text has no letters ("[ ]", "+", "?") is named by its object name; "[ ]" and "[x]" also say whether they are ticked
-    if (o.name && !/\p{L}/u.test(o.text)) { c.setAttribute('aria-label', o.name); if (/^\[[ xX]\]$/.test(o.text)) c.setAttribute('aria-pressed', String(/x/i.test(o.text))); } }
+    // a button whose text has no letters ("[ ]", "[x]", "+", "?") is named by its object name; "[ ]" and "[x]" also say whether they are ticked
+    if (o.name && !/\p{L}{2}/u.test(o.text)) { c.setAttribute('aria-label', o.name); if (/^\[[ xX]\]$/.test(o.text)) c.setAttribute('aria-pressed', String(/x/i.test(o.text))); } }
   else if (o.type === 'field') {
     c = document.createElement(o.h > 70 ? 'textarea' : 'input'); if (c.tagName === 'INPUT') c.type = 'text';
     c.className = 'o-field'; c.value = o.text; c.setAttribute('aria-label', o.name || 'Field'); c.autocomplete = 'off';

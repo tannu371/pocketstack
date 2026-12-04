@@ -43,11 +43,13 @@ const PLAYS = {
   },
   'Checklist': async (page, check) => {
     await page.waitForSelector('.o-text:has-text("Done: 0 of 6")');
-    await btn(page, '[ ]').first().click(); await btn(page, '[ ]').first().click(); await check('two ticked');
+    assert.equal(await page.locator('.o-button[aria-pressed="false"]').count(), 6, 'six unticked toggles, each with a name');
+    await btn(page, 'Tick Passport').click(); await btn(page, 'Tick Phone charger').click(); await check('two ticked');
+    assert.equal(await page.locator('.o-button[aria-pressed="true"]').count(), 2);
     await page.waitForSelector('.o-text:has-text("Done: 2 of 6")');
-    await btn(page, '[x]').first().click(); await page.waitForSelector('.o-text:has-text("Done: 1 of 6")');
+    await btn(page, 'Tick Passport').click(); await page.waitForSelector('.o-text:has-text("Done: 1 of 6")');
     await btn(page, 'Clear all').click(); await page.waitForSelector('.o-text:has-text("Done: 0 of 6")'); await check('cleared');
-    assert.equal(await btn(page, '[x]').count(), 0);
+    assert.equal(await page.locator('.o-button[aria-pressed="true"]').count(), 0);
   },
 };
 

@@ -49,7 +49,7 @@ for (const engine of ENGINES) {
                 const b = e.getBoundingClientRect(); const t = (e.textContent || e.getAttribute('aria-label') || '').slice(0, 30);
                 if (e.tagName !== 'INPUT' && e.tagName !== 'TEXTAREA' && (e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1)) out.push('cut: ' + t);
                 if (!e.classList.contains('o-text') && (b.height < 43.5 || b.width < 43.5)) out.push('control under 44px: ' + t + ' ' + Math.round(b.width) + 'x' + Math.round(b.height));
-                if (e.classList.contains('o-button') && !/\p{L}/u.test(e.textContent) && !e.getAttribute('aria-label')) out.push('button with no letters and no accessible name: ' + t);
+                if (e.classList.contains('o-button') && !/\p{L}{2}/u.test(e.textContent) && !e.getAttribute('aria-label')) out.push('button with no letters and no accessible name: ' + t);
                 if (b.right > st.right + 1 || b.left < st.left - 1) out.push('outside card: ' + t);
               }
               return out;
