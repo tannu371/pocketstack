@@ -1,11 +1,12 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-look="paper" data-scheme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <title>PocketStack</title>
 <link rel="stylesheet" href="./style.css">
+<link rel="stylesheet" href="./looks.css">
 </head>
 <body>
 <header class="bar">
@@ -46,7 +47,7 @@
       <button class="btn" type="button" id="importBtn">Import JSON</button>
     </div>
     <label>Open a sample <select id="sampleSel"></select></label>
-    <div class="row"><button class="btn" type="button" id="newBtn">New empty stack</button><button class="btn" type="button" id="themeBtn">Theme: auto</button></div>
+    <div class="row"><button class="btn" type="button" id="newBtn">New empty stack</button><button class="btn" type="button" id="themeBtn">Light or dark: auto</button><button class="btn" type="button" id="lookBtn">Look and color</button></div>
     <h3>Cards and backgrounds</h3>
     <div class="row">
       <button class="btn" type="button" id="addCardBtn">Add card</button>
@@ -59,6 +60,22 @@
     <label>Background of this card <select id="bgSel"></select></label>
     <div class="row"><button class="btn" type="button" id="addBgBtn">New background</button><button class="btn" type="button" id="renBgBtn">Rename background</button></div>
     <p class="help">Edit mode: tap an object to select it, drag to move, drag the round handle to resize. Use Props for the script.</p>
+  </div>
+  <div class="dlg-foot"><button class="btn primary" value="close">Close</button></div>
+</form></dialog>
+
+<dialog id="lookDlg" aria-labelledby="lookH"><form method="dialog">
+  <div class="dlg-head" id="lookH">Look and color</div>
+  <div class="dlg-body">
+    <h3>Look</h3>
+    <div class="look-grid" id="lookGrid" role="group" aria-label="Looks"></div>
+    <h3>Color</h3>
+    <div class="swatches" id="swatches" role="group" aria-label="Colors"></div>
+    <div class="row">
+      <label class="inline">Your own color <input type="color" id="customColor" value="#8a2b1d"></label>
+      <button class="btn" type="button" id="resetColor">Use the look's own color</button>
+    </div>
+    <p class="help">Light or dark is in the Menu. Your pick is saved in this browser and inside the stack, so a friend sees the same look.</p>
   </div>
   <div class="dlg-foot"><button class="btn primary" value="close">Close</button></div>
 </form></dialog>

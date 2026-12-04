@@ -1,11 +1,13 @@
 // PocketStack app: player + editor. Runs fully offline, no network calls.
 import { CARD_W, CARD_H, jsonForHtml, newObject, newStack, normalizeStack, parseStack, uid, type Card, type ObjectType, type Stack, type StackObject } from './format';
 import { SAMPLES } from './samples';
+import { DEFAULT_LOOK, LOOKS, SWATCHES, cleanTheme, lookById, onAccent, type Theme } from './themes';
 import { ScriptError, parseScript, runHandler, type Host, type HostRef, type Parsed } from './script';
 
 const PRISTINE = '<!DOCTYPE html>\n' + document.documentElement.outerHTML; // template for "Export HTML"
 const LS_KEY = 'pocketstack.v1';
 const LS_THEME = 'pocketstack.theme';
+const LS_LOOK = 'pocketstack.look';
 // The template (pocketstack.html) guarantees every id used below exists; elements are typed loosely on purpose.
 const $ = (id: string): any => document.getElementById(id);
 const MIN_SIZE = 44;
@@ -45,7 +47,7 @@ function pushUndo(snap: string): void { S.undo.push(snap); if (S.undo.length > 1
 function mutate(fn: () => void): void { pushUndo(snapshot()); fn(); S.edited = true; persist(); render(); }
 function undo() { if (!S.undo.length) return; S.redo.push(snapshot()); S.stack = JSON.parse(S.undo.pop() as string); afterHistory(); }
 function redo() { if (!S.redo.length) return; S.undo.push(snapshot()); S.stack = JSON.parse(S.redo.pop() as string); afterHistory(); }
-function afterHistory() { S.cur = Math.min(S.cur, S.stack.cards.length - 1); if (!findById(S.sel)) S.sel = null; S.edited = true; persist(); render(); }
+function afterHistory() { S.cur = Math.min(S.cur, S.stack.cards.length - 1); if (!findById(S.sel)) S.sel = null; S.edited = true; if (S.stack.theme) setTheme(S.stack.theme); persist(); render(); }
 
 // ---------- rendering ----------
 function fit() {
@@ -341,7 +343,7 @@ const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x));
 const reid = (c: Card): Card => { c.id = uid('c'); c.objects.forEach((o) => { o.id = uid('o'); }); return c; };
 
 function loadStack(stack: Stack, cur = 0): void {
-  pushUndo(snapshot()); S.stack = stack; S.cur = cur || 0; S.sel = null; S.edited = true; persist(); render();
+  pushUndo(snapshot()); S.stack = stack; S.cur = cur || 0; S.sel = null; S.edited = true; if (stack.theme) setTheme(stack.theme); persist(); render();
 }
 function download(name: string, text: string, type: string): void {
   const url = URL.createObjectURL(new Blob([text], { type }));
@@ -350,6 +352,7 @@ function download(name: string, text: string, type: string): void {
 }
 const slug = () => (S.stack.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'stack');
 function exportHtml() {
+  S.stack.theme = { ...theme };
   const m = /<script[^>]*id="stack-data"[^>]*>/.exec(PRISTINE) as RegExpExecArray;
   const end = PRISTINE.indexOf('<' + '/script>', m.index);
   return PRISTINE.slice(0, m.index + m[0].length) + jsonForHtml(S.stack) + PRISTINE.slice(end);
@@ -378,7 +381,7 @@ $('addBgBtn').addEventListener('click', () => { closeMenu(); mutate(() => { cons
 $('renBgBtn').addEventListener('click', () => { const n = window.prompt('Background name', bg().name); if (n !== null) { closeMenu(); mutate(() => { bg().name = n.trim() || 'Background'; }); } });
 $('newBtn').addEventListener('click', () => { if (window.confirm('Start a new empty stack? You can undo this.')) { closeMenu(); loadStack(newStack('My Stack')); } });
 $('exportBtn').addEventListener('click', () => { download(slug() + '.html', exportHtml(), 'text/html'); closeMenu(); toast('Saved ' + slug() + '.html. Send that one file to a friend.'); });
-$('exportJsonBtn').addEventListener('click', () => { download(slug() + '.stack.json', JSON.stringify(S.stack, null, 1), 'application/json'); closeMenu(); toast('Saved ' + slug() + '.stack.json'); });
+$('exportJsonBtn').addEventListener('click', () => { S.stack.theme = { ...theme }; download(slug() + '.stack.json', JSON.stringify(S.stack, null, 1), 'application/json'); closeMenu(); toast('Saved ' + slug() + '.stack.json'); });
 $('importBtn').addEventListener('click', () => $('importFile').click());
 $('importFile').addEventListener('change', () => {
   const f = $('importFile').files[0]; if (!f) return;
@@ -396,18 +399,77 @@ $('sampleSel').insertBefore(Object.assign(document.createElement('option'), { te
 $('sampleSel').value = '';
 $('sampleSel').addEventListener('change', () => { const mk = SAMPLES[$('sampleSel').value]; if (mk) { closeMenu(); loadStack(mk()); } $('sampleSel').value = ''; });
 
-function applyTheme(t: string | null): void {
-  if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme;
-  $('themeBtn').textContent = 'Theme: ' + (t === 'light' || t === 'dark' ? t : 'auto');
+// ---------- looks and colors ----------
+let theme: Theme = { look: DEFAULT_LOOK };
+const root = document.documentElement;
+const darkQuery = typeof matchMedia === 'function' ? matchMedia('(prefers-color-scheme: dark)') : null;
+function schemeFor(look: string): 'light' | 'dark' {
+  if (lookById(look).dark) return 'dark';
+  const m = root.dataset.theme;
+  return m === 'light' || m === 'dark' ? m : darkQuery && darkQuery.matches ? 'dark' : 'light';
+}
+function paint(el: HTMLElement, t: Theme): void {
+  el.dataset.look = t.look; el.dataset.scheme = schemeFor(t.look);
+  if (t.accent) { el.style.setProperty('--accent', t.accent); el.style.setProperty('--on-accent', onAccent(t.accent)); }
+  else { el.style.removeProperty('--accent'); el.style.removeProperty('--on-accent'); }
+}
+function setTheme(t: Theme): void {
+  theme = cleanTheme(t) || { look: DEFAULT_LOOK };
+  paint(root, theme);
+  document.querySelectorAll('.look-tile').forEach((b) => {
+    const id = (b as HTMLElement).dataset.lookId as string;
+    paint(b.querySelector('.pv-page') as HTMLElement, { look: id, accent: theme.accent });
+    b.setAttribute('aria-pressed', String(id === theme.look));
+  });
+  document.querySelectorAll('.swatch').forEach((b) => {
+    const on = (b as HTMLElement).dataset.hex === theme.accent;
+    b.setAttribute('aria-pressed', String(on)); b.textContent = on ? '\u2713' : '';
+  });
+  if (theme.accent) $('customColor').value = theme.accent;
+}
+function chooseTheme(t: Theme): void {
+  setTheme(t); lsSet(LS_LOOK, JSON.stringify(theme));
+  S.stack.theme = { ...theme }; S.edited = true; persist();
+}
+function span(cls: string, text?: string): HTMLElement { const e = document.createElement('span'); e.className = cls; if (text) e.textContent = text; return e; }
+function buildLookSheet(): void {
+  for (const l of LOOKS) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'look-tile'; b.dataset.lookId = l.id;
+    const pv = span('pv-page'); const card = span('pv-card');
+    card.append(span('pv-btn'), span('pv-btn pri'), span('pv-field'));
+    pv.append(span('pv-bar', 'Aa'), card);
+    const name = span('', l.name); const about = document.createElement('small'); about.textContent = l.about;
+    b.append(pv, name, about);
+    b.setAttribute('aria-label', l.name + '. ' + l.about);
+    b.addEventListener('click', () => chooseTheme({ look: l.id, accent: theme.accent }));
+    $('lookGrid').appendChild(b);
+  }
+  for (const c of SWATCHES) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'swatch'; b.dataset.hex = c.hex;
+    b.style.background = c.hex; b.style.color = onAccent(c.hex); b.setAttribute('aria-label', c.name); b.title = c.name;
+    b.addEventListener('click', () => chooseTheme({ look: theme.look, accent: c.hex }));
+    $('swatches').appendChild(b);
+  }
+  $('customColor').addEventListener('input', () => chooseTheme({ look: theme.look, accent: $('customColor').value }));
+  $('resetColor').addEventListener('click', () => chooseTheme({ look: theme.look }));
+  $('lookBtn').addEventListener('click', () => { closeMenu(); $('lookDlg').showModal(); });
+  if (darkQuery) darkQuery.addEventListener('change', () => setTheme(theme));
+}
+function applyMode(t: string | null): void {
+  if (t === 'light' || t === 'dark') root.dataset.theme = t; else delete root.dataset.theme;
+  $('themeBtn').textContent = 'Light or dark: ' + (t === 'light' || t === 'dark' ? t : 'auto');
+  setTheme(theme);
 }
 $('themeBtn').addEventListener('click', () => {
-  const cur = (document.documentElement.dataset.theme || 'auto') as 'auto' | 'light' | 'dark'; const next = { auto: 'light', light: 'dark', dark: 'auto' }[cur];
-  lsSet(LS_THEME, next); applyTheme(next);
+  const cur = (root.dataset.theme || 'auto') as 'auto' | 'light' | 'dark'; const next = { auto: 'light', light: 'dark', dark: 'auto' }[cur];
+  lsSet(LS_THEME, next); applyMode(next);
 });
 
 // ---------- boot ----------
 (function boot() {
-  applyTheme(lsGet(LS_THEME) || 'auto');
+  buildLookSheet();
+  try { theme = cleanTheme(JSON.parse(lsGet(LS_LOOK) || 'null')) || theme; } catch (e) { /* bad saved look: keep default */ }
+  applyMode(lsGet(LS_THEME) || 'auto');
   let stack = null, cur = 0;
   try {
     const emb = JSON.parse($('stack-data').textContent);
@@ -415,6 +477,7 @@ $('themeBtn').addEventListener('click', () => {
     else { const saved = JSON.parse(lsGet(LS_KEY) || 'null'); if (saved && saved.stack) { stack = normalizeStack(saved.stack); cur = saved.cur || 0; } }
   } catch (e) { stack = null; }
   S.stack = stack || SAMPLES.Flashcards();
+  if (S.stack.theme) setTheme(S.stack.theme); // a theme saved in the stack wins on open
   S.cur = Math.max(0, Math.min(cur, S.stack.cards.length - 1));
   render();
   if (typeof ResizeObserver !== 'undefined') new ResizeObserver(fit).observe($('wrap')); else window.addEventListener('resize', fit);
