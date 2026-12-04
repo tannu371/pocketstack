@@ -310,6 +310,8 @@ dialog.pick.pop.ps-modal { transform: none; }
 .actions { display: flex; flex-direction: column; gap: 10px; }
 .actions h3 { margin: 6px 0 0; }
 .act-pick { min-width: 0; flex: 1 1 150px; }
+/* in the column of the Actions area the 150px basis would become a height */
+.actions > .act-pick { flex: none; }
 .act-pick .choice-btn .choice-hint { display: none; }
 .act-pick .choice-seg .btn { white-space: normal; text-align: center; line-height: 1.2; }
 .act-when, .act-sub { margin: 4px 0 0; font: 700 14px var(--font-ui); }

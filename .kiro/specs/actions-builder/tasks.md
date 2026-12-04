@@ -12,11 +12,11 @@
   - [x] 2.4 Try it
   - [x] 2.5 CSS for all 15 looks, light and dark (R4)
   - [x] 2.6 Help line, `docs/help-text.md`, `docs/script-language.md`, `docs/design.md`
-- [ ] 3. Verification (R5)
-  - [ ] 3.1 `npm run check`
-  - [ ] 3.2 `scripts/verify-actions.mjs`; run in the verify loop
-  - [ ] 3.3 Chromium, Firefox, WebKit, one at a time
-  - [ ] 3.4 6 MB image and 40-step button
-  - [ ] 3.5 Two screenshots in `docs/screenshots`
-- [ ] 4. Submission docs: devpost, kiro-usage, README, demo script
+- [x] 3. Verification (R5)
+  - [x] 3.1 `npm run check`
+  - [x] 3.2 `scripts/verify-actions.mjs`; run in the verify loop
+  - [x] 3.3 Chromium, Firefox, WebKit, one at a time
+  - [x] 3.4 6 MB image and 40-step button
+  - [x] 3.5 Two screenshots in `docs/screenshots`
+- [x] 4. Submission docs: devpost, kiro-usage, README, demo script
 - [x] 5. Share and open (R6): `open link`, `copy`, `all fields` in `src/script.ts`; steps and recipe in the builder; confirm and copy box in `src/app.ts`; tests in `test/actions.test.ts`; `scripts/verify-actions.mjs` part 6; docs and the security note
