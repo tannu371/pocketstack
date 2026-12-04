@@ -34,10 +34,10 @@ function quiz(): Stack {
       mk('text', 'Question', 20, 52, 320, 96, item.q),
       ...item.a.map((label, j) => mk('button', 'Answer ' + (j + 1), 20, 156 + j * 62, 320, 52, label, answer(j === item.right))),
       mk('text', 'Feedback', 20, 346, 320, 36, ''),
-      mk('text', 'Count', 20, 490, 150, 36, 'Question ' + (i + 1) + ' of 5'),
+      mk('text', 'Count', 20, 490, 150, 36, (i + 1) + ' of 5'),
       mk('button', 'Next', 200, 484, 140, 52, i === 4 ? 'Finish' : 'Next', goto(i === 4 ? 'Result' : 'Question ' + (i + 2))),
     ];
-    if (i === 0) objects.push(mk('text', 'How to edit', 20, 394, 320, 84, 'How to edit this quiz: tap Edit, then tap any words to change them. The right answer stays in its place.'));
+    if (i === 0) objects.push(mk('text', 'How to edit', 20, 394, 320, 80, 'How to edit this quiz: tap Edit, then tap the words.'));
     return { id: 'c' + (i + 1), name: 'Question ' + (i + 1), bg: 'bg1', objects };
   });
   const result: Card = {
@@ -89,10 +89,10 @@ function blog(): Stack {
       id: 'c1', name: 'Home', bg: 'bg1',
       objects: [
         mk('text', 'Welcome', 20, 64, 320, 44, 'Hello, I am Sam'),
-        mk('text', 'Intro', 20, 114, 320, 66, 'I write about small things I make. Pick a post to read.'),
-        mk('button', 'Read post 1', 20, 200, 320, 56, 'Post 1: First steps', goto('Post 1')),
-        mk('button', 'Read post 2', 20, 270, 320, 56, 'Post 2: A rainy day', goto('Post 2')),
-        mk('button', 'About me', 20, 340, 320, 56, 'About me', goto('About')),
+        mk('text', 'Intro', 20, 114, 320, 80, 'I make small things. Pick a post to read.'),
+        mk('button', 'Read post 1', 20, 216, 320, 56, 'Post 1: First steps', goto('Post 1')),
+        mk('button', 'Read post 2', 20, 286, 320, 56, 'Post 2: A rainy day', goto('Post 2')),
+        mk('button', 'About me', 20, 356, 320, 56, 'About me', goto('About')),
       ],
     },
     post('c2', 'Post 1', 'First steps', PIC_DAY, 'Picture of a sunny morning', 'Today I made my first stack. It took ten minutes. Tap Edit to change this text and write your own story.'),
