@@ -1,6 +1,6 @@
 # Bringing HyperCard back as one HTML file, with Kiro Crew
 
-*Written for the Kiroween 2026 hackathon, Resurrection category. Code: REPO_URL_HERE. Try it: LIVE_URL_HERE.*
+*Written for the Kiroween 2026 hackathon, Resurrection category. Code: https://github.com/tannu371/pocketstack. Try it: https://tannu371.github.io/pocketstack/.*
 
 Picture a school librarian in 1990. She has a Mac, an afternoon and a reading chart on the wall. With HyperCard she builds a small tool that adds up pages read, and hands it to the teacher next door. Today she is told to find an app and make an account. I wanted that afternoon back, so I built PocketStack: a HyperCard-style player and editor that runs in the browser and ships what you make as one `.html` file. Your friend opens it on a phone, offline, with nothing to install.
 

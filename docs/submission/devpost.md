@@ -1,6 +1,6 @@
 # Devpost fields (copy and paste)
 
-Replace `LIVE_URL_HERE` and `REPO_URL_HERE` before you paste. Every claim below can be checked in the repo or its git history.
+Replace `https://tannu371.github.io/pocketstack/` and `https://github.com/tannu371/pocketstack` before you paste. Every claim below can be checked in the repo or its git history.
 
 ## Project name (60 characters max)
 ```
@@ -56,13 +56,13 @@ TypeScript, Vite, vite-plugin-singlefile, lightningcss, Vitest, fast-check, axe-
 
 ## Testing instructions for judges
 No login, no install, no network after the page loads.
-1. Open LIVE_URL_HERE on a phone or a desktop browser.
+1. Open https://tannu371.github.io/pocketstack/ on a phone or a desktop browser.
 2. Tap **Menu > Open a sample > Reading Log**. Tap **Play**, type a name, a book and a number, tap **Add entry**.
 3. Tap **Edit**, tap **+ Field**, then **+ Button**. Tap **Props**, give the button the script `on mouseUp` / `go next card` / `end mouseUp`, tap **Done**, then **Play** and tap your button.
 4. Tap **Menu > Look and color**. Pick Warm Paper or Midnight Glow and a color.
 5. Tap **Menu > Export HTML**. Open the downloaded file (try airplane mode). It runs and keeps the look.
 
-Source and run instructions: REPO_URL_HERE (README). To run from source: `npm ci && npm run check && npm run build`, then open `dist/pocketstack.html`.
+Source and run instructions: https://github.com/tannu371/pocketstack (README). To run from source: `npm ci && npm run check && npm run build`, then open `dist/pocketstack.html`.
 
 ## Third-party and pre-existing work (disclosure)
 - Silkscreen font, Copyright 2001 The Silkscreen Project Authors, SIL Open Font License 1.1, embedded (7.5 KB). License text: `src/fonts/OFL.txt`.
