@@ -2,9 +2,9 @@
 
 > Written 2026-12-04 before the work. Boxes are ticked as each task is finished.
 
-- [ ] 0. Spec: requirements, design, tasks (this folder)
-- [ ] 1. `src/actions.ts`: model, `stepsToScript`, `scriptToSteps`, counter-name helper, sentence helper (R1, R2)
-  - [ ] 1.1 `test/actions.test.ts`: property round trip, behavior on the stub host, samples, refusals (R5.1)
+- [x] 0. Spec: requirements, design, tasks (this folder)
+- [x] 1. `src/actions.ts`: model, `stepsToScript`, `scriptToSteps`, counter-name helper, sentence helper (R1, R2)
+  - [x] 1.1 `test/actions.test.ts`: property round trip, behavior on the stub host, samples, refusals (R5.1)
 - [ ] 2. Props dialog UI (R3)
   - [ ] 2.1 Actions list, step cards, inline editors, move and delete
   - [ ] 2.2 Step picker sheet with groups and Recipes; object, card and counter pickers; New counter
