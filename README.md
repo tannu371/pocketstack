@@ -18,6 +18,7 @@ PocketStack was built with Kiro Crew: a conductor bot plus worker sessions, with
 - Backdrops: scenery shared by many cards. Color, gradient, pattern, texture or your own picture.
 - 15 looks (Old Computer, Warm Paper, Midnight Glow and 12 more), Light, Dark or Auto, and an accent color.
 - PocketTalk, a small script language (about 15 commands) with line-numbered error messages.
+- Actions: build what a button does from plain steps (go to a card, show or hide, counters, if/otherwise, repeat, copy, open a link) with no code. The script is written behind the scenes and stays editable under Advanced.
 - Export to one HTML file (player and stack inside), or to JSON and back.
 - No network at runtime: the build fails on any external link, and the deploy config sets a Content-Security-Policy that blocks all requests.
 - Mobile first (works at 360px, touch targets of 44px or more), keyboard friendly, themed pickers instead of native dropdowns, `prefers-reduced-motion` and `prefers-color-scheme` honored.
@@ -30,6 +31,7 @@ PocketStack was built with Kiro Crew: a conductor bot plus worker sessions, with
 | Image chooser | Sample picker | Help |
 |---|---|---|
 | ![Image chooser](docs/screenshots/image-chooser.png) | ![Sample picker](docs/screenshots/sample-picker.png) | ![Help](docs/screenshots/help.png) |
+| ![Actions builder](docs/screenshots/actions-builder.png) | ![Step picker](docs/screenshots/actions-picker.png) | |
 
 Phone width: `docs/screenshots/phone-360.png`, `docs/screenshots/phone-390.png`.
 
@@ -53,7 +55,7 @@ on mouseUp
   go next card
 end mouseUp
 ```
-Commands: `go next/previous card`, `go to card 3`, `show`/`hide`, `set ... of ... to`, `put ... into`, `play beep`, `ask`, `answer`, `global`, `if/else`, `repeat`. Variables are shared by all cards and saved with the stack. Full list: `docs/script-language.md`.
+Commands: `open link`, `copy`, `go next/previous card`, `go to card 3`, `show`/`hide`, `set ... of ... to`, `put ... into`, `play beep`, `ask`, `answer`, `global`, `if/else`, `repeat`. Variables are shared by all cards and saved with the stack. Full list: `docs/script-language.md`.
 
 ## Share it
 Menu > **Export HTML** saves your stack as a single `.html` file (the player and your stack data are inside). Send that file by chat, email or AirDrop. On a phone, **Share file** appears when the browser supports it. Your friend opens it and can play right away. They can also tap Edit to change their own copy; to keep changes they export again. **Export JSON** / **Import JSON** (the file ends in `.stack.json`) move just the stack data, including saved variables.

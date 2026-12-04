@@ -11,6 +11,7 @@ import { verifyUi } from './verify-ui.mjs';
 import { verifyA11y } from './verify-a11y.mjs';
 import { verifyE2e } from './verify-e2e.mjs';
 import { verifyStarters } from './verify-starters.mjs';
+import { verifyActions } from './verify-actions.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const pw = createRequire(import.meta.url)(process.env.PLAYWRIGHT_CORE || 'playwright-core');
@@ -95,6 +96,7 @@ const b2 = await page.locator('.obj.sel').boundingBox();
 assert.ok(b2.width > b1.width + 30, 'resized');
 await page.click('#propsBtn');
 await page.fill('#pName', 'Hop'); await page.fill('#pText', 'Hop home');
+await page.evaluate(() => { document.getElementById('pAdv').open = true; });
 await page.fill('#pScript', 'on mouseUp\n  go to card "Start"\nend mouseUp');
 await shot(page, '05-props');
 await page.click('#pDone');
@@ -258,6 +260,7 @@ await verifyA11y({ engine, mk, url, errors });
 await verifyE2e({ engine, mk, url, errors, root });
 await verifyStarters({ engine, mk, url, errors, root });
 console.log('starters ok');
+await verifyActions({ engine, mk, url, errors, root });
 
 // ---- Browser quirks: storage that throws, in-app browsers without downloads, keyboard focus ----
 {

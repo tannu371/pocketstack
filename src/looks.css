@@ -375,3 +375,7 @@ html[data-look="retro"], [data-look="retro"] body { cursor: url("data:image/svg+
 [data-look="cinema"][data-scheme="dark"] { --paper: #0a0a0c; --paper-2: #17171b; --surface: #202026; --ink: #f5f1e8; --ink-soft: #c4beb0; --edge: #f5f1e8; --shade: #000000; --hi: #3a3a44; --lo: #101014; --accent: #ffb020; --on-accent: #1a1000; --bar-ink: #f5f1e8; --btn-bg: #2c2c34; --field-bg: #121216; --danger: #ff9a8a; --focus: #7ab8ff;
   --page-bg: radial-gradient(ellipse at 50% 20%, #2a2a35, #050507 80%); }
 [data-look="chunky"] #layerBtn, [data-look="collage"] #layerBtn { font-size: 11px; letter-spacing: 0; } /* heavy wide fonts: keep "Backdrop" inside the fixed box */
+
+/* Actions builder: the small icon buttons have no room for the bracket or lamp decorations of these looks. */
+[data-look="terminal"] .ico-btn::before, [data-look="terminal"] .ico-btn::after { content: none; }
+[data-look="gadget"] .ico-btn::before { display: none; }

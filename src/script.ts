@@ -14,6 +14,7 @@ export type Expr =
   | { k: 'get'; ref: Ref; prop: string }
   | { k: 'random'; e: Expr }
   | { k: 'cardcount' }
+  | { k: 'allfields' }
   | { k: 'not'; e: Expr }
   | { k: 'bin'; op: string; l: Expr; r: Expr };
 export type Stmt =
@@ -22,7 +23,7 @@ export type Stmt =
   | { k: 'put' | 'add'; e: Expr; target: { ref?: Ref; v?: string }; line: number }
   | { k: 'global'; names: string[]; line: number }
   | { k: 'beep'; line: number }
-  | { k: 'ask' | 'answer'; e: Expr; line: number }
+  | { k: 'ask' | 'answer' | 'open' | 'copy'; e: Expr; line: number }
   | { k: 'if'; cond: Expr; then: Stmt[]; else: Stmt[]; line: number }
   | { k: 'repeat'; count: Expr; body: Stmt[]; line: number };
 export interface Parsed { handlers: Record<string, Stmt[]>; errors: { line: number; msg: string }[] }
@@ -36,6 +37,23 @@ export interface Host {
   ask(q: string): string | Promise<string>;
   answer(m: string): unknown; // may return a promise; runHandlerAsync waits for it
   cardCount(): number;
+  allFields?(): string;                                // "all fields": a line "Name: value" for each field of the current card
+  openLink?(url: string): unknown;                     // only called with a link that passed checkLink; the host must ask the person first
+  copy?(text: string): unknown;                        // may return a promise
+}
+
+// The only links a script may open. Anything else is a plain error, so an imported stack cannot run code or read files through a link.
+export const MAX_LINK = 2048;
+export function checkLink(raw: string): string {
+  const u = String(raw).trim();
+  if (!u) throw new ScriptError('There is no link to open');
+  if (u.length > MAX_LINK) throw new ScriptError('That link is too long (the limit is ' + MAX_LINK + ' characters)');
+  if (/[\u0000-\u0020\u007f]/.test(u)) throw new ScriptError('A link cannot have spaces or line breaks');
+  const m = /^([a-z][a-z0-9+.-]*):/i.exec(u);
+  const scheme = m ? m[1].toLowerCase() : '';
+  if (!['http', 'https', 'mailto', 'tel'].includes(scheme)) throw new ScriptError('Links can only start with http, https, mailto or tel');
+  if ((scheme === 'http' || scheme === 'https') && !/^https?:\/\/[^/?#]+/i.test(u)) throw new ScriptError('That web address has no site name');
+  return u;
 }
 
 function tokenize(text: string, line: number): Tok[] {
@@ -123,6 +141,7 @@ class ExprParser {
       if (t.l === 'true' || t.l === 'false') { this.next(); return { k: 'lit', v: t.l === 'true' }; }
       if (t.l === 'empty') { this.next(); return { k: 'lit', v: '' }; }
       if (t.l === 'me' || KINDS.includes(t.l)) return { k: 'get', ref: this.ref(), prop: 'text' };
+      if (t.l === 'all' && this.toks[this.p + 1] && this.toks[this.p + 1].l === 'fields') { this.p += 2; return { k: 'allfields' }; }
       if (t.l === 'random') { this.next(); return { k: 'random', e: this.primary() }; }
       if (t.l === 'number' && this.toks[this.p + 1] && this.toks[this.p + 1].l === 'of') { this.p += 2; if (this.isWord('cards')) { this.next(); return { k: 'cardcount' }; } this.fail('Only "number of cards" is supported'); }
       this.next(); return { k: 'var', n: t.l };
@@ -192,6 +211,11 @@ function parseStatement(toks: Tok[], line: number): Stmt {
     case 'play': case 'beep': return { k: 'beep', line };
     case 'ask': return { k: 'ask', e: parseExprAll(rest, line), line };
     case 'answer': return { k: 'answer', e: parseExprAll(rest, line), line };
+    case 'copy': return { k: 'copy', e: parseExprAll(rest, line), line };
+    case 'open': {
+      if (!rest[0] || rest[0].l !== 'link') throw new ScriptError('Say: open link "https://..."', line);
+      return { k: 'open', e: parseExprAll(rest.slice(1), line), line };
+    }
     default: throw new ScriptError('Unknown command "' + toks[0].v + '"', line);
   }
 }
@@ -260,7 +284,7 @@ const toNum = (v: unknown): number => { if (!isNumLike(v)) throw new ScriptError
 // host: { get(ref,prop), set(ref,prop,val), go(dir,arg), beep(), ask(q), answer(m), cardCount() }
 // ref: {me:true} | {kind,name}. vars: persistent object of variables.
 // The script runs as a generator that pauses at ask/answer, so the host can show an in-page dialog (async) or answer at once (sync).
-type Pause = { ask: string } | { answer: string };
+type Pause = { ask: string } | { answer: string } | { open: string } | { copy: string };
 type Steps = Generator<Pause, void, string>;
 function handlerSteps(parsed: Parsed, name: string, host: Host, vars?: Vars): Steps | null {
   const stmts = parsed.handlers[String(name).toLowerCase()];
@@ -277,6 +301,7 @@ function handlerSteps(parsed: Parsed, name: string, host: Host, vars?: Vars): St
       case 'get': return host.get(refOf(e.ref), e.prop);
       case 'random': return 1 + Math.floor(Math.random() * Math.max(1, toNum(ev(e.e))));
       case 'cardcount': return host.cardCount();
+      case 'allfields': return host.allFields ? host.allFields() : '';
       case 'not': return !truthy(ev(e.e));
       case 'bin': {
         if (e.op === 'and') return truthy(ev(e.l)) && truthy(ev(e.r));
@@ -323,11 +348,26 @@ function handlerSteps(parsed: Parsed, name: string, host: Host, vars?: Vars): St
       case 'beep': host.beep(); break;
       case 'ask': V.it = toStr(yield { ask: toStr(ev(s.e)) }); break;
       case 'answer': yield { answer: toStr(ev(s.e)) }; break;
+      case 'open': yield { open: checkLink(toStr(ev(s.e))) }; break;
+      case 'copy': yield { copy: toStr(ev(s.e)) }; break;
       case 'if': yield* exec(truthy(ev(s.cond)) ? s.then : s.else); break;
       case 'repeat': { const n = Math.floor(toNum(ev(s.count))); for (let k = 0; k < n; k++) { tick(s.line); yield* exec(s.body); } break; }
     }
   }
   return exec(stmts);
+}
+
+// open link and copy: the host does the real work (and asks the person first).
+function side(host: Host, p: { open: string } | { copy: string }): unknown {
+  if ('open' in p) { if (!host.openLink) throw new ScriptError('Links cannot be opened here'); host.openLink(p.open); return ''; }
+  if (!host.copy) throw new ScriptError('Copying does not work here');
+  host.copy(p.copy); return '';
+}
+// Async twin: waits for the host's answer.
+async function sideAsync(host: Host, p: { open: string } | { copy: string }): Promise<void> {
+  if ('open' in p) { if (!host.openLink) throw new ScriptError('Links cannot be opened here'); await host.openLink(p.open); return; }
+  if (!host.copy) throw new ScriptError('Copying does not work here');
+  await host.copy(p.copy);
 }
 
 // Synchronous run: the host must answer ask/answer at once (tests, simple hosts).
@@ -338,7 +378,7 @@ export function runHandler(parsed: Parsed, name: string, host: Host, vars?: Vars
   while (!r.done) {
     const p = r.value as Pause;
     let v: unknown = '';
-    if ('ask' in p) v = host.ask(p.ask); else host.answer(p.answer);
+    if ('ask' in p) v = host.ask(p.ask); else if ('answer' in p) host.answer(p.answer); else v = side(host, p);
     if (typeof v !== 'string') throw new ScriptError('This host answers later; use runHandlerAsync');
     r = g.next(v);
   }
@@ -353,7 +393,7 @@ export async function runHandlerAsync(parsed: Parsed, name: string, host: Host, 
   while (!r.done) {
     const p = r.value as Pause;
     let v = '';
-    if ('ask' in p) v = (await host.ask(p.ask)) || ''; else await host.answer(p.answer);
+    if ('ask' in p) v = (await host.ask(p.ask)) || ''; else if ('answer' in p) await host.answer(p.answer); else await sideAsync(host, p);
     r = g.next(v);
   }
   return true;
