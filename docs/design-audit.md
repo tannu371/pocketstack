@@ -15,7 +15,7 @@ Sketchbook is owned by another branch and is not scored here.
 | Neon Command (neon) | 3 | Light scheme was black on grey, not a HUD | Light scheme is a cyan daylight HUD with radar grid and teal edges | 4 |
 | Chunky Outline (chunky) | 4 | Good | not changed | 4 |
 | Squishy Toy (toy) | 4 | Good; could be puffier | not changed | 4 |
-| Cutout Collage (collage) | 3 | Tape and torn edge are small; no halftone photo | not changed | 3 |
+| Cutout Collage (collage) | 3 | Tape and torn edge are small; no halftone photo | Halftone dots on page and bars, tilted pink paper scrap behind the card, tape on dialog titles, sawtooth torn strip under dialog titles, Impact-style headline with a hard pink shadow | 4 |
 | Old Computer (retro) | 4 | Default look, kept as is | not changed | 4 |
 | Shiny 2000 (shiny) | 4 | Gel buttons good; few bubbles | not changed | 4 |
 | Green Screen (terminal) | 3 | Light scheme is grey, not phosphor | Light scheme is dark green ink on pale phosphor paper with a CRT vignette | 4 |
