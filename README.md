@@ -10,6 +10,9 @@ A tiny HyperCard for your phone. Build a stack of cards with buttons, text, fiel
 5. **Cards:** Menu has Add, Duplicate, Delete, Rename and Move for cards, and New or Rename for backgrounds. The **Layer** button chooses whether you edit the card or its shared background.
 6. **Undo / Redo** are in the tool bar. Your work saves automatically in this browser (localStorage).
 
+## Looks and colors
+Menu > Look and color picks one of 17 looks (Paper & Ink, Squishy, Bold Blocks, Soft Pillow, Real Life, Clean Paper, Tidy Boxes, Flat Color, Cards & Shadows, Frosted Glass, Water Drops, Northern Lights, Midnight, Chunky Outline, Shiny 2000, Neon Control Room, Floating Layers) and an accent color. The choice is saved in the browser and inside the stack, so an exported file opens with the same look. Details: `docs/design.md`.
+
 ## Scripts
 ```
 on mouseUp

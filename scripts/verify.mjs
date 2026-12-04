@@ -140,6 +140,80 @@ const p3 = await ctx3.newPage(); await p3.goto(url); await p3.waitForSelector('.
 await p3.click('#nextBtn');
 assert.equal(await p3.evaluate(() => getComputedStyle(document.getElementById('stage')).animationName), 'none');
 await shot(p3, '07-dark');
+
+// ---- Looks: every look at 390x844 (no sideways scroll, targets >= 44px, no console errors), one screenshot each ----
+const LOOKS = await page.evaluate(() => [...document.querySelectorAll('.look-tile')].map((b) => [b.dataset.lookId, b.querySelector('.pv-page').nextElementSibling.textContent]));
+assert.equal(LOOKS.length, 17, 'looks in the sheet');
+const ctx4 = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true, reducedMotion: 'reduce', colorScheme: 'light' });
+const p4 = await ctx4.newPage();
+p4.on('pageerror', (e) => errors.push('looks ' + e.message));
+p4.on('console', (m) => { if (m.type() === 'error') errors.push('looks ' + m.text()); });
+p4.on('dialog', (d) => d.accept());
+await p4.goto(url); await p4.waitForSelector('.obj');
+await p4.click('#menuBtn'); await p4.selectOption('#sampleSel', 'Reading Log');
+const lookDir = join(root, 'shots', 'looks'); mkdirSync(lookDir, { recursive: true });
+const problems = async (p, label) => {
+  const r = await p.evaluate(() => {
+    const out = [];
+    if (document.documentElement.scrollWidth > innerWidth) out.push('sideways scroll');
+    const q = document.querySelector('dialog[open]') ? 'dialog[open] button, dialog[open] input:not([type=checkbox]):not([type=file]), dialog[open] select, dialog[open] textarea' : '.bar button, .o-button';
+    for (const e of document.querySelectorAll(q)) {
+      const b = e.getBoundingClientRect();
+      if (b.width > 0 && e.offsetParent !== null && (b.height < 43.5 || b.width < 43.5)) out.push('small target ' + (e.id || e.className || e.tagName) + ' ' + Math.round(b.width) + 'x' + Math.round(b.height));
+    }
+    for (const d of document.querySelectorAll('dialog[open]')) { const b = d.getBoundingClientRect(); if (b.left < -0.5 || b.right > innerWidth + 0.5) out.push('dialog outside screen'); }
+    return out;
+  });
+  assert.deepEqual(r, [], label + ': ' + r.join('; '));
+};
+const lookFiles = [];
+for (const [id, name] of LOOKS) {
+  await p4.click('#menuBtn'); await p4.click('#lookBtn');
+  assert.ok(await p4.isVisible('#lookDlg'), 'sheet opens');
+  await p4.click('.look-tile[data-look-id="' + id + '"]');
+  assert.equal(await p4.evaluate(() => document.documentElement.dataset.look), id);
+  await problems(p4, name + ' sheet');
+  await p4.click('#lookDlg .btn.primary');
+  await p4.click('#menuBtn'); await problems(p4, name + ' menu'); await p4.click('#menuDlg .btn.primary');
+  await problems(p4, name + ' play');
+  if (await p4.textContent('#modeBtn') === 'Edit') await p4.click('#modeBtn');
+  await p4.click('.obj:not(.dim) >> nth=0'); if (!(await p4.isVisible('#propsDlg'))) await p4.click('#propsBtn');
+  await problems(p4, name + ' props'); await p4.click('#pCancel');
+  await problems(p4, name + ' edit');
+  const f = join(lookDir, id + '.png'); await p4.screenshot({ path: f }); lookFiles.push([name, f]);
+  await p4.click('#modeBtn');
+}
+// accent: swatch + custom color, on-accent text stays readable, reduced motion holds still
+await p4.click('#menuBtn'); await p4.click('#lookBtn');
+await p4.click('.look-tile[data-look-id="aurora"]'); await p4.click('.swatch[aria-label="Mint"]');
+assert.equal(await p4.evaluate(() => document.documentElement.style.getPropertyValue('--accent')), '#2fc7a0');
+await p4.fill('#customColor', '#102a43');
+assert.equal(await p4.evaluate(() => document.documentElement.style.getPropertyValue('--on-accent')), '#ffffff');
+assert.equal(await p4.evaluate(() => getComputedStyle(document.body).animationName), 'none', 'northern lights holds still with reduced motion');
+await p4.click('.look-tile[data-look-id="neon"]');
+assert.equal(await p4.evaluate(() => document.documentElement.dataset.scheme), 'dark', 'neon is always dark');
+await p4.click('#lookDlg .btn.primary');
+// look + accent are saved in the browser and travel inside the exported file
+await p4.click('#menuBtn');
+const [dl4] = await Promise.all([p4.waitForEvent('download'), p4.click('#exportBtn')]);
+const out4 = join(lookDir, 'exported-neon.html'); await dl4.saveAs(out4);
+const ctx5 = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+const p5 = await ctx5.newPage(); p5.on('pageerror', (e) => errors.push('p5 ' + e.message));
+await p5.goto(pathToFileURL(out4).href); await p5.waitForSelector('.obj');
+assert.equal(await p5.evaluate(() => document.documentElement.dataset.look), 'neon', 'friend sees the same look');
+assert.equal(await p5.evaluate(() => document.documentElement.style.getPropertyValue('--accent')), '#102a43');
+await p5.click('#menuBtn'); await p5.click('#lookBtn'); await p5.click('.look-tile[data-look-id="clean"]');
+assert.equal(await p5.evaluate(() => document.documentElement.dataset.look), 'clean', 'viewer can still change it');
+await p4.reload(); await p4.waitForSelector('.obj');
+assert.equal(await p4.evaluate(() => document.documentElement.dataset.look), 'neon', 'look is remembered');
+await ctx5.close();
+// contact sheet
+const cs = await ctx4.newPage();
+const cells = lookFiles.map(([n, f]) => '<figure><img src="data:image/png;base64,' + readFileSync(f).toString('base64') + '"><figcaption>' + n + '</figcaption></figure>').join('');
+await cs.setViewportSize({ width: 1500, height: 900 });
+await cs.setContent('<style>body{margin:0;background:#222;color:#fff;font:600 16px system-ui}div{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;padding:10px}figure{margin:0}img{width:100%;display:block;border-radius:6px}figcaption{padding:4px 2px}</style><div>' + cells + '</div>');
+await cs.screenshot({ path: join(lookDir, 'all.png'), fullPage: true });
+console.log('looks ok: ' + LOOKS.length);
 await browser.close();
 assert.deepEqual(requests, [], 'network requests: ' + requests.join(','));
 assert.deepEqual(errors, [], 'page errors');
