@@ -14,7 +14,7 @@ Say "HyperCard" once, in words only. Do not show Apple logos or screenshots of H
 | 1:40-1:55 | REAL PHONE. Airplane mode on, icon visible. Open the file from a chat attachment. Add an entry. Swipe to the next card. | Phone filmed from above, or a phone screen recording with airplane mode visible. | "I send it to a friend. No signal, no install, no account. It just opens, and it works." |
 | 1:55-2:10 | Menu > Look and color. Tap through Old Computer, Warm Paper, Midnight Glow, Neon Command, Squishy Toy, Cutout Collage, quickly. Change the accent color. | Look names appear as captions. | "Fifteen looks. Light, dark, any accent. The look travels inside the file, so my friend sees what I made." |
 | 2:10-2:30 | Quick cuts: the repo `.kiro` folder, the test run (108 passed), the three browsers, `docs/kiro-usage.md`. | Captions: "Built with Kiro Crew", "108 tests", "Chromium, Firefox, WebKit", "165 KB". | "I built it with Kiro Crew: a conductor bot and worker sessions that wrote the code, ran the tests, and drove real browsers. Specs, steering, hooks and agents are in the repo, and the write-up says exactly what was used. HyperCard, resurrected, one file at a time." |
-| 2:30-2:35 | End card. | "PocketStack. LIVE_URL_HERE" and the repo URL. | (silence) |
+| 2:30-2:35 | End card. | "PocketStack. https://tannu371.github.io/pocketstack/" and the repo URL. | (silence) |
 
 ## Phone checklist
 - Show the real phone for 1:40-1:55. A desktop emulator does not prove it.
@@ -33,6 +33,6 @@ Say "HyperCard" once, in words only. Do not show Apple logos or screenshots of H
 ## YouTube (or Vimeo) settings
 - Visibility: **Public** (not Unlisted, not Private). Open the link in a private window to confirm.
 - Title: "PocketStack: HyperCard Reborn (Kiroween 2026, Resurrection)".
-- Description: one-line pitch, LIVE_URL_HERE, REPO_URL_HERE, "Built with Kiro Crew", and the hashtag #KiroweenHackathon26.
+- Description: one-line pitch, https://tannu371.github.io/pocketstack/, https://github.com/tannu371/pocketstack, "Built with Kiro Crew", and the hashtag #KiroweenHackathon26.
 - Captions: upload an .srt or use auto captions, then correct them.
 - "Made for kids": No. Comments: your choice. Paste the video URL into Devpost's video field.

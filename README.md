@@ -5,7 +5,7 @@
 ![Contact sheet of the 15 looks](docs/screenshots/contact-sheet.png)
 
 ## Try it in 30 seconds
-1. Open the live demo: **LIVE_URL_HERE** (or open `dist/pocketstack.html` from this repo; no server needed).
+1. Open the live demo: **https://tannu371.github.io/pocketstack/** (or open `dist/pocketstack.html` from this repo; no server needed).
 2. Tap **Menu > Open a sample > Reading Log**, then tap **Play** and add an entry.
 3. Tap **Edit**, add a Field and a Button, give the button a script, and tap **Menu > Look and color** to pick one of 15 looks.
 4. Tap **Menu > Export HTML**. You get one file. Open it on any phone, even in airplane mode.

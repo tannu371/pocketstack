@@ -14,12 +14,14 @@ git branch -M main
 git push -u origin main
 ```
 (If you want to keep the branch name, push `feat/pocketstack:main` instead.) Fresh GitHub repos need these one-time steps:
-1. **YOU** Settings > Pages > Build and deployment > Source: **GitHub Actions**.
-2. **YOU** Actions tab: the "Deploy to GitHub Pages" workflow runs on the push to `main`. Wait for green. The URL is `https://<you>.github.io/pocketstack/`.
-3. **YOU** Open the URL on a phone. Run the 5 judge steps from `devpost.md`.
-4. **YOU** About box (gear icon on the repo page): add the description and the live URL, and check that the license shows **MIT**.
+1. DONE. Repo is public: https://github.com/tannu371/pocketstack. Pages source is GitHub Actions.
+2. DONE. "Deploy to GitHub Pages" ran green. Live URL: https://tannu371.github.io/pocketstack/ (served bytes match `dist/pocketstack.html`).
+3. DONE by agent: Chromium, Firefox and WebKit at 390x844 on the live URL. **YOU** still open it once on a real phone and run the 5 judge steps from `devpost.md`.
+4. **YOU** Check the About box: description, website (live URL), topics, and that the license shows **MIT**.
 5. Check that `.kiro/` is visible in the repo on github.com (it is not in `.gitignore`).
-6. Replace `LIVE_URL_HERE` in `README.md` with the live URL (and `REPO_URL_HERE` in `docs/submission/*`), commit, push.
+6. DONE. Placeholders replaced in `README.md`, `docs/submission/*` and `package.json`. Push this commit.
+
+Still yours: video (B), Devpost registration and fields (C), blog and social posts (edit the voice, then publish), student details (below).
 
 ## B. Video
 1. Record using `demo-video-script.md` (under 2:45).
@@ -33,7 +35,7 @@ git push -u origin main
 | Category | Resurrection (use "Category" text if there is a reason box) |
 | About the project | Inspiration, What it does, How we built it, Challenges, Accomplishments, What we learned, What is next |
 | Built with | "Built with" list |
-| Try it out links | LIVE_URL_HERE and REPO_URL_HERE |
+| Try it out links | https://tannu371.github.io/pocketstack/ and https://github.com/tannu371/pocketstack |
 | Video demo link | YouTube URL |
 | Testing instructions | "Testing instructions for judges" |
 | Third-party disclosure | "Third-party and pre-existing work" |
@@ -64,3 +66,9 @@ Ask yourself, do not assume (we cannot verify these for you):
 - The repo is public, License shows MIT, `.kiro/` is visible, README shows the screenshots.
 - The video link opens in a private window.
 - Devpost shows the project as submitted, not draft.
+
+## E. Best Student Project
+Devpost asks for:
+- The **Best Student Project** category selected on the submission.
+- For every team member: LinkedIn profile, student email, year, degree, and school name.
+- Proof of enrollment may be requested later. Keep a student ID or enrollment letter ready.
