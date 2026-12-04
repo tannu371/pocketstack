@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { APPS } from '../src/apps';
 import { APP_IMG } from '../src/app-images';
 import { SAMPLES } from '../src/samples';
+import { STARTERS as SAMPLE_STARTERS } from '../src/starters';
 import { validateStack } from '../src/format';
 import { parseScript, runHandler } from '../src/script';
 
@@ -187,4 +188,12 @@ test('Trip Phrases: boxes move up and back, and low boxes come up more', () => {
   for (let i = 0; i < 400; i++) { P.vars.need = 'yes'; P.go('Learn'); if (P.vars.cur === 1) ones++; }
   assert.ok(ones > 5 && ones < 40, 'phrase 1 came up ' + ones + ' of 400');
   P.go('Boxes'); assert.equal(P.text('R1'), '\u00BFD\u00F3nde est\u00E1 el ba\u00F1o? (box 3)');
+});
+
+test('Checklist toggle buttons have an accessible name and say if they are ticked', () => {
+  const s = SAMPLE_STARTERS.Checklist();
+  const ticks = s.cards[0].objects.filter((o) => o.type === 'button' && /^Tick /.test(o.name));
+  assert.equal(ticks.length, 6);
+  for (const t of ticks) { assert.ok(!/\p{L}/u.test(t.text)); assert.match(t.name, /^Tick [A-Za-z ]+$/); }
+  assert.ok(new Set(ticks.map((t) => t.name)).size === 6);
 });

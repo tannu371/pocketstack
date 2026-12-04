@@ -125,13 +125,13 @@ function checklist(): Stack {
   ITEMS.forEach((label, i) => {
     const flag = 'ticked' + (i + 1);
     rows.push(
-      mk('button', 'Tick ' + (i + 1), 20, 96 + i * 58, 64, 48, '[ ]', tap(
+      mk('button', 'Tick ' + label, 20, 96 + i * 58, 64, 48, '[ ]', tap(
         'if ' + flag + ' = "yes" then', '  put "no" into ' + flag, '  put done - 1 into done', '  set text of me to "[ ]"',
         'else', '  put "yes" into ' + flag, '  add 1 to done', '  set text of me to "[x]"', 'end if', count)),
       mk('text', 'Item ' + (i + 1), 96, 96 + i * 58, 244, 48, label),
     );
   });
-  const clear = tap(...ITEMS.map((_, i) => 'set text of button "Tick ' + (i + 1) + '" to "[ ]"'), ...ITEMS.map((_, i) => 'put "no" into ticked' + (i + 1)), 'put 0 into done', count);
+  const clear = tap(...ITEMS.map((_, i) => 'set text of button "Tick ' + ITEMS[i] + '" to "[ ]"'), ...ITEMS.map((_, i) => 'put "no" into ticked' + (i + 1)), 'put 0 into done', count);
   const card: Card = { id: 'c1', name: 'List', bg: 'bg1', objects: rows.concat(mk('button', 'Clear all', 70, 480, 220, 52, 'Clear all', clear)) };
   return { v: FORMAT_VERSION, vars: { done: 0 }, name: 'Checklist', backgrounds: [bg], cards: [card] };
 }

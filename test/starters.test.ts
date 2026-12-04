@@ -4,6 +4,7 @@ import { STARTERS, STARTER_INFO } from '../src/starters';
 import { SAMPLES } from '../src/samples';
 import { validateStack, parseStack } from '../src/format';
 import { parseScript, runHandler } from '../src/script';
+const TICKS = ['Passport', 'Phone charger', 'Water bottle', 'Snacks', 'Umbrella', 'Notebook'];
 
 // Same minimal player as test/samples.test.ts: object lookup and navigation like src/app.ts.
 function player(stack) {
@@ -116,20 +117,20 @@ test('Checklist counts done items and Clear all resets', () => {
   const P = player(STARTERS['Checklist']());
   P.open();
   assert.equal(P.text('Count'), 'Done: 0 of 6');
-  P.tap('Tick 1'); P.tap('Tick 3');
+  P.tap('Tick Passport'); P.tap('Tick Water bottle');
   assert.equal(P.text('Count'), 'Done: 2 of 6');
-  assert.equal(P.label('Tick 1'), '[x]');
-  P.tap('Tick 1');
-  assert.equal(P.label('Tick 1'), '[ ]');
+  assert.equal(P.label('Tick Passport'), '[x]');
+  P.tap('Tick Passport');
+  assert.equal(P.label('Tick Passport'), '[ ]');
   assert.equal(P.text('Count'), 'Done: 1 of 6');
-  for (let i = 1; i <= 6; i++) if (i !== 3) P.tap('Tick ' + i);
+  for (let i = 1; i <= 6; i++) if (i !== 3) P.tap('Tick ' + TICKS[i - 1]);
   assert.equal(P.text('Count'), 'Done: 6 of 6');
   P.tap('Clear all');
   assert.equal(P.text('Count'), 'Done: 0 of 6');
-  for (let i = 1; i <= 6; i++) assert.equal(P.label('Tick ' + i), '[ ]');
-  P.tap('Tick 2');
+  for (let i = 1; i <= 6; i++) assert.equal(P.label('Tick ' + TICKS[i - 1]), '[ ]');
+  P.tap('Tick Phone charger');
   assert.equal(P.text('Count'), 'Done: 1 of 6');
-  assert.equal(P.label('Tick 2'), '[x]');
+  assert.equal(P.label('Tick Phone charger'), '[x]');
 });
 
 test('Mini Blog moves between Home, posts and About, with Home on every card', () => {
