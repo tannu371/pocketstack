@@ -55,11 +55,11 @@ export function centerLayout(w = CARD_W, h = CARD_H, margin = 20): Rect {
 
 // All pictures on this card (one undo step: the caller wraps this in one mutate). The first fills `into` when given.
 export function addToCard(card: Card, items: Item[], into?: string): void {
-  let rest = items;
   const target = into ? card.objects.find((o) => o.id === into) : undefined;
-  if (target && items.length) { target.src = items[0].src; if (!target.name || target.name === 'Image') target.name = items[0].name || target.name; rest = items.slice(1); }
-  const boxes = gridLayout(rest.length);
-  rest.forEach((it, i) => card.objects.push(newObject('image', { ...boxes[i], src: it.src, name: it.name || 'Image' })));
+  const boxes = gridLayout(items.length);
+  let rest = items, at = 0;
+  if (target && items.length) { Object.assign(target, boxes[0], { src: items[0].src }); if (!target.name || target.name === 'Image') target.name = items[0].name || target.name; rest = items.slice(1); at = 1; }
+  rest.forEach((it, i) => card.objects.push(newObject('image', { ...boxes[i + at], src: it.src, name: it.name || 'Image' })));
 }
 // One new card per picture, after card number `after`, in picked order. asBack: the picture is the card's background instead of an object.
 export function addCards(s: Stack, after: number, items: Item[], asBack = false): number {

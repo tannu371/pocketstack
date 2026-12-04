@@ -41,7 +41,7 @@ test('all on this card: first fills the chosen object, others join in a grid, in
   addToCard(c, items(4), img.id);
   assert.equal(c.objects.length, 4); assert.equal(img.src, items(4)[0].src);
   assert.deepEqual(c.objects.slice(1).map((o) => o.name), ['pic 2', 'pic 3', 'pic 4']);
-  const boxes = c.objects.slice(1); for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) assert.ok(!overlap(boxes[i], boxes[j]));
+  const boxes = c.objects; for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) assert.ok(!overlap(boxes[i], boxes[j]));
   assert.equal(new Set(c.objects.map((o) => o.id)).size, 4, 'unique ids');
 });
 test('one picture per card: new cards after this one, in order, each with one centered image', () => {

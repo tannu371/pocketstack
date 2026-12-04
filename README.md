@@ -7,7 +7,8 @@ A tiny HyperCard for your phone. Build a stack of cards with buttons, text, fiel
 2. It opens a sample stack. Open **Menu > Open a sample** and tap a card to try *Flashcards*, *Tiny Adventure*, *Reading Log* (a classroom reading tracker with a running total) or *Clinic Triage* (a 6-card field notebook). Tap **?** at any time for a short Help.
 3. **Play:** tap buttons. Swipe left or right (or use the arrow buttons or keys) to change cards.
 4. **Edit:** tap **Edit**. Add a Button, Field, Text or Image. Drag to move. Drag the round handle to resize. Double-tap an object, or tap **Props**, to set its name, text, position and script.
-5. **Cards:** Menu has Add, Duplicate, Delete, Rename and Move for cards (the menu stays open while you work), **Background of this card** (colors, gradients, patterns, textures or your own picture; "Use on all cards"), and New or Rename for shared layers. The **Layer** button chooses whether you edit the card or its shared background.
+5. **Cards:** Menu has Add, Duplicate, Delete, Rename and Move for cards (the menu stays open while you work), **Shared background** (pick Card only or one of several named shared backgrounds, with previews), **Background of this card** (colors, gradients, patterns, textures or your own picture; "Use on all cards"), and New or Rename for shared layers. The **Layer** button chooses whether you edit the card or its shared background.
+   **Pictures:** pick several at once (up to 20): put them all on the card in a grid, or make one card per picture. **Pickers:** every choice uses one themed picker (no native dropdowns). **Rounded corners** follow their element in every look.
 6. **Undo / Redo** are in the tool bar. Your work saves automatically in this browser (localStorage).
 
 ## Looks and colors

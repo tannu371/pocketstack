@@ -502,7 +502,7 @@ $('propsForm').addEventListener('submit', (e: Event) => {
     o.visible = $('pVis').checked; o.script = $('pScript').value;
     if (pendingSrc !== null) o.src = pendingSrc;
     const pm = pendingMany; pendingMany = null; // pictures picked together: one undo step covers all of it
-    if (pm && pm.mode === 'all') { o.src = pm.items[0].src; if (!o.name || o.name === 'Image') o.name = pm.items[0].name; addToCard(card(), pm.items.slice(1)); }
+    if (pm && pm.mode === 'all') { if (card().objects.includes(o)) addToCard(card(), pm.items, o.id); else { o.src = pm.items[0].src; addToCard(card(), pm.items.slice(1)); } }
     else if (pm) { addCards(S.stack, S.cur, pm.items); S.sel = null; }
   });
   $('propsDlg').close();

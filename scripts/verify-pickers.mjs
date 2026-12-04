@@ -194,3 +194,72 @@ export async function verifyPickers({ engine, page, mk, url, errors, root }) {
   }
   await page.evaluate(() => { document.documentElement.dataset.look = 'retro'; });
 }
+
+// ---- several pictures at once: pick 3 and 25 files, counts, undo, one card per picture, backgrounds ----
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+const png = (n) => Array.from({ length: n }, (_, i) => ({ name: 'photo-' + String(i + 1).padStart(2, '0') + '.png', mimeType: 'image/png', buffer: PNG }));
+const shotTo = (page, engine, dir, n) => (engine === 'chromium' ? page.screenshot({ path: join(dir, n + '.png') }) : Promise.resolve());
+export async function verifyMulti({ engine, page, root }) {
+  const shots = join(root, 'shots', 'ui');
+  const total = async () => Number((await page.textContent('#counter')).split('/')[1]);
+  const imgs = () => page.locator('#stage .o-image').count();
+  const closeAll = async () => { for (let i = 0; i < 4 && await page.locator('dialog[open]').count(); i++) { await page.keyboard.press('Escape'); await page.waitForTimeout(150); } };
+  await page.evaluate(() => { document.documentElement.dataset.look = 'retro'; });
+  await closeAll();
+  if ((await page.getAttribute('#modeBtn', 'aria-pressed')) !== 'true') await page.click('#modeBtn');
+  const cards0 = await total();
+  await page.click('[data-add=image]'); await page.waitForSelector('#propsDlg[open]');
+  const input = '#pImgPick input[type=file]';
+  assert.equal(await page.getAttribute(input, 'multiple'), '', 'the picture input accepts several files');
+  const objs0 = await page.locator('#stage .obj').count();
+  // 1. three pictures, all on this card, one undo step
+  await page.setInputFiles(input, png(3)); await page.waitForSelector('#askDlg[open]');
+  const heights = await page.$$eval('#askOpts .pick-opt', (b) => b.map((x) => x.getBoundingClientRect().height));
+  assert.equal(heights.length, 2); assert.ok(heights.every((h) => h >= 44), 'option cards are 44px or taller');
+  const optText = await page.textContent('#askOpts');
+  assert.ok(optText.includes('Put them all on this card') && optText.includes('One picture per card'));
+  await page.click('#askOpts [data-value=all]'); await gone(page, '#askDlg'); await page.click('#pDone'); await gone(page, '#propsDlg');
+  assert.equal(await page.locator('#stage .obj').count(), objs0 + 2, 'the chosen object plus two new ones'); assert.equal(await imgs(), 3);
+  const boxes = await page.$$eval('#stage .obj[data-type=image]', (n) => n.map((e) => { const r = e.getBoundingClientRect(), s = document.getElementById('stage').getBoundingClientRect(); return [r.left - s.left, r.top - s.top, r.right - s.left, r.bottom - s.top, s.width]; }));
+  boxes.forEach((b, i) => {
+    assert.ok(b[0] >= -1 && b[1] >= -1 && b[2] <= b[4] + 1, 'picture stays on the card');
+    for (let j = i + 1; j < boxes.length; j++) { const c = boxes[j]; assert.ok(!(b[0] < c[2] - 1 && c[0] < b[2] - 1 && b[1] < c[3] - 1 && c[1] < b[3] - 1), 'pictures do not overlap'); }
+  });
+  await page.click('#undoBtn'); assert.equal(await page.locator('#stage .obj').count(), objs0, 'one undo removes all of them'); assert.equal(await imgs(), 0);
+  // 2. 25 pictures and a text file: the first 20 are used, one card per picture, one undo step
+  await page.click('[data-add=image]'); await page.waitForSelector('#propsDlg[open]');
+  await page.setInputFiles(input, [...png(25), { name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('hi') }]);
+  await page.waitForSelector('#askDlg[open]', { timeout: 20000 });
+  assert.ok((await page.textContent('#askOpts')).includes('make 20 new cards'), 'limit of 20 applied');
+  await page.click('#askOpts [data-value=cards]'); await gone(page, '#askDlg');
+  assert.ok((await page.textContent('#toast')).length > 0);
+  await page.click('#pDone'); await gone(page, '#propsDlg');
+  assert.equal(await total(), cards0 + 20, '20 new cards');
+  await page.click('#undoBtn'); assert.equal(await total(), cards0, 'one undo removes the new cards');
+  await page.click('#undoBtn'); // the empty image object added in this step
+  await closeAll();
+  // 3. background gallery: several pictures, a card for each
+  await page.click('#menuBtn'); await page.click('#backBtn'); await page.waitForSelector('#backDlg[open]');
+  assert.equal(await page.getAttribute('#backBody input[type=file]', 'multiple'), '');
+  await page.setInputFiles('#backBody input[type=file]', png(3)); await page.waitForSelector('#askDlg[open]');
+  const bt = await page.textContent('#askOpts'); assert.ok(bt.includes('Use the first') && bt.includes('Make a card for each'));
+  await shotTo(page, engine, shots, 'multi-picture-choice');
+  await page.click('#askOpts [data-value=each]'); await gone(page, '#askDlg'); await page.waitForTimeout(300);
+  assert.equal(await total(), cards0 + 3, 'a new card for each picture');
+  await closeAll(); await page.click('#undoBtn'); assert.equal(await total(), cards0, 'one undo');
+  // 4. "Use the first" sets the background of this card
+  await page.click('#menuBtn'); await page.click('#backBtn'); await page.waitForSelector('#backDlg[open]');
+  await page.setInputFiles('#backBody input[type=file]', png(2)); await page.waitForSelector('#askDlg[open]');
+  await page.click('#askOpts [data-value=first]'); await gone(page, '#askDlg');
+  await page.waitForFunction(() => document.querySelectorAll('.stage-back').length === 1, null, { timeout: 5000 });
+  await page.click('#backBody [data-back="none"]'); await closeAll();
+  // the choice dialog in several looks: rounded corners follow the radius
+  for (const id of ['retro', 'toy', 'neon', 'shiny', 'glass']) {
+    await page.evaluate((i) => { document.documentElement.dataset.look = i; }, id);
+    await page.click('#menuBtn'); await page.click('#backBtn'); await page.waitForSelector('#backDlg[open]');
+    await page.setInputFiles('#backBody input[type=file]', png(2)); await page.waitForSelector('#askDlg[open]'); await page.waitForTimeout(100);
+    assert.deepEqual(await page.evaluate(cornerAudit), [], id + ' picture choice corners');
+    await closeAll();
+  }
+  await page.evaluate(() => { document.documentElement.dataset.look = 'retro'; });
+}

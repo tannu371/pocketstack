@@ -85,6 +85,7 @@ export function makeChoice(cfg: ChoiceConfig): Choice {
     };
     const pick = (i: number) => { if (!enabledAt(opts, i) || disabled) return; value = opts[i].value; paint(); btns[i].focus(); cfg.onChange(value); };
     const build = () => {
+      const had = btns.findIndex((b) => b === document.activeElement); // keep keyboard focus when the buttons are rebuilt
       el.textContent = ''; btns.length = 0;
       opts.forEach((o, i) => {
         const b = mk('button', 'btn choice-seg-btn'); b.type = 'button'; b.setAttribute('role', 'radio');
@@ -97,6 +98,7 @@ export function makeChoice(cfg: ChoiceConfig): Choice {
         el.appendChild(b); btns.push(b);
       });
       paint();
+      if (had >= 0 && btns[had]) btns[had].focus();
     };
     build();
     return { el, set(v) { value = v; paint(); }, setOptions(o, v) { opts = o.slice(); if (v !== undefined) value = v; build(); }, setDisabled(d) { disabled = d; paint(); }, close() { /* nothing to close */ } };
@@ -172,7 +174,7 @@ export function makeChoice(cfg: ChoiceConfig): Choice {
         const k = typeAhead(opts, typed, active); if (k >= 0) { ev.preventDefault(); focusRow(k); }
       }
     });
-    d.addEventListener('close', () => { trigger.setAttribute('aria-expanded', 'false'); if (document.activeElement === document.body || d.contains(document.activeElement)) trigger.focus(); });
+    d.addEventListener('close', () => { trigger.setAttribute('aria-expanded', 'false'); trigger.focus(); setTimeout(() => { const a = document.activeElement; if (a === document.body || a === d || (a && d.contains(a)) || a === trigger.closest('dialog')) trigger.focus(); }, 0); }); // some browsers restore focus a moment later
     dlg = d;
   };
   const open = () => {

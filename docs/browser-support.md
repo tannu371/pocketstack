@@ -41,6 +41,9 @@ Verified on this machine (macOS, Playwright 1.59):
 
 Notes on the harness: Playwright's Firefox has no mobile mode and drops mouse input when touch is on, so Firefox runs without `isMobile`/`hasTouch`. WebKit needs Option+Tab to focus buttons (Safari default). Firefox needs `MOZ_DISABLE_CONTENT_SANDBOX=1` when run inside another sandbox.
 
+## Rounded focus rings
+Focus and selection outlines follow `border-radius` in Chrome 94+, Firefox 88+ and Safari 16.4+. Older Safari (14 to 16.3) draws them square; this is not worked around.
+
 ## Unverified
 - Real devices: iOS Safari 14-15, Samsung Internet, Android WebView, Edge. These follow the engines above (Edge = Chromium, Samsung and WebView = Chromium) but were not run.
 - Old engine versions (Chrome 90, Safari 14, Firefox 90) were not run. Their rows in the table above come from MDN/caniuse knowledge, not tests.

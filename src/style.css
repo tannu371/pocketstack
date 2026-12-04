@@ -282,3 +282,5 @@ dialog.pick.pop.ps-modal { transform: none; }
 .ask-opts { display: flex; flex-direction: column; gap: 8px; }
 .ask-opts .pick-opt { min-height: 64px; }
 .no-flex-gap .ask-opts > * + * { margin-top: 8px; }
+.layerbar > div { flex: 1 1 0; min-width: 0; }
+.layerbar .choice-seg-btn { overflow: hidden; }

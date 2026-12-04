@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { verifyPickers } from './verify-pickers.mjs';
+import { verifyMulti, verifyPickers } from './verify-pickers.mjs';
 
 const lum = (rgb) => { const [r, g, b] = rgb.map((v) => { const c = v / 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
 const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
@@ -127,7 +127,7 @@ export async function verifyUi({ engine, mk, url, errors, root }) {
   const png = Buffer.from((await page.evaluate(() => { const c = document.createElement('canvas'); c.width = 240; c.height = 160; const g = c.getContext('2d'); const k = g.createLinearGradient(0, 0, 240, 160); k.addColorStop(0, '#ff7a59'); k.addColorStop(1, '#3a7bd5'); g.fillStyle = k; g.fillRect(0, 0, 240, 160); g.fillStyle = '#fff'; g.fillRect(90, 50, 60, 60); return c.toDataURL('image/png').split(',')[1]; })), 'base64');
   const file = { name: 'pic.png', mimeType: 'image/png', buffer: png };
   await page.click('#modeBtn'); await page.click('[data-add=image]'); await page.waitForSelector('#propsDlg', { state: 'visible' });
-  assert.ok(await page.isVisible('#pImgPick .imgpick-zone'), 'big choose zone'); assert.ok((await page.textContent('#pImgPick .imgpick-zone')).includes('Choose a picture'));
+  assert.ok(await page.isVisible('#pImgPick .imgpick-zone'), 'big choose zone'); assert.ok((await page.textContent('#pImgPick .imgpick-zone')).includes('Choose pictures'));
   assert.ok(!(await page.isVisible('#pImgPick .imgpick-cur')), 'no preview before a picture');
   await page.setInputFiles('#pImgPick input[type=file]', file);
   await page.waitForSelector('#pImgPick .imgpick-thumb', { state: 'visible' });
@@ -189,5 +189,6 @@ export async function verifyUi({ engine, mk, url, errors, root }) {
     await shot(page, 'menu-' + id); await page.click('#menuDone');
   }
   await verifyPickers({ engine, page, mk, url, errors, root });
+  await verifyMulti({ engine, page, root });
   await ctx.close();
 }

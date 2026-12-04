@@ -14,6 +14,8 @@ A HyperCard-style runtime + editor in the browser. A stack ships as ONE self-con
 - Mobile first: works at 360px wide; every touch target is at least 44px; no hover-only features.
 - Accessibility: real `<button>`/`<input>` in play mode, visible focus ring, aria labels, AA contrast, honor `prefers-reduced-motion` and `prefers-color-scheme`.
 - Colors, spacing and fonts come from CSS variables in `src/style.css`.
+- Never ship a native select; use the themed picker (`makeChoice` in `src/choice.ts`). Lint and `test/choice.test.ts` fail on one.
+- Rounded corners: borders, outlines, pseudo-elements and children follow the element's radius (`verify-ui` checks every look).
 - Never use `innerHTML` with user data; use `textContent`. Stack JSON embedded in HTML goes through `jsonForHtml`.
 - Stack format changes bump `FORMAT_VERSION` and update `docs/stack-format.md` and its tests.
 
