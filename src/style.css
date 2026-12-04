@@ -304,3 +304,4 @@ dialog.pick.pop.ps-modal { transform: none; }
 
 /* Under 380px: a short counter ('2/5') and plain padding so the 100px layer button fits beside the arrows at 360px. */
 @media (max-width: 380px) { [data-look] .cardnav .counter { padding: 0; font-size: 13px; letter-spacing: 0; } [data-look] .cardnav .counter::before { content: none; } }
+@media (max-width: 400px) { [data-look="neon"] .cardnav .counter::before { content: none; } } /* the "T-" prefix would squeeze the layer button */
