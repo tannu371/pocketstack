@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { verifyPickers } from './verify-pickers.mjs';
 
 const lum = (rgb) => { const [r, g, b] = rgb.map((v) => { const c = v / 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
 const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
@@ -187,5 +188,6 @@ export async function verifyUi({ engine, mk, url, errors, root }) {
     await page.click('#menuBtn'); await page.click('#lookBtn'); await page.click('.look-tile[data-look-id="' + id + '"]'); await page.click('#lookDone');
     await shot(page, 'menu-' + id); await page.click('#menuDone');
   }
+  await verifyPickers({ engine, page, mk, url, errors, root });
   await ctx.close();
 }
