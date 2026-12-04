@@ -39,3 +39,6 @@ npm run search -- "touch targets"   # search docs/
 ```
 `npm run verify` drives the built file in Chrome at 390x844 and writes screenshots to `shots/` (needs `PLAYWRIGHT_CORE` pointing at a playwright-core install). To run tests before every commit: `git config core.hooksPath .githooks`.
 See `AGENTS.md` and `docs/`.
+
+## Browsers
+Chrome, Edge, Firefox, Safari (macOS and iOS 14+), Samsung Internet and Android WebView, with touch, mouse and keyboard. Fallbacks and test results: `docs/browser-support.md`.

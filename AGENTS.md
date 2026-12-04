@@ -17,7 +17,10 @@ A HyperCard-style runtime + editor in the browser. A stack ships as ONE self-con
 - Never use `innerHTML` with user data; use `textContent`. Stack JSON embedded in HTML goes through `jsonForHtml`.
 - Stack format changes bump `FORMAT_VERSION` and update `docs/stack-format.md` and its tests.
 
+## Browser support
+- Targets: `browserslist` in package.json (Chrome/Edge/Firefox >= 90, Safari/iOS >= 14, Samsung >= 15). Rule: no feature without a fallback for these targets; see `docs/browser-support.md`.
+
 ## Workflow
 - `npm run lint` (tsc --noEmit on src strict and test relaxed, plus the no-network scan), `npm test` (vitest run), `npm run build`; `npm run check` runs all three.
-- Browser check: `PLAYWRIGHT_CORE=<path> npm run verify` (needs playwright-core and Chrome; not a dependency).
+- Browser check: `PLAYWRIGHT_CORE=<path> npm run verify` (needs playwright-core; ENGINES=chromium,firefox,webkit picks engines; CHROME=<path> uses a system Chrome; not a dependency).
 - New logic gets a test in `test/*.test.ts` (Vitest; fast-check for properties). Keep changes small; no new dependencies.

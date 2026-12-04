@@ -122,6 +122,7 @@ input[type=text], input[type=number], select, textarea {
   font: 16px var(--font-ui); min-height: var(--touch); padding: 6px 8px; color: var(--ink); background: var(--field-bg);
   border: var(--border); border-radius: var(--radius-field); width: 100%; box-shadow: var(--field-shadow);
 }
+select { height: var(--touch); } /* Safari ignores min-height on a select */
 input[type=checkbox] { width: 24px; height: 24px; accent-color: var(--accent); }
 input[type=color] { width: 56px; min-width: var(--touch); height: var(--touch); padding: 2px; background: var(--field-bg); border: var(--border); border-radius: var(--radius-field); cursor: pointer; }
 textarea.code { font: 15px/1.4 var(--font-mono); min-height: 150px; resize: vertical; }

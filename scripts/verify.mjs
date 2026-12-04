@@ -21,8 +21,8 @@ for (const engine of ENGINES) {
   const type = pw[engine];
   const exe = engine === 'chromium' ? process.env.CHROME : undefined;
   const browser = await type.launch({ headless: true, ...(exe ? { executablePath: exe } : {}) });
-  // Firefox has no isMobile; everything else (touch, viewport, scale) is the same in every engine.
-  const mk = (o) => { const c = { ...o }; if (engine === 'firefox') delete c.isMobile; return browser.newContext(c); };
+  // Playwright's Firefox has no isMobile and drops mouse input when hasTouch is on, so both are left out there; everything else (touch, viewport, scale) is the same in every engine.
+  const mk = (o) => { const c = { ...o }; if (engine === 'firefox') { delete c.isMobile; delete c.hasTouch; } return browser.newContext(c); };
   try { await runEngine(engine, browser, mk); results.push(engine + ' ok (' + browser.version() + ', ' + Math.round((Date.now() - t0) / 1000) + 's)'); }
   finally { await browser.close(); }
 }
@@ -52,6 +52,7 @@ await shot(page, '02-answer-revealed');
 await page.click('#nextBtn');
 assert.equal(await page.textContent('#counter'), '2 / 4');
 // swipe left via pointer events
+await page.waitForTimeout(500); // let the card slide finish
 const box = await page.locator('#stage').boundingBox();
 await page.mouse.move(box.x + 300, box.y + 200); await page.mouse.down(); await page.mouse.move(box.x + 100, box.y + 205, { steps: 5 }); await page.mouse.up();
 assert.equal(await page.textContent('#counter'), '3 / 4');
@@ -270,7 +271,7 @@ assert.deepEqual(audit.failures, [], 'text contrast below the limit');
 
   const ck = await mk({ viewport: { width: 390, height: 844 } });
   const pk = await ck.newPage(); await pk.goto(url); await pk.waitForSelector('.obj');
-  await pk.keyboard.press('Tab');
+  await pk.keyboard.press(engine === 'webkit' ? 'Alt+Tab' : 'Tab'); // Safari tabs to buttons only with Option held, by default
   assert.notEqual(await pk.evaluate(() => { const e = document.activeElement; return e && e !== document.body ? getComputedStyle(e).outlineStyle : 'none'; }), 'none', 'keyboard focus is visible');
   await pk.keyboard.press('ArrowRight');
   await ck.close();
