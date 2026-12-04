@@ -38,7 +38,8 @@ export async function verifyActions({ engine, mk, url, errors, root }) {
     if (scheme && await page.locator('#modeSeg [data-mode="' + scheme + '"]').isEnabled()) await page.click('#modeSeg [data-mode="' + scheme + '"]'); // always-dark looks have no Light
     await closeDlgs(page);
   };
-  const openProps = async (page) => { await page.click('#propsBtn'); await page.waitForSelector('#propsDlg[open]'); };
+  // A tap can land while the page re-draws (Playwright reports a detached button): try again once.
+  const openProps = async (page) => { for (let i = 0; i < 3; i++) { try { await page.click('#propsBtn', { timeout: 6000 }); await page.waitForSelector('#propsDlg[open]', { timeout: 3000 }); return; } catch (e) { if (i === 2) throw e; await closeDlgs(page); } } };
   const done = async (page) => { await page.click('#pDone'); await page.waitForFunction(() => !document.querySelector('#propsDlg[open]')); };
   const script = (page) => page.evaluate(() => document.getElementById('pScript').value);
   const addStep = async (page, label, scope, nth = 0) => {
@@ -154,7 +155,7 @@ export async function verifyActions({ engine, mk, url, errors, root }) {
     await done(page);
     const problems = [];
     for (const look of ALL_LOOKS) for (const scheme of ['light', 'dark']) {
-      await setLook(page, look, scheme);
+      try { await setLook(page, look, scheme); } catch (e) { throw new Error('setLook ' + look + ' ' + scheme + ' url=' + page.url() + ' open=' + (await page.evaluate(() => Array.from(document.querySelectorAll('dialog[open]')).map((d) => d.id || d.className).join()).catch(() => 'n/a')) + ' ' + e.message.split('\n')[0]); }
       await openProps(page);
       for (const p of await audit(page)) problems.push(look + ' ' + scheme + ': ' + p);
       if (look === 'retro' || look === 'neon') await shot(page, 'looks-' + look + '-' + scheme);
