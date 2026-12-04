@@ -111,7 +111,7 @@ Never ship a native select; use the themed picker (`makeChoice` in `src/choice.t
 ## Backdrop
 A backdrop is the layer behind a card; many cards can share one. The format key is still `backgrounds` (the words changed, not the file). Words: Backdrop, Just this card (a private backdrop), "Used by 5 cards".
 - **Menu > Backdrop** is a picker with option cards. Each shows a live mini-preview (the backdrop's things solid, this card's things outlined on top) and "Used by N cards". Actions: Make a new backdrop, Copy this card's backdrop, Rename, Delete. Deleting asks first and moves cards to another backdrop (or Just this card); it can be undone. Next to the picker, a small diagram (card over backdrop) and two friendly lines explain it. The "What's a backdrop?" button opens a 3-step guide with the diagram and one example (a school logo).
-- **Edit mode, "What am I editing?"** is one button on the right of the bottom bar. It shows "Card" with a card icon or "Backdrop" with a layers icon, and each tap flips between them. It is always 76x44px (same in both states and every look, so nothing shifts), and the Backdrop state uses the accent fill. The bottom bar is a three-column grid (`1fr auto 1fr`), so the card arrows and counter stay in the exact center in play and edit mode. There is no underline, check mark, ring or banner and no Done button. The name is "Editing: Card. Tap to edit the backdrop" (and the reverse), also its tooltip. Green Screen drops its brackets on this button and Gadget its lamp, for room. The things of the other layer are faded and cannot be selected. Tapping a faded backdrop thing shows a small "Edit backdrop" chip for a few seconds; it flips the button to Backdrop with that thing selected.
+- **Edit mode, "What am I editing?"** is one button on the right of the bottom bar. It shows "Card" with a card icon or "Backdrop" with a layers icon, and each tap flips between them. It is always 100x44px (same in both states and every look, so nothing shifts), and the Backdrop state uses the accent fill. The bottom bar is a three-column grid (`1fr auto 1fr`), so the card arrows and counter stay in the exact center in play and edit mode. There is no underline, check mark, ring or banner and no Done button. The name is "Editing: Card. Tap to edit the backdrop" (and the reverse), also its tooltip. Green Screen drops its brackets on this button and Gadget its lamp, for room. The things of the other layer are faded and cannot be selected. Tapping a faded backdrop thing shows a small "Edit backdrop" chip for a few seconds; it flips the button to Backdrop with that thing selected.
 - Samples teach it: Tiny Adventure shares its scenery line, Flashcards and Reading Log share a title and buttons.
 - "Color or picture of this card" (the gallery) is a different thing: the paper under everything.
 
@@ -120,3 +120,16 @@ Anything with a radius must have its border, outline, pseudo-elements and childr
 
 ## Several pictures at once
 The picture chooser takes several files (tap with multi-select, drop, paste). Up to 20 at once; other files are skipped with their names listed. Each is shrunk like a single picture and read one after another, so the order stays as picked, and one bad file does not stop the rest. Choices: Image properties offer "Put them all on this card" (a tidy grid, one undo step) or "One picture per card" (new cards after this one); the background gallery offers "Use the first" or "Make a card for each". Nothing is added past about 4.2 MB of stack; a warning shows above 2.5 MB. Logic is in `src/multi.ts`.
+
+## Bottom bar button padding
+
+User feedback: the bottom bar buttons looked cramped. Shared tokens in `:root` (`--btn-pad-x` 12px, `--btn-pad-y` 8px, `--btn-gap` 8px, `--layer-w` 100px) now drive every `.btn`; looks may still tweak them.
+
+| | Before | After |
+|---|---|---|
+| Card/Backdrop button | 76x44, padding 0, icon gap 3px, 10 to 11px label | 100x44, 12px from content to edge (border included), icon gap 6px, 11px label in every look |
+| Arrows | content-sized, 9px side padding under 400px | 44x44, glyph centered (about 15px each side), Gadget lamp hidden here |
+| Bar | 6px top and bottom, 6px gap under 400px | 8px top and bottom, 8px gaps, 8px to the screen edge |
+| Other `.btn` (toolbar, dialog Done/Cancel, picker rows, row buttons) | 0 to 4px vertical, 9px side under 400px | 8px vertical, 12px side |
+
+Trade-offs at 360px: the counter reads `2/5` under 380px (aria-label keeps "Card 2 of 5"), counter padding is 0 and Gadget's LCD is tighter, and Boxes' bottom bar margin is 4px instead of 8px. Green Screen shows no brackets on bottom bar buttons. `verify-backdrop.mjs` measures padding, gap, clipping, equal width, 8px gaps and centering in all 15 looks, both schemes, at 360 and 390.

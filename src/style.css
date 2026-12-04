@@ -5,6 +5,7 @@
   --focus: #0b5cad;
   --touch: 44px;
   --space: 8px;
+  --btn-pad-x: 12px; --btn-pad-y: 8px; --btn-gap: 8px; --layer-w: 100px; /* shared button padding: content to edge */
   --font-ui: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
   --font-pixel: "Silkscreen", var(--font-display);
   --font-display: "Chicago", "ChicagoFLF", "Geneva", "Monaco", "Menlo", "Courier New", monospace;
@@ -29,7 +30,7 @@ body {
 [hidden] { display: none !important; }
 
 .bar {
-  display: flex; align-items: center; gap: var(--space); padding: 6px var(--space);
+  display: flex; align-items: center; gap: var(--space); padding: var(--btn-pad-y) var(--space);
   background: var(--bar-fill); color: var(--bar-ink); border-bottom: var(--bar-line); box-shadow: var(--bar-shadow);
   -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); flex: none; flex-wrap: nowrap;
 }
@@ -39,11 +40,11 @@ body {
   font: 700 14px/1 var(--font-title); letter-spacing: var(--title-ls); text-transform: var(--title-tx); flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .btn {
-  min-height: var(--touch); min-width: var(--touch); padding: 0 12px; font: 600 15px var(--font-ui);
+  min-height: var(--touch); min-width: var(--touch); padding: var(--btn-pad-y) var(--btn-pad-x); font: 600 15px var(--font-ui);
   color: var(--ink); background: var(--btn-bg); border: var(--border); border-radius: var(--radius);
   box-shadow: var(--shadow); cursor: pointer; white-space: nowrap; flex: none;
   -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
-  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--btn-gap);
 }
 .btn:active:not(:disabled) { transform: var(--press-t); box-shadow: var(--shadow-press); }
 .btn:disabled {
@@ -120,7 +121,7 @@ dialog form { display: flex; flex-direction: column; max-height: 92vh; max-heigh
 .dlg-foot { padding: 10px 14px; border-top: var(--bar-line); display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
 .dlg-body h3 { margin: 6px 0 0; font: 700 12px var(--font-title); letter-spacing: var(--title-ls); text-transform: var(--title-tx); color: var(--ink-soft); }
 .row { display: flex; gap: 8px; flex-wrap: wrap; }
-.row > .btn { flex: 1 1 130px; white-space: normal; text-align: center; line-height: 1.2; padding-top: 4px; padding-bottom: 4px; }
+.row > .btn { flex: 1 1 130px; white-space: normal; text-align: center; line-height: 1.2; }
 label { display: flex; flex-direction: column; gap: 3px; font-size: 13px; font-weight: 600; }
 label.inline { flex-direction: row; align-items: center; gap: 8px; min-height: var(--touch); }
 input[type=text], input[type=number], textarea {
@@ -135,7 +136,7 @@ textarea.code { font: 15px/1.4 var(--font-mono); min-height: 150px; resize: vert
 .errors { color: var(--danger); font: 13px var(--font-mono); white-space: pre-wrap; margin: 0; }
 .help { font-size: 13px; color: var(--ink-soft); margin: 0; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-@media (max-width: 400px) { .btn { padding: 0 9px; font-size: 14px; } .bar { gap: 6px; } }
+@media (max-width: 400px) { .btn { font-size: 14px; } }
 
 /* Look and color sheet */
 .look-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
@@ -238,7 +239,7 @@ header.bar::after { content: ""; position: absolute; left: 0; right: 0; bottom: 
 
 /* Themed picker (src/choice.ts): the only way to choose one of several things. Rows and buttons reuse .btn, so every look styles them. */
 .choice { display: block; }
-.choice-btn { width: 100%; justify-content: flex-start; text-align: left; white-space: normal; padding: 4px 12px; }
+.choice-btn { width: 100%; justify-content: flex-start; text-align: left; white-space: normal; padding: var(--btn-pad-y) var(--btn-pad-x); }
 .choice-btn svg, .pick-opt svg, .choice-seg-btn svg { flex: none; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .choice-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; text-align: left; }
 .choice-label { font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
@@ -287,15 +288,19 @@ dialog.pick.pop.ps-modal { transform: none; }
 .bd-diagram .bd-card { fill: var(--surface); }
 .bd-diagram text { fill: var(--ink); font: 700 11px var(--font-ui, sans-serif); }
 .bd-steps li { display: block; }
-/* Bottom bar: three columns, so the card arrows and counter sit in the exact center whatever the sides hold. The one layer button (Card / Backdrop) is in the right column, one fixed size (76x44) in both states. */
+/* Bottom bar: three columns, so the card arrows and counter sit in the exact center whatever the sides hold. The one layer button (Card / Backdrop) is in the right column, one fixed size (var(--layer-w) x 44) in both states. */
 .bar.bottom { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
 .bar.bottom > * { margin: 0; }
 .cardnav { grid-column: 2; display: flex; align-items: center; gap: 4px; }
 .cardnav .counter { min-width: 0; padding: 0 2px; }
-#layerBtn { grid-column: 3; grid-row: 1; justify-self: end; box-sizing: border-box; width: 76px; height: 44px; min-width: 44px; padding: 0; gap: 3px; display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; overflow: hidden; font-size: 11px; letter-spacing: 0; text-transform: none; }
+.cardnav .btn { width: var(--touch); padding-left: 0; padding-right: 0; } /* a 44px box; the glyph has about 15px of room each side */
+#layerBtn { grid-column: 3; grid-row: 1; justify-self: end; box-sizing: border-box; width: var(--layer-w); height: 44px; min-width: 44px; padding: 0 calc(var(--btn-pad-x) - var(--bw, 0px)); gap: 6px; display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; overflow: hidden; font-size: 11px; letter-spacing: 0; text-transform: none; }
 #layerBtn[hidden] { display: none; }
 #layerBtn svg { width: 14px; height: 14px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 /* Backdrop state uses the accent fill (same rule as pressed buttons); the icon and label differ too, so color is not the only sign. */
 .btn[data-layer="bg"] { background-color: var(--accent) !important; background-image: none !important; color: var(--on-accent) !important; text-shadow: none !important; }
 .bdchip { display: flex; align-items: center; gap: 8px; }
 .bdchip[hidden] { display: none; }
+
+/* Under 380px: a short counter ('2/5') and plain padding so the 100px layer button fits beside the arrows at 360px. */
+@media (max-width: 380px) { [data-look] .cardnav .counter { padding: 0; font-size: 13px; letter-spacing: 0; } [data-look] .cardnav .counter::before { content: none; } }

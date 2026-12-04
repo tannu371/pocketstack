@@ -114,7 +114,7 @@ export async function verifyBackdrop({ engine, page, root }) {
   // ---- every look, light and dark, at 360 and 390 ----
   const ids = await page.evaluate(() => [...document.querySelectorAll('.look-tile')].map((b) => b.dataset.lookId));
   assert.equal(ids.length, 15);
-  const bad = [];
+  const bad = []; const widths = new Set();
   const probe = () => page.evaluate(() => {
     const box = (sel) => { const e = document.querySelector(sel); if (!e || e.hidden) return null; const r = e.getBoundingClientRect(); return { w: r.width, h: r.height, l: r.left, r: r.right }; };
     const bar = document.querySelector('nav.bottom');
@@ -124,6 +124,7 @@ export async function verifyBackdrop({ engine, page, root }) {
     const n = document.querySelector('.cardnav').getBoundingClientRect(), br = bar.getBoundingClientRect(), lb = e && e.getBoundingClientRect();
     return { over: document.documentElement.scrollWidth > innerWidth + 1, barOver: bar.scrollWidth > bar.clientWidth + 1, vw: innerWidth,
       btn: box('#layerBtn'), barR: br.right, padR: parseFloat(getComputedStyle(bar).paddingRight), prev: box('#prevBtn'), next: box('#nextBtn'), counter: box('#counter'), nav: box('.cardnav'),
+      pads: ['#layerBtn', '#prevBtn', '#nextBtn'].map((q) => { const b = document.querySelector(q); if (!b || b.hidden) return null; const br2 = b.getBoundingClientRect(); const rg = document.createRange(); rg.selectNodeContents(b); const kids = [...b.children].map((c) => c.getBoundingClientRect()); const cr = kids.length ? kids : [rg.getBoundingClientRect()]; const l = Math.min(...cr.map((r) => r.left)), r = Math.max(...cr.map((r) => r.right)), t = Math.min(...cr.map((r) => r.top)), bt = Math.max(...cr.map((r) => r.bottom)); const ic = b.querySelector('svg'), lb = b.querySelector('.layer-name'); const lab = lb ? lb.getBoundingClientRect() : null; return { q, left: l - br2.left, right: br2.right - r, top: t - br2.top, bottom: br2.bottom - bt, gap: ic && lab ? lab.left - ic.getBoundingClientRect().right : 99, clip: b.scrollWidth > b.clientWidth + 1 || (lb ? lb.scrollWidth > lb.clientWidth + 1 : false), fs: parseFloat(getComputedStyle(lb || b).fontSize) }; }),
       navMid: (n.left + n.right) / 2 - (br.left + br.right) / 2,
       oneLine: e ? e.getClientRects().length === 1 && lb.height < 60 && e.querySelector('.layer-name').getBoundingClientRect().height < 24 : true,
       cut: e ? e.scrollWidth > e.clientWidth + 1 : false,
@@ -147,7 +148,17 @@ export async function verifyBackdrop({ engine, page, root }) {
         for (const k of ['btn', 'prev', 'next']) if (!m[k] || m[k].h < 43.5 || m[k].w < 43.5) bad.push(tag + ': ' + k + ' is smaller than 44px');
         if (m.btn && (m.btn.r > width + 0.5 || m.btn.l < -0.5)) bad.push(tag + ': the button leaves the screen');
         if (m.btn && m.nav && m.btn.l < m.nav.r + 2) bad.push(tag + '/' + want + ': the button touches the card arrows');
-        if (m.btn && Math.abs(m.btn.w - 76) > 0.5 || Math.abs(m.btn.h - 44) > 0.5) bad.push(tag + '/' + want + ': the button is not 76x44 (' + m.btn.w + 'x' + m.btn.h + ')');
+        widths.add(m.btn.w); if (Math.abs(m.btn.h - 44) > 0.5) bad.push(tag + '/' + want + ': the button is not 44px high (' + m.btn.h + ')');
+        for (const p of m.pads) if (p) {
+          if (p.left < 12 - 0.5 || p.right < 12 - 0.5) bad.push(tag + '/' + want + ': ' + p.q + ' side padding ' + p.left.toFixed(1) + '/' + p.right.toFixed(1) + ' is under 12px');
+          if (p.top < 8 - 0.5 || p.bottom < 8 - 0.5) bad.push(tag + '/' + want + ': ' + p.q + ' top/bottom padding is under 8px');
+          if (p.gap < 6 - 0.5) bad.push(tag + '/' + want + ': icon to label gap ' + p.gap.toFixed(1) + ' is under 6px');
+          if (p.clip) bad.push(tag + '/' + want + ': ' + p.q + ' content is clipped');
+          if (p.q === '#layerBtn' && p.fs < 11) bad.push(tag + ': label under 11px');
+        }
+        if (m.prev && m.nav && m.prev.r > m.nav.r) bad.push(tag + ': arrow outside navigator');
+        if (m.btn && m.nav && m.btn.l - m.nav.r < 8 - 0.5) bad.push(tag + '/' + want + ': less than 8px between button and arrows');
+        if (m.btn && m.barR - m.btn.r < 8 - 0.5) bad.push(tag + '/' + want + ': less than 8px between button and bar edge');
         if (m.btn && m.btn.r > m.barR - m.padR + 0.5) bad.push(tag + '/' + want + ': the button leaves the bar padding');
         if (Math.abs(m.navMid) > 2) bad.push(tag + '/' + want + ': edit mode navigator is ' + m.navMid.toFixed(1) + 'px off center');
         if (ratio(num(m.sty.ink), num(m.sty.bg)) < 4.5) bad.push(tag + '/' + want + ': button label contrast under 4.5:1');
@@ -160,6 +171,7 @@ export async function verifyBackdrop({ engine, page, root }) {
     }
   }
   await page.setViewportSize({ width: 390, height: 844 });
+  if (widths.size !== 1) bad.push('the button width differs between states or looks: ' + [...widths].join(', '));
   assert.equal(bad.length, 0, 'backdrop flow in all looks:\n' + [...new Set(bad)].slice(0, 30).join('\n'));
   await setLook('retro', 'light');
 }

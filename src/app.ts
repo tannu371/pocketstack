@@ -173,6 +173,12 @@ function makeObj(o: StackObject, interactive: boolean, dim: boolean, fromBd = fa
   return w;
 }
 
+// shortcut: under 380px wide the counter reads '2/5' to leave room for the bar buttons; the full words are in aria-label
+function paintCounter() {
+  const narrow = typeof matchMedia === 'function' && matchMedia('(max-width: 380px)').matches;
+  $('counter').textContent = (S.cur + 1) + (narrow ? '/' : ' / ') + S.stack.cards.length;
+  $('counter').setAttribute('aria-label', 'Card ' + (S.cur + 1) + ' of ' + S.stack.cards.length);
+}
 function render() {
   const st = $('stage'); const editing = S.mode === 'edit';
   st.className = 'stage' + (editing ? ' edit' : '');
@@ -190,7 +196,7 @@ function render() {
   st.setAttribute('aria-label', 'Card ' + (S.cur + 1) + ' of ' + S.stack.cards.length + (card().name ? ', ' + card().name : ''));
   $('title').textContent = S.stack.name;
   document.title = S.stack.name + ' - PocketStack';
-  $('counter').textContent = (S.cur + 1) + ' / ' + S.stack.cards.length;
+  paintCounter();
   $('modeBtn').textContent = editing ? 'Play' : 'Edit';
   $('modeBtn').setAttribute('aria-pressed', String(editing));
   $('tools').hidden = !editing;
@@ -877,7 +883,7 @@ function refreshMode(): void {
   installDialogShim(document); installDialogs();
   if (!supportsFlexGap(document)) root.classList.add('no-flex-gap');
   setViewportUnit(window);
-  window.addEventListener('resize', () => setViewportUnit(window)); window.addEventListener('orientationchange', () => setViewportUnit(window));
+  window.addEventListener('resize', () => { setViewportUnit(window); paintCounter(); }); window.addEventListener('orientationchange', () => setViewportUnit(window));
   if (!store.persistent) toast('Saving is off in this browser (private mode or blocked storage). Your work stays only until you close the page. Use Menu > Export to keep it.', 9000);
   buildLookSheet(); buildSamplePicker(); buildBackGallery(); buildHelp();
   try { theme = cleanTheme(JSON.parse(lsGet(LS_LOOK) || 'null')) || theme; } catch (e) { /* bad saved look: keep default */ }

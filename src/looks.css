@@ -53,6 +53,7 @@ html[data-look="retro"], [data-look="retro"] body { cursor: url("data:image/svg+
 }
 [data-look="boxes"] .bar { margin: 8px 8px 0; border-radius: 22px; box-shadow: var(--shadow); }
 [data-look="boxes"] .bar.bottom { margin: 0 8px 8px; }
+@media (max-width: 380px) { [data-look="boxes"] .bar.bottom { margin: 0 4px 8px; } } /* room for the 100px layer button beside the arrows */
 [data-look="boxes"] .dlg-body { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; background: var(--paper); }
 [data-look="boxes"] .dlg-body > * { grid-column: span 2; margin: 0; }
 [data-look="boxes"] .dlg-body > label, [data-look="boxes"] .dlg-body > .grid4 { padding: 12px; background: var(--surface); border-radius: 18px; box-shadow: var(--shadow); }
@@ -119,8 +120,8 @@ html[data-look="retro"], [data-look="retro"] body { cursor: url("data:image/svg+
 [data-look="gadget"] .btn { font-size: 13px; }
 [data-look="gadget"] .btn::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: #5a2a2a; box-shadow: inset 0 1px 1px rgba(0, 0, 0, .6); }
 [data-look="gadget"] .btn.primary::before, [data-look="gadget"] .btn[aria-pressed="true"]::before { background: #6bff7a; box-shadow: 0 0 6px 1px #6bff7a; }
-[data-look="gadget"] .btn:disabled::before, [data-look="gadget"] #layerBtn::before { display: none; } /* the layer button has no lamp: no room beside the wide counter at 360px */
-[data-look="gadget"] .counter { color: #b9ff9e; background: #16210f; padding: 6px 8px; border-radius: 3px; box-shadow: inset 0 2px 5px #000; font-family: var(--font-mono); text-shadow: 0 0 5px rgba(150, 255, 120, .7); letter-spacing: .1em; }
+[data-look="gadget"] .btn:disabled::before, [data-look="gadget"] #layerBtn::before, [data-look="gadget"] .cardnav .btn::before { display: none; } /* the layer button has no lamp: no room beside the wide counter at 360px */
+[data-look="gadget"] .counter { color: #b9ff9e; background: #16210f; padding: 6px 6px; border-radius: 3px; box-shadow: inset 0 2px 5px #000; font-family: var(--font-mono); text-shadow: 0 0 5px rgba(150, 255, 120, .7); letter-spacing: .04em; }
 [data-look="gadget"] .title::after { content: " MK-II"; font-size: 10px; letter-spacing: .1em; opacity: .85; }
 [data-look="gadget"] .dlg-head > span::after { content: "  PS-200 / REV B"; font-size: 10px; opacity: .85; }
 [data-look="gadget"] .swatch { box-shadow: inset 0 0 0 3px rgba(255, 255, 255, .35), inset 0 -4px 6px rgba(0, 0, 0, .35), 0 3px 4px rgba(0, 0, 0, .5); }
@@ -318,10 +319,11 @@ html[data-look="retro"], [data-look="retro"] body { cursor: url("data:image/svg+
   --bar-line: 3px double var(--edge);
 }
 [data-look="terminal"], [data-look="terminal"] .btn, [data-look="terminal"] label, [data-look="terminal"] input, [data-look="terminal"] textarea, [data-look="terminal"] .o-field, [data-look="terminal"] .help, [data-look="terminal"] .toast { font-family: var(--font-mono); }
-[data-look="terminal"] .btn, [data-look="terminal"] .o-button { border: 0; padding-left: 4px; padding-right: 4px; box-shadow: none; background: transparent; text-shadow: var(--text-shadow); }
+[data-look="terminal"] .btn, [data-look="terminal"] .o-button { border: 0; box-shadow: none; background: transparent; text-shadow: var(--text-shadow); }
 [data-look="terminal"] .btn::before, [data-look="terminal"] .o-button::before { content: "[ "; white-space: pre; }
 [data-look="terminal"] .btn::after, [data-look="terminal"] .o-button::after { content: " ]"; white-space: pre; }
-[data-look="terminal"] #layerBtn { font-size: 11px; gap: 2px; }
+[data-look="terminal"] #layerBtn { font-size: 11px; }
+[data-look="terminal"] .bar.bottom .btn::before, [data-look="terminal"] .bar.bottom .btn::after { content: none; } /* the bottom bar keeps its padding instead of brackets */
 [data-look="terminal"] #layerBtn::before, [data-look="terminal"] #layerBtn::after { content: none; } /* brackets cannot fit beside the bracketed card arrows at 360px; label, icon and inverted fill still show the state */
 [data-look="terminal"] .btn:active:not(:disabled), [data-look="terminal"] .o-button:active { background: var(--ink); color: var(--paper); text-shadow: none; }
 [data-look="terminal"] .btn.primary, [data-look="terminal"] .btn.on, [data-look="terminal"] .btn[aria-pressed="true"] { background: var(--ink); color: var(--paper); text-shadow: none; }
@@ -372,4 +374,4 @@ html[data-look="retro"], [data-look="retro"] body { cursor: url("data:image/svg+
   --page-bg: radial-gradient(ellipse at 50% 20%, #fff7e8, #bfb7a8 80%); }
 [data-look="cinema"][data-scheme="dark"] { --paper: #0a0a0c; --paper-2: #17171b; --surface: #202026; --ink: #f5f1e8; --ink-soft: #c4beb0; --edge: #f5f1e8; --shade: #000000; --hi: #3a3a44; --lo: #101014; --accent: #ffb020; --on-accent: #1a1000; --bar-ink: #f5f1e8; --btn-bg: #2c2c34; --field-bg: #121216; --danger: #ff9a8a; --focus: #7ab8ff;
   --page-bg: radial-gradient(ellipse at 50% 20%, #2a2a35, #050507 80%); }
-[data-look="chunky"] #layerBtn, [data-look="collage"] #layerBtn { font-size: 10px; letter-spacing: 0; } /* heavy wide fonts: keep "Backdrop" inside the fixed box */
+[data-look="chunky"] #layerBtn, [data-look="collage"] #layerBtn { font-size: 11px; letter-spacing: 0; } /* heavy wide fonts: keep "Backdrop" inside the fixed box */
