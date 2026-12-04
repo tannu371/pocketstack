@@ -1,6 +1,6 @@
 # App ideas (sample apps)
 
-Menu > Open a sample > App ideas. Each app has a shared header with a "?" button (the idea card) and a bar of tab buttons. Code: `src/apps.ts`. Pictures: `assets/apps/`. Tests: `test/apps.test.ts`, `scripts/verify-apps.mjs`.
+Menu > Open a sample > App ideas. Each app has a shared header with a "?" button (the idea card) and a bar of tab buttons. What PocketStack is good for, and what not yet: [good-for.md](good-for.md). Overview: [README](../README.md). Code: `src/apps.ts`. Pictures: `assets/apps/`. Tests: `test/apps.test.ts`, `scripts/verify-apps.mjs`.
 
 ## Calm Circle (social)
 Idea: the feed ends after 5 posts, kind reactions only, and a "Time well spent" counter (each tap is about 10 seconds, nudge at 3 minutes).

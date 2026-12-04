@@ -28,7 +28,7 @@ All of these work offline. Nothing is sent anywhere.
 
 ## Six app ideas
 
-Menu > Open a sample > App ideas has six small apps, each with one idea of its own: a calm social feed, group food ordering, a true-cost home finder, a code-checked ride, a budget-guarding cart and a travel-phrase trainer. They show what a stack can do with only fields, buttons, counters and if/otherwise. See [apps.md](apps.md).
+Menu > Open a sample > App ideas has six small apps, each with one idea of its own: a calm social feed, group food ordering, a true-cost home finder, a code-checked ride, a budget-guarding cart and a travel-phrase trainer. They show what a stack can do with only fields, buttons, counters and if/otherwise. See [apps.md](apps.md) and the [README](../README.md).
 
 ## Where it is going next
 

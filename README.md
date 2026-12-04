@@ -20,7 +20,6 @@ PocketStack was built with Kiro Crew: a conductor bot plus worker sessions, with
 - PocketTalk, a small script language (about 15 commands) with line-numbered error messages.
 - Actions: build what a button does from plain steps (go to a card, show or hide, counters, if/otherwise, repeat, copy, open a link) with no code. The script is written behind the scenes and stays editable under Advanced.
 - Samples, starters and six app ideas: 4 samples (Flashcards, Tiny Adventure, Reading Log, Clinic Triage), 3 starters (Quiz Maker, Mini Blog, Checklist) and 6 phone-style apps, each with one idea of its own. What it is good for, and what not yet: [`docs/good-for.md`](docs/good-for.md). The six apps: [`docs/apps.md`](docs/apps.md).
-- Samples, starters and six app ideas: 4 samples (Flashcards, Tiny Adventure, Reading Log, Clinic Triage), 3 starters (Quiz Maker, Mini Blog, Checklist) and 6 phone-style apps, each with one idea of its own. What it is good for and what not yet: [`docs/good-for.md`](docs/good-for.md). The six apps: [`docs/apps.md`](docs/apps.md).
 - Export to one HTML file (player and stack inside), or to JSON and back.
 - No network at runtime: the build fails on any external link, and the deploy config sets a Content-Security-Policy that blocks all requests.
 - Mobile first (works at 360px, touch targets of 44px or more), keyboard friendly, themed pickers instead of native dropdowns, `prefers-reduced-motion` and `prefers-color-scheme` honored.

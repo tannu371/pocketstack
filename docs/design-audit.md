@@ -2,7 +2,7 @@
 
 Question for each look: does a stranger recognise the style at a glance? Score 1 (no) to 5 (yes).
 Method: 390x844 screenshots of play, edit, Menu and Look sheet, light and dark, on the Reading Log sample (Chromium).
-Sketchbook is owned by another branch and is not scored here.
+Sketchbook (sketch) was changed on a separate branch (sketch-fix) and is not scored here. The scores below are the "After" column after the looks-polish merge.
 
 | Look | Before | Main gaps | Fix | After |
 |---|---|---|---|---|

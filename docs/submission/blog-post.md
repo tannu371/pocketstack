@@ -8,7 +8,7 @@ Picture a school librarian in 1990. She has a Mac, an afternoon and a reading ch
 
 Before any feature, I wrote down rules that a build could enforce:
 
-- One file, 500 KB or less, no external link. The build fails otherwise. Today the file is 165 KB (54 KB gzipped).
+- One file, 500 KB or less, no external link. The build fails otherwise. Today the file is 272 KB (99 KB gzipped), because the 13 built-in stacks and their small pictures are inside.
 - No network at runtime. No fetch, no CDN, no web fonts.
 - It must work at 360 px wide, with touch targets of at least 44 px and no hover-only features.
 - No native dropdowns, and anything drawn on a rounded element keeps the same radius.
@@ -47,6 +47,6 @@ I did not use Kiro Powers. I did not run the `.kiro` hooks and agents in the Kir
 
 Open the live link, tap Menu, Open a sample, Reading Log. Tap Edit, add a field and a button, write three lines of PocketTalk, and tap Export HTML. You get one file. Put your phone in airplane mode and open it.
 
-Numbers: 108 tests, 15 looks, 3 browser engines, 4 samples, 165 KB. A fresh clone rebuilds a byte-identical file.
+Numbers: 145 tests, 15 looks, 3 browser engines, 13 built-in stacks (4 samples, 3 starters, 6 app ideas), 272 KB. A fresh clone rebuilds a byte-identical file.
 
 HyperCard let ordinary people make software for their own community. It should still be that easy.

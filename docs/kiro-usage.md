@@ -16,6 +16,7 @@ I (a Crew worker session) wrote the files and ran the checks. The git history is
 | Path | Kind | Real format | Exercised? |
 |---|---|---|---|
 | `.kiro/steering/product.md`, `tech.md`, `structure.md` | Steering, `inclusion: always` | Yes | Written from `AGENTS.md` and `docs/`, which the Crew sessions did read every time. The `.kiro/steering` copies were added on submission day and were not loaded by the IDE. |
+| `.kiro/specs/actions-builder/` | Feature spec (requirements in EARS form, design, tasks) | Yes | Written before the Actions builder code; tasks ticked as done. Drove that work. The step model has fast-check property tests (`test/actions.test.ts`). |
 | `.kiro/specs/submission-hardening/` | Feature spec (requirements, design, tasks) | Yes | Written on submission day before the hardening work; tasks ticked as done. Drove that work. |
 | `.kiro/specs/stack-format-v5/` | Feature spec | Yes | Written **after** the format and script language existed. It documents existing behavior and did not drive it. |
 | `.kiro/hooks/*.json` | Hooks, schema `v1` | Yes (migrated from the older `.kiro.hook` shape) | Authored, not run by an IDE. The same checks ran as `.githooks/pre-commit` (lint and tests on every commit), which did run. |
