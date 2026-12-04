@@ -243,7 +243,7 @@ html[data-look="retro"], [data-look="retro"] body { cursor: url("data:image/svg+
   --font-title: var(--font-hand); --font-btn: var(--font-hand); --font-text: var(--font-hand); --title-ls: .01em; --bar-line: 2px solid var(--edge);
   --tile-a: #ffe66d; --tile-b: #9fe3ff;
 }
-[data-look="sketch"] .title { font-size: 20px; background: linear-gradient(transparent 55%, var(--marker, rgba(255, 220, 0, .55)) 55%); align-self: center; flex: 0 1 auto; padding: 0 6px; }
+[data-look="sketch"] .title { font-size: 20px; background: linear-gradient(transparent 55%, var(--marker, rgba(255, 220, 0, .55)) 55%); align-self: center; flex: 0 1 auto; margin-right: auto; padding: 0 6px; }
 [data-look="sketch"] .btn, [data-look="sketch"] .o-button, [data-look="sketch"] label, [data-look="sketch"] .help, [data-look="sketch"] h3, [data-look="sketch"] .counter, [data-look="sketch"] .look-tile { font-family: var(--font-hand); }
 [data-look="sketch"] .btn { font-weight: 700; font-size: 16px; }
 [data-look="sketch"] .btn, [data-look="sketch"] .o-button { outline: 3px solid var(--hi); outline-offset: -1px; }
