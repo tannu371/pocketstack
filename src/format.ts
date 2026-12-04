@@ -1,6 +1,7 @@
-// Stack format v3 (v1 and v2 files still load). See docs/stack-format.md.
+// Stack format v4 (v1, v2 and v3 files still load). See docs/stack-format.md.
 import { cleanTheme, type Theme } from './themes';
-export const FORMAT_VERSION = 3;
+import { cleanBack, type Back } from './backs';
+export const FORMAT_VERSION = 4;
 const OLDEST_VERSION = 1;
 export const CARD_W = 360;
 export const CARD_H = 560;
@@ -14,7 +15,7 @@ export interface StackObject {
   text: string; src: string; visible: boolean; script: string;
 }
 export interface Background { id: string; name: string; objects: StackObject[] }
-export interface Card { id: string; name: string; bg: string; objects: StackObject[] }
+export interface Card { id: string; name: string; bg: string; objects: StackObject[]; back?: Back }
 export interface Stack { v: number; name: string; vars: Record<string, VarValue>; backgrounds: Background[]; cards: Card[]; theme?: Theme }
 // Untrusted input being validated: any shape.
 type Loose = any;
@@ -83,12 +84,12 @@ export function normalizeStack(input: unknown): Stack {
   const r = validateStack(s);
   if (!r.ok) throw new Error('Invalid stack: ' + r.errors.slice(0, 3).join('; '));
   const fix = (o: Loose): StackObject => Object.assign({ id: uid('o'), name: '', text: '', src: '', visible: true, script: '' }, o, { visible: o.visible !== false });
-  s.v = FORMAT_VERSION; // v1 -> v2 added stack variables, v2 -> v3 added the optional theme
+  s.v = FORMAT_VERSION; // v1 -> v2 added stack variables, v2 -> v3 added the optional theme, v3 -> v4 added the optional card background
   const theme = cleanTheme(s.theme); if (theme) s.theme = theme; else delete s.theme;
   s.vars = Object.fromEntries(Object.entries(s.vars || {})); // own properties only, so a "__proto__" key stays data
   s.name = String(s.name || 'Untitled Stack');
   s.backgrounds.forEach((b: Loose) => { b.name = String(b.name || 'Background'); b.objects = b.objects.map(fix); });
-  s.cards.forEach((c: Loose) => { c.name = String(c.name || ''); c.objects = c.objects.map(fix); });
+  s.cards.forEach((c: Loose) => { c.name = String(c.name || ''); c.objects = c.objects.map(fix); const back = cleanBack(c.back); if (back) c.back = back; else delete c.back; });
   return s;
 }
 
