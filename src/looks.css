@@ -143,6 +143,13 @@ html[data-look="retro"], [data-look="retro"] body { cursor: url("data:image/svg+
   --bar-fill: #050507; --fill: #09090d; --dlg-fill: #0b0b10;
   --page-bg: radial-gradient(ellipse 70% 45% at 50% -5%, rgba(120, 100, 255, .38), transparent 70%), radial-gradient(ellipse 50% 30% at 85% 100%, rgba(40, 160, 255, .16), transparent 70%), #000000; }
 
+/* spotlight cone on the card and a lit top edge on the bars (inline backdrops replace the card spotlight, which is fine) */
+[data-look="glow"] .stage { background-image: radial-gradient(ellipse 90% 38% at 50% 0, rgba(255, 255, 255, .10), transparent 75%); }
+[data-look="glow"] .bar { background-image: linear-gradient(180deg, rgba(255, 255, 255, .07), transparent 70%); }
+[data-look="glow"] .btn, [data-look="glow"] .o-button { background-image: linear-gradient(180deg, rgba(255, 255, 255, .08), transparent); }
+[data-look="glow"][data-scheme="dark"] .stage { border-color: rgba(255, 255, 255, .18); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), 0 0 0 1px rgba(0, 0, 0, .8), 0 40px 80px -30px color-mix(in srgb, var(--accent) 55%, transparent); }
+[data-look="glow"][data-scheme="light"] { --page-bg: radial-gradient(ellipse 70% 40% at 50% -5%, rgba(110, 90, 255, .28), transparent 70%), #f4f4f8; }
+
 /* ---- 7. Floating Glass: frosted panels over a vivid gradient, light-bending edges ---- */
 [data-look="glass"] {
   --bw: 1px; --radius: 16px; --radius-field: 12px; --radius-lg: 26px; --press-t: scale(.97);
