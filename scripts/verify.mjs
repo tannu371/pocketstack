@@ -9,20 +9,35 @@ import assert from 'node:assert/strict';
 import { auditContrast } from './contrast-audit.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_CORE || 'playwright-core');
-const exe = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const pw = createRequire(import.meta.url)(process.env.PLAYWRIGHT_CORE || 'playwright-core');
 mkdirSync(join(root, 'shots'), { recursive: true });
-const shot = (page, n) => page.screenshot({ path: join(root, 'shots', n + '.png') });
 const url = pathToFileURL(join(root, 'dist', 'pocketstack.html')).href;
+// ENGINES=chromium,firefox,webkit (default: all three). CHROME=/path/to/chrome uses that Chrome for chromium; otherwise Playwright's own build.
+const ENGINES = (process.env.ENGINES || 'chromium,firefox,webkit').split(',');
+const results = [];
+for (const engine of ENGINES) {
+  const t0 = Date.now();
+  console.log('== ' + engine);
+  const type = pw[engine];
+  const exe = engine === 'chromium' ? process.env.CHROME : undefined;
+  const browser = await type.launch({ headless: true, ...(exe ? { executablePath: exe } : {}) });
+  // Firefox has no isMobile; everything else (touch, viewport, scale) is the same in every engine.
+  const mk = (o) => { const c = { ...o }; if (engine === 'firefox') delete c.isMobile; return browser.newContext(c); };
+  try { await runEngine(engine, browser, mk); results.push(engine + ' ok (' + browser.version() + ', ' + Math.round((Date.now() - t0) / 1000) + 's)'); }
+  finally { await browser.close(); }
+}
+console.log('verify ok: ' + results.join('; '));
 
-const browser = await chromium.launch({ executablePath: exe, headless: true });
-const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
+async function runEngine(engine, browser, mk) {
+const shot = (page, n) => engine === 'chromium' ? page.screenshot({ path: join(root, 'shots', n + '.png') }) : Promise.resolve();
+const ctx = await mk({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
 const page = await ctx.newPage();
 const errors = []; const requests = [];
 page.on('pageerror', (e) => errors.push(e.message));
 page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
 page.on('request', (r) => { if (!r.url().startsWith('file:') && !r.url().startsWith('data:') && !r.url().startsWith('blob:')) requests.push(r.url()); });
-page.on('dialog', (d) => d.accept(d.type() === 'prompt' ? 'Zed' : undefined));
+const nativeDialogs = [];
+page.on('dialog', (d) => { nativeDialogs.push(d.type()); d.dismiss(); }); // the app must use its own in-page dialogs
 
 await page.goto(url);
 await page.waitForSelector('.obj');
@@ -48,7 +63,8 @@ console.log('targets below 44px:', JSON.stringify(small));
 await page.click('#menuBtn'); await page.selectOption('#sampleSel', 'Tiny Adventure');
 assert.equal(await page.textContent('#title'), 'Tiny Adventure');
 await page.click('.o-button:has-text("Tell me your name")');
-assert.ok((await page.textContent('.o-text')).includes('Welcome, Zed'));
+await page.waitForSelector('#msgDlg[open]'); await page.fill('#msgInput', 'Zed'); await page.click('#msgOk');
+await page.waitForFunction(() => document.querySelector('.o-text').textContent.includes('Welcome, Zed'));
 await shot(page, '03-adventure');
 await page.click('.o-button:has-text("Take the cave path")');
 assert.equal(await page.textContent('#counter'), '2 / 4');
@@ -130,14 +146,14 @@ const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#expo
 const out = join(root, 'shots', 'exported.html'); await dl.saveAs(out);
 const html = readFileSync(out, 'utf8');
 assert.ok(html.includes('Tiny Adventure') && !html.includes('src="http'));
-const ctx2 = await browser.newContext({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
+const ctx2 = await mk({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
 const p2 = await ctx2.newPage(); p2.on('pageerror', (e) => errors.push('p2 ' + e.message));
 await p2.goto(pathToFileURL(out).href); await p2.waitForSelector('.obj');
 assert.equal(await p2.textContent('#title'), 'Tiny Adventure');
 assert.ok(await p2.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'overflow at 360');
 await shot(p2, '06-exported-360x640');
 // dark mode + reduced motion
-const ctx3 = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, colorScheme: 'dark', reducedMotion: 'reduce' });
+const ctx3 = await mk({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, colorScheme: 'dark', reducedMotion: 'reduce' });
 const p3 = await ctx3.newPage(); await p3.goto(url); await p3.waitForSelector('.obj');
 await p3.click('#nextBtn');
 assert.equal(await p3.evaluate(() => getComputedStyle(document.getElementById('stage')).animationName), 'none');
@@ -146,14 +162,14 @@ await shot(p3, '07-dark');
 // ---- Looks: every look at 390x844 (no sideways scroll, targets >= 44px, no console errors), one screenshot each ----
 const LOOKS = await page.evaluate(() => [...document.querySelectorAll('.look-tile')].map((b) => [b.dataset.lookId, b.querySelector('.pv-page').nextElementSibling.textContent]));
 assert.equal(LOOKS.length, 17, 'looks in the sheet');
-const ctx4 = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true, reducedMotion: 'reduce', colorScheme: 'light' });
+const ctx4 = await mk({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true, reducedMotion: 'reduce', colorScheme: 'light' });
 const p4 = await ctx4.newPage();
 p4.on('pageerror', (e) => errors.push('looks ' + e.message));
 p4.on('console', (m) => { if (m.type() === 'error') errors.push('looks ' + m.text()); });
-p4.on('dialog', (d) => d.accept());
+p4.on('dialog', (d) => { nativeDialogs.push(d.type()); d.dismiss(); });
 await p4.goto(url); await p4.waitForSelector('.obj');
 await p4.click('#menuBtn'); await p4.selectOption('#sampleSel', 'Reading Log');
-const lookDir = join(root, 'shots', 'looks'); mkdirSync(lookDir, { recursive: true });
+const lookDir = join(root, 'shots', engine === 'chromium' ? 'looks' : 'looks-' + engine); mkdirSync(lookDir, { recursive: true });
 const problems = async (p, label) => {
   const r = await p.evaluate(() => {
     const out = [];
@@ -199,7 +215,7 @@ await p4.click('#lookDlg .btn.primary');
 await p4.click('#menuBtn');
 const [dl4] = await Promise.all([p4.waitForEvent('download'), p4.click('#exportBtn')]);
 const out4 = join(lookDir, 'exported-neon.html'); await dl4.saveAs(out4);
-const ctx5 = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+const ctx5 = await mk({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 const p5 = await ctx5.newPage(); p5.on('pageerror', (e) => errors.push('p5 ' + e.message));
 await p5.goto(pathToFileURL(out4).href); await p5.waitForSelector('.obj');
 assert.equal(await p5.evaluate(() => document.documentElement.dataset.look), 'neon', 'friend sees the same look');
@@ -224,7 +240,42 @@ const audit = await auditContrast(browser, url, lookDefs);
 writeFileSync(join(root, 'shots', 'contrast.json'), JSON.stringify(audit.rows, null, 1));
 console.log('contrast: ' + audit.rows.length + ' look/scheme pairs, lowest body text ' + Math.min(...audit.rows.map((r) => r.body ?? 99)) + ':1');
 assert.deepEqual(audit.failures, [], 'text contrast below the limit');
-await browser.close();
+
+// ---- Browser quirks: storage that throws, in-app browsers without downloads, keyboard focus ----
+{
+  const cb = await mk({ viewport: { width: 390, height: 844 }, hasTouch: true });
+  await cb.addInitScript(() => { Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('denied', 'SecurityError'); } }); });
+  const pb = await cb.newPage(); pb.on('pageerror', (e) => errors.push('blocked-storage ' + e.message));
+  await pb.goto(url); await pb.waitForSelector('.obj');
+  assert.ok((await pb.textContent('#toast')).includes('Saving is off'), 'tells the user once that saving is off');
+  await pb.click('#nextBtn'); assert.equal(await pb.textContent('#counter'), '2 / 4', 'still works with blocked storage');
+  await cb.close();
+
+  const ua = 'Mozilla/5.0 (iPhone; CPU iPhone OS 16_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 [FBAN/FBIOS;FBAV/400.0]';
+  const ci = await mk({ viewport: { width: 390, height: 844 }, hasTouch: true, userAgent: ua, acceptDownloads: true });
+  await ci.addInitScript(() => { try { delete Navigator.prototype.share; delete Navigator.prototype.canShare; } catch (e) { /* ignore */ } try { navigator.share = undefined; navigator.canShare = undefined; } catch (e) { /* ignore */ } });
+  const pi = await ci.newPage(); pi.on('pageerror', (e) => errors.push('in-app ' + e.message));
+  await pi.goto(url); await pi.waitForSelector('.obj');
+  await pi.click('#menuBtn'); await pi.click('#exportBtn');
+  await pi.waitForSelector('#msgDlg[open] #msgLink');
+  assert.ok((await pi.getAttribute('#msgLink', 'href')).startsWith('blob:'), 'in-app: file link shown in the page');
+  assert.ok((await pi.textContent('#msgHint')).toLowerCase().includes('long-press'), 'in-app: long-press hint');
+  await pi.click('#msgOk');
+  // share sheet is used when the browser has one
+  await pi.evaluate(() => { navigator.canShare = () => true; navigator.share = (d) => { window.__shared = d.files[0].name; return Promise.resolve(); }; });
+  await pi.click('#menuBtn'); await pi.click('#exportJsonBtn');
+  await pi.waitForFunction(() => window.__shared);
+  assert.ok((await pi.evaluate(() => window.__shared)).endsWith('.stack.json'), 'in-app: share sheet with a File');
+  await ci.close();
+
+  const ck = await mk({ viewport: { width: 390, height: 844 } });
+  const pk = await ck.newPage(); await pk.goto(url); await pk.waitForSelector('.obj');
+  await pk.keyboard.press('Tab');
+  assert.notEqual(await pk.evaluate(() => { const e = document.activeElement; return e && e !== document.body ? getComputedStyle(e).outlineStyle : 'none'; }), 'none', 'keyboard focus is visible');
+  await pk.keyboard.press('ArrowRight');
+  await ck.close();
+}
+assert.deepEqual(nativeDialogs, [], 'native prompt/alert/confirm were used: ' + nativeDialogs.join(','));
 assert.deepEqual(requests, [], 'network requests: ' + requests.join(','));
 assert.deepEqual(errors, [], 'page errors');
-console.log('verify ok');
+}

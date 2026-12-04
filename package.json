@@ -17,10 +17,21 @@
   },
   "devDependencies": {
     "@types/node": "^18.19.130",
+    "browserslist": "^4.29.6",
     "fast-check": "^3.23.2",
+    "lightningcss": "^1.33.0",
     "typescript": "^5.9.3",
     "vite": "^5.4.21",
     "vite-plugin-singlefile": "^2.0.3",
     "vitest": "^2.1.9"
-  }
+  },
+  "browserslist": [
+    "chrome >= 90",
+    "edge >= 90",
+    "firefox >= 90",
+    "safari >= 14",
+    "ios_saf >= 14",
+    "samsung >= 15",
+    "and_chr >= 90"
+  ]
 }

@@ -2,7 +2,8 @@
 import { CARD_W, CARD_H, jsonForHtml, newObject, newStack, normalizeStack, parseStack, uid, type Card, type ObjectType, type Stack, type StackObject } from './format';
 import { SAMPLES } from './samples';
 import { DEFAULT_LOOK, LOOKS, SWATCHES, cleanTheme, lookById, onAccent, type Theme } from './themes';
-import { ScriptError, parseScript, runHandler, type Host, type HostRef, type Parsed } from './script';
+import { ScriptError, parseScript, runHandlerAsync, type Host, type HostRef, type Parsed } from './script';
+import { chooseExportRoute, createStore, detectExportEnv, installDialogShim, missingFeatures, readText, setViewportUnit, supportsFlexGap } from './compat';
 
 const PRISTINE = '<!DOCTYPE html>\n' + document.documentElement.outerHTML; // template for "Export HTML"
 const LS_KEY = 'pocketstack.v1';
@@ -14,23 +15,48 @@ const MIN_SIZE = 44;
 
 interface State {
   stack: Stack; cur: number; mode: 'play' | 'edit'; layer: 'card' | 'bg'; sel: string | null;
-  undo: string[]; redo: string[]; scale: number; embedded: boolean; depth: number;
-  edited: boolean; pendingGo: number | null;
+  undo: string[]; redo: string[]; scale: number; embedded: boolean;
+  edited: boolean;
 }
-const S: State = { stack: newStack(), cur: 0, mode: 'play', layer: 'card', sel: null, undo: [], redo: [], scale: 1, embedded: false, depth: 0, edited: false, pendingGo: null };
+const S: State = { stack: newStack(), cur: 0, mode: 'play', layer: 'card', sel: null, undo: [], redo: [], scale: 1, embedded: false, edited: false };
 
 // ---------- storage ----------
-function lsGet(k: string): string | null { try { return localStorage.getItem(k); } catch (e) { return null; } }
-function lsSet(k: string, v: string): boolean { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } }
+// localStorage can throw (Safari private mode, blocked cookies): the store then keeps everything in memory for this visit.
+const store = createStore(() => localStorage);
+const lsGet = (k: string): string | null => store.get(k);
+const lsSet = (k: string, v: string): boolean => store.set(k, v);
 let warnedSave = false;
 function persist() {
   if (S.embedded && !S.edited) return;
-  if (!lsSet(LS_KEY, JSON.stringify({ stack: S.stack, cur: S.cur })) && !warnedSave) { warnedSave = true; toast('Could not save in this browser. Use Export to keep your work.'); }
+  if (!lsSet(LS_KEY, JSON.stringify({ stack: S.stack, cur: S.cur })) && !warnedSave) { warnedSave = true; toast('Saving is off in this browser, so your work will be lost when you close the page. Use Menu > Export to keep it.', 9000); }
 }
 let toastTimer: ReturnType<typeof setTimeout> | undefined;
-function toast(msg: string): void {
+function toast(msg: string, ms = 3500): void {
   const t = $('toast'); t.textContent = msg; t.hidden = false;
-  clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 3500);
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, ms);
+}
+
+// ---------- in-page dialogs (replace prompt/alert/confirm, which in-app browsers block) ----------
+interface DlgOpts { text: string; input?: string; cancel?: boolean; ok?: string; link?: { href: string; name: string; label: string; hint: string } }
+let dlgQueue: Promise<unknown> = Promise.resolve();
+function uiDialog(o: DlgOpts): Promise<{ ok: boolean; value: string }> {
+  const show = () => new Promise<{ ok: boolean; value: string }>((resolve) => {
+    const d = $('msgDlg'), inp = $('msgInput'), form = $('msgForm');
+    $('msgText').textContent = o.text;
+    inp.hidden = o.input === undefined; inp.value = o.input || ''; inp.setAttribute('aria-label', o.text);
+    $('msgCancel').hidden = !o.cancel; $('msgOk').textContent = o.ok || (o.link ? 'Close' : 'OK');
+    const lw = $('msgLinkWrap'); lw.hidden = !o.link;
+    if (o.link) { const a = $('msgLink'); a.href = o.link.href; a.download = o.link.name; a.textContent = o.link.label; $('msgHint').textContent = o.link.hint; }
+    let result = { ok: false, value: '' };
+    const onSubmit = (e: Event) => { e.preventDefault(); result = { ok: true, value: inp.value }; d.close(); };
+    const onCancel = () => { result = { ok: false, value: '' }; d.close(); };
+    const onClose = () => { form.removeEventListener('submit', onSubmit); $('msgCancel').removeEventListener('click', onCancel); d.removeEventListener('close', onClose); resolve(result); };
+    form.addEventListener('submit', onSubmit); $('msgCancel').addEventListener('click', onCancel); d.addEventListener('close', onClose);
+    d.showModal();
+    (o.input !== undefined ? inp : $('msgOk')).focus();
+  });
+  const p = dlgQueue.then(show); dlgQueue = p; // one dialog at a time
+  return p;
 }
 
 // ---------- model helpers ----------
@@ -85,7 +111,7 @@ function makeObj(o: StackObject, interactive: boolean, dim: boolean): HTMLElemen
     bindDrag(w, o);
     if (S.sel === o.id) { const h = document.createElement('div'); h.className = 'handle'; bindResize(h, o, w); w.appendChild(h); }
   } else if (!editing && o.type === 'button') {
-    w.firstChild?.addEventListener('click', () => fire(o, 'mouseUp'));
+    w.firstChild?.addEventListener('click', () => void fire(o, 'mouseUp'));
   }
   return w;
 }
@@ -113,13 +139,13 @@ function render() {
 }
 
 // ---------- navigation ----------
-function goTo(i: number, dir?: number): void {
+function goTo(i: number, dir?: number, chain = 0): void {
   const n = S.stack.cards.length;
   S.cur = ((i % n) + n) % n; S.sel = null;
   persist(); render();
   const st = $('stage');
   if (dir) { st.classList.remove('slide-next', 'slide-prev'); void st.offsetWidth; st.classList.add(dir > 0 ? 'slide-next' : 'slide-prev'); }
-  if (S.mode === 'play') for (const o of allObjs().slice()) if (o.script) fire(o, 'openCard', true);
+  if (S.mode === 'play') for (const o of allObjs().slice()) if (o.script) void fire(o, 'openCard', true, chain);
 }
 const nav = (d: number) => goTo(S.cur + d, d);
 
@@ -136,7 +162,7 @@ function beep() {
   } catch (e) { /* audio unavailable */ }
 }
 
-function makeHost(me: StackObject): Host {
+function makeHost(me: StackObject, run: { go: number | null }): Host {
   const find = (ref: HostRef): StackObject => {
     if ('me' in ref) return me;
     const n = String(ref.name).toLowerCase();
@@ -165,26 +191,26 @@ function makeHost(me: StackObject): Host {
         else if (Number.isInteger(Number(arg)) && Number(arg) >= 1 && Number(arg) <= n) i = Number(arg) - 1;
         else throw new ScriptError('There is no card "' + arg + '"');
       }
-      S.pendingGo = i;
+      run.go = i;
     },
     beep,
-    ask(q) { const r = window.prompt(q, ''); return r === null ? '' : r; },
-    answer(m) { window.alert(m); },
+    ask: (q) => uiDialog({ text: q, input: '', cancel: true }).then((r) => (r.ok ? r.value : '')),
+    answer: (m) => uiDialog({ text: m }).then(() => undefined),
     cardCount: () => S.stack.cards.length,
   };
 }
 
-function fire(o: StackObject, name: string, quiet?: boolean): void {
-  if (!o.script || S.depth > 8) return;
+const MAX_CHAIN = 8; // a script that goes to a card whose script goes back, forever, stops here
+async function fire(o: StackObject, name: string, quiet?: boolean, chain = 0): Promise<void> {
+  if (!o.script || chain > MAX_CHAIN) return;
   const p = parsed(o.script);
   if (p.errors.length) { if (!quiet) toast(o.name + ': ' + p.errors[0].msg + (p.errors[0].msg.startsWith('Line') ? '' : ' (line ' + p.errors[0].line + ')')); return; }
   if (!p.handlers[name.toLowerCase()]) return;
-  S.depth++; S.pendingGo = null;
-  try { runHandler(p, name, makeHost(o), S.stack.vars); }
+  const run: { go: number | null } = { go: null };
+  try { await runHandlerAsync(p, name, makeHost(o, run), S.stack.vars); }
   catch (e) { if (e instanceof ScriptError) toast(o.name + ': ' + e.message); else throw e; }
-  finally { S.depth--; }
-  const go = S.pendingGo; S.pendingGo = null; S.edited = true;
-  if (go !== null && go !== undefined) goTo(go, go >= S.cur ? 1 : -1); else { persist(); render(); }
+  S.edited = true;
+  if (run.go !== null) goTo(run.go, run.go >= S.cur ? 1 : -1, chain + 1); else { persist(); render(); }
 }
 
 // ---------- edit gestures ----------
@@ -345,10 +371,27 @@ const reid = (c: Card): Card => { c.id = uid('c'); c.objects.forEach((o) => { o.
 function loadStack(stack: Stack, cur = 0): void {
   pushUndo(snapshot()); S.stack = stack; S.cur = cur || 0; S.sel = null; S.edited = true; if (stack.theme) setTheme(stack.theme); persist(); render();
 }
-function download(name: string, text: string, type: string): void {
+// Save a file in whatever way this browser can: download link, then the share sheet with a File, then a link in the page to long-press.
+function saveFile(name: string, text: string, type: string): void {
+  let file: File | null = null;
+  try { file = new File([text], name, { type }); } catch (e) { file = null; }
+  const route = chooseExportRoute(detectExportEnv(window, file));
+  if (route === 'share' && file) {
+    navigator.share({ files: [file], title: S.stack.name }).catch((e: Error) => { if (e && e.name !== 'AbortError') showSaveLink(name, text, type); });
+    return;
+  }
+  if (route === 'download') {
+    const url = URL.createObjectURL(new Blob([text], { type }));
+    const a = document.createElement('a'); a.href = url; a.download = name; a.hidden = true; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    return;
+  }
+  showSaveLink(name, text, type);
+}
+function showSaveLink(name: string, text: string, type: string): void {
   const url = URL.createObjectURL(new Blob([text], { type }));
-  const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 2000);
+  void uiDialog({ text: 'Your file "' + name + '" is ready.', link: { href: url, name, label: 'Open ' + name, hint: 'This browser cannot save files by itself. Long-press the button above and choose "Download link" or "Save link", or open it and use the browser\'s Share or Save option.' } })
+    .then(() => { setTimeout(() => URL.revokeObjectURL(url), 1000); });
 }
 const slug = () => (S.stack.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'stack');
 function exportHtml() {
@@ -373,19 +416,19 @@ $('stackName').addEventListener('change', () => mutate(() => { S.stack.name = $(
 $('addCardBtn').addEventListener('click', () => { closeMenu(); mutate(() => { const c = { id: uid('c'), name: 'Card ' + (S.stack.cards.length + 1), bg: card().bg, objects: [] }; S.stack.cards.splice(S.cur + 1, 0, c); S.cur++; S.sel = null; }); });
 $('dupCardBtn').addEventListener('click', () => { closeMenu(); mutate(() => { const c = reid(clone(card())); c.name = card().name + ' copy'; S.stack.cards.splice(S.cur + 1, 0, c); S.cur++; S.sel = null; }); });
 $('delCardBtn').addEventListener('click', () => { if (S.stack.cards.length < 2) return; closeMenu(); mutate(() => { S.stack.cards.splice(S.cur, 1); S.cur = Math.min(S.cur, S.stack.cards.length - 1); S.sel = null; }); toast('Card deleted. Undo is in the tool bar.'); });
-$('renCardBtn').addEventListener('click', () => { const n = window.prompt('Card name', card().name); if (n !== null) { closeMenu(); mutate(() => { card().name = n.trim(); }); } });
+$('renCardBtn').addEventListener('click', () => { void uiDialog({ text: 'Card name', input: card().name, cancel: true }).then((r) => { if (r.ok) { closeMenu(); mutate(() => { card().name = r.value.trim(); }); } }); });
 $('moveLBtn').addEventListener('click', () => { if (S.cur > 0) { closeMenu(); mutate(() => { const [c] = S.stack.cards.splice(S.cur, 1); S.stack.cards.splice(--S.cur, 0, c); }); } });
 $('moveRBtn').addEventListener('click', () => { if (S.cur < S.stack.cards.length - 1) { closeMenu(); mutate(() => { const [c] = S.stack.cards.splice(S.cur, 1); S.stack.cards.splice(++S.cur, 0, c); }); } });
 $('bgSel').addEventListener('change', () => { closeMenu(); mutate(() => { card().bg = $('bgSel').value; S.sel = null; }); });
 $('addBgBtn').addEventListener('click', () => { closeMenu(); mutate(() => { const b = { id: uid('b'), name: 'Background ' + (S.stack.backgrounds.length + 1), objects: [] }; S.stack.backgrounds.push(b); card().bg = b.id; S.sel = null; }); });
-$('renBgBtn').addEventListener('click', () => { const n = window.prompt('Background name', bg().name); if (n !== null) { closeMenu(); mutate(() => { bg().name = n.trim() || 'Background'; }); } });
-$('newBtn').addEventListener('click', () => { if (window.confirm('Start a new empty stack? You can undo this.')) { closeMenu(); loadStack(newStack('My Stack')); } });
-$('exportBtn').addEventListener('click', () => { download(slug() + '.html', exportHtml(), 'text/html'); closeMenu(); toast('Saved ' + slug() + '.html. Send that one file to a friend.'); });
-$('exportJsonBtn').addEventListener('click', () => { S.stack.theme = { ...theme }; download(slug() + '.stack.json', JSON.stringify(S.stack, null, 1), 'application/json'); closeMenu(); toast('Saved ' + slug() + '.stack.json'); });
+$('renBgBtn').addEventListener('click', () => { void uiDialog({ text: 'Background name', input: bg().name, cancel: true }).then((r) => { if (r.ok) { closeMenu(); mutate(() => { bg().name = r.value.trim() || 'Background'; }); } }); });
+$('newBtn').addEventListener('click', () => { void uiDialog({ text: 'Start a new empty stack? You can undo this.', cancel: true, ok: 'Start new' }).then((r) => { if (r.ok) { closeMenu(); loadStack(newStack('My Stack')); } }); });
+$('exportBtn').addEventListener('click', () => { closeMenu(); saveFile(slug() + '.html', exportHtml(), 'text/html'); toast('Exporting ' + slug() + '.html. Send that one file to a friend.'); });
+$('exportJsonBtn').addEventListener('click', () => { S.stack.theme = { ...theme }; closeMenu(); saveFile(slug() + '.stack.json', JSON.stringify(S.stack, null, 1), 'application/json'); toast('Exporting ' + slug() + '.stack.json'); });
 $('importBtn').addEventListener('click', () => $('importFile').click());
 $('importFile').addEventListener('change', () => {
   const f = $('importFile').files[0]; if (!f) return;
-  f.text().then((t: string) => { loadStack(parseStack(t)); closeMenu(); toast('Imported "' + S.stack.name + '"'); }).catch((e: Error) => toast(e.message)).finally(() => { $('importFile').value = ''; });
+  readText(f).then((t: string) => { loadStack(parseStack(t)); closeMenu(); toast('Imported "' + S.stack.name + '"'); }).catch((e: Error) => toast(e.message)).finally(() => { $('importFile').value = ''; });
 });
 (function shareSetup() {
   try { if (navigator.canShare && navigator.canShare({ files: [new File(['x'], 'x.html', { type: 'text/html' })] })) $('shareBtn').hidden = false; } catch (e) { /* no share */ }
@@ -410,8 +453,11 @@ function schemeFor(look: string): 'light' | 'dark' {
 }
 function paint(el: HTMLElement, t: Theme): void {
   el.dataset.look = t.look; el.dataset.scheme = schemeFor(t.look);
-  if (t.accent) { el.style.setProperty('--accent', t.accent); el.style.setProperty('--on-accent', onAccent(t.accent)); }
-  else { el.style.removeProperty('--accent'); el.style.removeProperty('--on-accent'); }
+  if (t.accent) {
+    const n = parseInt(t.accent.slice(1), 16);
+    el.style.setProperty('--accent', t.accent); el.style.setProperty('--on-accent', onAccent(t.accent));
+    el.style.setProperty('--accent-rgb', ((n >> 16) & 255) + ', ' + ((n >> 8) & 255) + ', ' + (n & 255)); // for the rgba() fallback of color-mix()
+  } else { el.style.removeProperty('--accent'); el.style.removeProperty('--on-accent'); el.style.removeProperty('--accent-rgb'); }
 }
 function setTheme(t: Theme): void {
   theme = cleanTheme(t) || { look: DEFAULT_LOOK };
@@ -453,7 +499,10 @@ function buildLookSheet(): void {
   $('customColor').addEventListener('input', () => chooseTheme({ look: theme.look, accent: $('customColor').value }));
   $('resetColor').addEventListener('click', () => chooseTheme({ look: theme.look }));
   $('lookBtn').addEventListener('click', () => { closeMenu(); $('lookDlg').showModal(); });
-  if (darkQuery) darkQuery.addEventListener('change', () => setTheme(theme));
+  if (darkQuery) {
+    const again = () => setTheme(theme);
+    if (typeof darkQuery.addEventListener === 'function') darkQuery.addEventListener('change', again); else if (typeof darkQuery.addListener === 'function') darkQuery.addListener(again); // Safari 13/14
+  }
 }
 function applyMode(t: string | null): void {
   if (t === 'light' || t === 'dark') root.dataset.theme = t; else delete root.dataset.theme;
@@ -467,6 +516,13 @@ $('themeBtn').addEventListener('click', () => {
 
 // ---------- boot ----------
 (function boot() {
+  const missing = missingFeatures(window);
+  if (missing.length) { $('unsupportedList').textContent = missing.join(', '); $('unsupported').hidden = false; return; }
+  installDialogShim(document);
+  if (!supportsFlexGap(document)) root.classList.add('no-flex-gap');
+  setViewportUnit(window);
+  window.addEventListener('resize', () => setViewportUnit(window)); window.addEventListener('orientationchange', () => setViewportUnit(window));
+  if (!store.persistent) toast('Saving is off in this browser (private mode or blocked storage). Your work stays only until you close the page. Use Menu > Export to keep it.', 9000);
   buildLookSheet();
   try { theme = cleanTheme(JSON.parse(lsGet(LS_LOOK) || 'null')) || theme; } catch (e) { /* bad saved look: keep default */ }
   applyMode(lsGet(LS_THEME) || 'auto');
@@ -481,5 +537,6 @@ $('themeBtn').addEventListener('click', () => {
   S.cur = Math.max(0, Math.min(cur, S.stack.cards.length - 1));
   render();
   if (typeof ResizeObserver !== 'undefined') new ResizeObserver(fit).observe($('wrap')); else window.addEventListener('resize', fit);
-  for (const o of allObjs()) if (o.script) fire(o, 'openCard', true);
+  for (const o of allObjs()) if (o.script) void fire(o, 'openCard', true);
+  (window as unknown as { __psReady: boolean }).__psReady = true;
 })();

@@ -9,6 +9,11 @@
 <link rel="stylesheet" href="./looks.css">
 </head>
 <body>
+<div id="unsupported" class="unsupported" role="alert" hidden>
+  <h1>This browser cannot open PocketStack</h1>
+  <p>Please open this file in a recent Chrome, Edge, Firefox, Safari or Samsung Internet. <span id="unsupportedList"></span></p>
+</div>
+<noscript><p class="unsupported" style="display:block">PocketStack needs JavaScript. Please turn it on, or open this file in another browser.</p></noscript>
 <header class="bar">
   <div class="title" id="title">PocketStack</div>
   <button class="btn" id="modeBtn" type="button" aria-pressed="false">Edit</button>
@@ -102,8 +107,22 @@
     <button class="btn primary" type="submit" id="pDone">Done</button>
   </div>
 </form></dialog>
+<dialog id="msgDlg" aria-labelledby="msgH"><form method="dialog" id="msgForm">
+  <div class="dlg-head" id="msgH">PocketStack</div>
+  <div class="dlg-body">
+    <p id="msgText" class="msg"></p>
+    <input type="text" id="msgInput" maxlength="500" autocomplete="off" hidden>
+    <div id="msgLinkWrap" hidden><a class="btn primary" id="msgLink" href="#" target="_blank" rel="noopener"></a><p class="help" id="msgHint"></p></div>
+  </div>
+  <div class="dlg-foot"><button class="btn" type="button" id="msgCancel" hidden>Cancel</button><button class="btn primary" type="submit" id="msgOk">OK</button></div>
+</form></dialog>
 <input type="file" id="importFile" accept=".json,application/json" hidden>
 
+<script nomodule>document.getElementById('unsupported').hidden = false;</script>
+<script>
+// If the app script did not start (a browser too old for it), say so instead of showing a blank page.
+setTimeout(function () { if (!window.__psReady) document.getElementById('unsupported').hidden = false; }, 4000);
+</script>
 <script type="application/json" id="stack-data">null</script>
 <script type="module" src="./app.ts"></script>
 </body>

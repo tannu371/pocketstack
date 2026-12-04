@@ -17,9 +17,11 @@
 html, body { margin: 0; height: 100%; }
 body {
   background: var(--page-bg); background-size: var(--page-size); color: var(--ink); font: 16px/1.4 var(--font-ui);
-  display: flex; flex-direction: column; height: 100dvh; overflow: hidden; overscroll-behavior: none;
+  display: flex; flex-direction: column; height: 100vh; height: calc(var(--vh, 1vh) * 100); height: 100dvh; overflow: hidden; overscroll-behavior: none;
   -webkit-tap-highlight-color: transparent;
 }
+:focus { outline: 3px solid var(--focus); outline-offset: 2px; } /* Safari < 15.4 has no :focus-visible */
+:focus:not(:focus-visible) { outline: none; }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 [hidden] { display: none !important; }
 
@@ -100,12 +102,12 @@ body {
 }
 dialog {
   background: var(--dlg-fill); color: var(--ink); border: var(--border); border-radius: var(--radius-lg);
-  box-shadow: var(--dlg-shadow); padding: 0; width: min(94vw, 460px); max-height: 92dvh;
+  box-shadow: var(--dlg-shadow); padding: 0; width: min(94vw, 460px); max-height: 92vh; max-height: calc(var(--vh, 1vh) * 92); max-height: 92dvh;
   -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
 }
 dialog::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: var(--corners); }
 dialog::backdrop { background: rgba(0, 0, 0, .5); }
-dialog form { display: flex; flex-direction: column; max-height: 92dvh; }
+dialog form { display: flex; flex-direction: column; max-height: 92vh; max-height: calc(var(--vh, 1vh) * 92); max-height: 92dvh; }
 .dlg-head { padding: 10px 14px; border-bottom: var(--bar-line); font: 700 14px var(--font-title); letter-spacing: var(--title-ls); text-transform: var(--title-tx); background: var(--bar-fill); color: var(--bar-ink); border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
 .dlg-body { padding: 12px 14px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
 .dlg-foot { padding: 10px 14px; border-top: var(--bar-line); display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
@@ -142,3 +144,21 @@ textarea.code { font: 15px/1.4 var(--font-mono); min-height: 150px; resize: vert
 .swatches { display: flex; flex-wrap: wrap; gap: 8px; }
 .swatch { width: var(--touch); height: var(--touch); padding: 0; border-radius: 50%; border: 3px solid var(--edge); cursor: pointer; font: 700 20px/1 var(--font-ui); }
 .swatch[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--dlg-fill), 0 0 0 6px var(--focus); }
+
+/* In-page message dialog and the <dialog> shim for browsers without it */
+.msg { margin: 0; font-size: 16px; overflow-wrap: anywhere; white-space: pre-wrap; }
+#msgDlg { z-index: 101; }
+dialog:not([open]) { display: none; }
+dialog.ps-modal { position: fixed; top: 50%; left: 50%; margin: 0; transform: translate(-50%, -50%); z-index: 100; box-shadow: var(--dlg-shadow), 0 0 0 100vmax rgba(0, 0, 0, .5); }
+.unsupported { position: fixed; left: 0; top: 0; right: 0; z-index: 1000; padding: 16px; margin: 0; background: #fff3cd; color: #3b2f00; font: 16px/1.4 system-ui, sans-serif; }
+.unsupported h1 { font-size: 18px; margin: 0 0 6px; }
+.unsupported p { margin: 0; }
+/* Flex gap is missing before Safari 14.1: space with margins instead (root gets .no-flex-gap) */
+.no-flex-gap .bar > * + *, .no-flex-gap .dlg-foot > * + * { margin-left: var(--space); }
+.no-flex-gap .btn > * + * { margin-left: 6px; }
+.no-flex-gap .row, .no-flex-gap .swatches { margin: -4px; }
+.no-flex-gap .row > *, .no-flex-gap .swatches > * { margin: 4px; }
+.no-flex-gap .dlg-body > * + * { margin-top: 10px; }
+.no-flex-gap label > * + * { margin-top: 3px; }
+.no-flex-gap label.inline > * + * { margin-top: 0; margin-left: 8px; }
+.no-flex-gap .look-tile > * + * { margin-top: 4px; }
