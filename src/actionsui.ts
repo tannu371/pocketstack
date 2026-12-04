@@ -1,6 +1,7 @@
 // The Actions area of the Props dialog: step cards a person edits, written as a script behind the scenes.
 // The model and the script writer are in actions.ts. See .kiro/specs/actions-builder/design.md.
 import { icon, makeChoice, type Choice, type ChoiceHost, type ChoiceOption } from './choice';
+import { canAutofocus, makeSearchBox, rankItems, type SearchBox } from './stepsearch';
 import { counterLabel, counterName, scriptToSteps, stepWords, stepsToScript, type ActionEvent, type Cond, type CondOp, type Dir, type Obj, type ObjKind, type Step, type Value } from './actions';
 
 export interface ActionsCtx {
@@ -27,7 +28,7 @@ const I = {
 const KIND_ICON: Record<string, string> = { button: I.button, field: I.field, text: I.text, image: I.image, me: I.me };
 const KIND_WORD: Record<string, string> = { button: 'Button', field: 'Field', text: 'Text', image: 'Picture' };
 
-interface Kind { id: string; group: string; label: string; hint: string; icon: string; make(): Step }
+interface Kind { id: string; group: string; label: string; hint: string; icon: string; syn: string[]; make(): Step }
 export function makeActionsEditor(ctx: ActionsCtx, area: HTMLElement, ta: HTMLTextAreaElement, onText: () => void): ActionsEditor {
   let event: ActionEvent = 'mouseUp';
   let steps: Step[] = [];
@@ -55,7 +56,7 @@ export function makeActionsEditor(ctx: ActionsCtx, area: HTMLElement, ta: HTMLTe
 
   // ----- small editors -----
   const choice = (label: string, options: ChoiceOption[], value: string, onChange: (v: string, c: Choice) => void, fk: string, variant?: 'segmented'): HTMLElement => {
-    const c: Choice = makeChoice({ label, options, value, variant, host: ctx.host, onChange: (v) => onChange(v, c) });
+    const c: Choice = makeChoice({ label, options, value, variant, host: ctx.host, search: true, onChange: (v) => onChange(v, c) });
     choices.push(c); const w = mk('div', 'act-pick'); w.dataset.fk = fk; w.appendChild(c.el); return w;
   };
   const objKey = (o: Obj) => (o.kind === 'me' ? 'me' : o.kind + '|' + o.name);
@@ -194,62 +195,92 @@ const WITH_ALL: Value['t'][] = ['text', 'num', 'field', 'counter', 'allfields'];
   // ----- the sheet of steps -----
   const g = (id: string) => ({ move: 'Move around', show: 'Show and hide', change: 'Change things', mem: 'Remember', talk: 'Ask and tell', share: 'Share and open', decide: 'Decide', rep: 'Repeat' })[id] as string;
   const KINDS: Kind[] = [
-    { id: 'go-next', group: g('move'), label: 'Go to the next card', hint: 'After the last card it wraps to the first.', icon: I.next, make: () => ({ k: 'go', dir: 'next' }) },
-    { id: 'go-prev', group: g('move'), label: 'Go to the previous card', hint: 'Back one card.', icon: I.prev, make: () => ({ k: 'go', dir: 'prev' }) },
-    { id: 'go-first', group: g('move'), label: 'Go to the first card', hint: 'Jump to the start.', icon: I.first, make: () => ({ k: 'go', dir: 'first' }) },
-    { id: 'go-last', group: g('move'), label: 'Go to the last card', hint: 'Jump to the end.', icon: I.last, make: () => ({ k: 'go', dir: 'last' }) },
-    { id: 'goCard', group: g('move'), label: 'Go to a chosen card', hint: 'Pick one of your cards.', icon: I.card, make: () => ({ k: 'goCard', card: { t: 'text', v: ctx.cards()[0] || '' } }) },
-    { id: 'show', group: g('show'), label: 'Show something', hint: 'Make a hidden thing appear.', icon: I.show, make: () => ({ k: 'show', obj: otherObj() }) },
-    { id: 'hide', group: g('show'), label: 'Hide something', hint: 'Make a thing disappear.', icon: I.hide, make: () => ({ k: 'hide', obj: otherObj() }) },
-    { id: 'setText', group: g('change'), label: 'Set the text of something', hint: 'Change the words on a button, text or field.', icon: I.text, make: () => { const f = firstField(); return { k: 'setText', obj: f ? { kind: 'field', name: f.name } : { kind: 'me' }, value: { t: 'text', v: 'Hello' } }; } },
-    { id: 'remember', group: g('mem'), label: 'Remember a number or words', hint: 'Keep it in a counter.', icon: I.mem, make: () => ({ k: 'remember', counter: firstCounter(), value: { t: 'num', v: 0 } }) },
-    { id: 'addTo', group: g('mem'), label: 'Add a number to a counter', hint: 'Count up, or add a field.', icon: I.add, make: () => ({ k: 'addTo', counter: firstCounter(), value: { t: 'num', v: 1 } }) },
-    { id: 'answer', group: g('talk'), label: 'Show a message', hint: 'A small box with your words.', icon: I.msg, make: () => ({ k: 'answer', value: { t: 'text', v: 'Hello!' } }) },
-    { id: 'ask', group: g('talk'), label: 'Ask a question', hint: 'The person types an answer.', icon: I.ask, make: () => ({ k: 'ask', question: { t: 'text', v: 'What is your name?' }, keep: { kind: 'counter', name: 'answer' } }) },
-    { id: 'beep', group: g('talk'), label: 'Play a beep', hint: 'A short sound.', icon: I.beep, make: () => ({ k: 'beep' }) },
-    { id: 'copy', group: g('share'), label: 'Copy my answers to the clipboard', hint: 'Copy words, a field or all fields so they can be pasted.', icon: I.copy, make: () => ({ k: 'copy', value: { t: 'allfields' } }) },
-    { id: 'openLink', group: g('share'), label: 'Open a web link', hint: 'Asks before it opens. Starts with https://', icon: I.link, make: () => ({ k: 'openLink', url: { t: 'text', v: 'https://' } }) },
-    { id: 'if', group: g('decide'), label: 'If ... then ... otherwise', hint: 'Do different things depending on a value.', icon: I.iff, make: () => ({ k: 'if', cond: { left: { t: 'counter', name: firstCounter() }, op: 'more', right: { t: 'num', v: 0 } } as Cond, then: [], else: [] }) },
-    { id: 'repeat', group: g('rep'), label: 'Repeat a number of times', hint: 'Do the same steps again and again.', icon: I.rep, make: () => ({ k: 'repeat', count: { t: 'num', v: 3 }, body: [] }) },
+    { id: 'go-next', group: g('move'), label: 'Go to the next card', hint: 'After the last card it wraps to the first.', icon: I.next, syn: ['next', 'forward', 'skip', 'advance'], make: () => ({ k: 'go', dir: 'next' }) },
+    { id: 'go-prev', group: g('move'), label: 'Go to the previous card', hint: 'Back one card.', icon: I.prev, syn: ['back', 'previous', 'before', 'return'], make: () => ({ k: 'go', dir: 'prev' }) },
+    { id: 'go-first', group: g('move'), label: 'Go to the first card', hint: 'Jump to the start.', icon: I.first, syn: ['start', 'beginning', 'home', 'top'], make: () => ({ k: 'go', dir: 'first' }) },
+    { id: 'go-last', group: g('move'), label: 'Go to the last card', hint: 'Jump to the end.', icon: I.last, syn: ['end', 'finish', 'final'], make: () => ({ k: 'go', dir: 'last' }) },
+    { id: 'goCard', group: g('move'), label: 'Go to a chosen card', hint: 'Pick one of your cards.', icon: I.card, syn: ['jump', 'open card', 'page', 'choose'], make: () => ({ k: 'goCard', card: { t: 'text', v: ctx.cards()[0] || '' } }) },
+    { id: 'show', group: g('show'), label: 'Show something', hint: 'Make a hidden thing appear.', icon: I.show, syn: ['appear', 'reveal', 'unhide', 'visible'], make: () => ({ k: 'show', obj: otherObj() }) },
+    { id: 'hide', group: g('show'), label: 'Hide something', hint: 'Make a thing disappear.', icon: I.hide, syn: ['disappear', 'vanish', 'conceal', 'invisible'], make: () => ({ k: 'hide', obj: otherObj() }) },
+    { id: 'setText', group: g('change'), label: 'Set the text of something', hint: 'Change the words on a button, text or field.', icon: I.text, syn: ['write', 'change', 'label', 'fill', 'rename'], make: () => { const f = firstField(); return { k: 'setText', obj: f ? { kind: 'field', name: f.name } : { kind: 'me' }, value: { t: 'text', v: 'Hello' } }; } },
+    { id: 'remember', group: g('mem'), label: 'Remember a number or words', hint: 'Keep it in a counter.', icon: I.mem, syn: ['store', 'save', 'keep', 'put', 'set'], make: () => ({ k: 'remember', counter: firstCounter(), value: { t: 'num', v: 0 } }) },
+    { id: 'addTo', group: g('mem'), label: 'Add a number to a counter', hint: 'Count up, or add a field.', icon: I.add, syn: ['plus', 'increase', 'score', 'count', 'total'], make: () => ({ k: 'addTo', counter: firstCounter(), value: { t: 'num', v: 1 } }) },
+    { id: 'answer', group: g('talk'), label: 'Show a message', hint: 'A small box with your words.', icon: I.msg, syn: ['say', 'alert', 'tell', 'popup', 'notice'], make: () => ({ k: 'answer', value: { t: 'text', v: 'Hello!' } }) },
+    { id: 'ask', group: g('talk'), label: 'Ask a question', hint: 'The person types an answer.', icon: I.ask, syn: ['question', 'prompt', 'input', 'type', 'name'], make: () => ({ k: 'ask', question: { t: 'text', v: 'What is your name?' }, keep: { kind: 'counter', name: 'answer' } }) },
+    { id: 'beep', group: g('talk'), label: 'Play a beep', hint: 'A short sound.', icon: I.beep, syn: ['sound', 'noise', 'audio', 'ping'], make: () => ({ k: 'beep' }) },
+    { id: 'copy', group: g('share'), label: 'Copy my answers to the clipboard', hint: 'Copy words, a field or all fields so they can be pasted.', icon: I.copy, syn: ['clipboard', 'share', 'paste', 'answers'], make: () => ({ k: 'copy', value: { t: 'allfields' } }) },
+    { id: 'openLink', group: g('share'), label: 'Open a web link', hint: 'Asks before it opens. Starts with https://', icon: I.link, syn: ['url', 'website', 'browse', 'web', 'address'], make: () => ({ k: 'openLink', url: { t: 'text', v: 'https://' } }) },
+    { id: 'if', group: g('decide'), label: 'If ... then ... otherwise', hint: 'Do different things depending on a value.', icon: I.iff, syn: ['else', 'condition', 'check', 'when', 'compare'], make: () => ({ k: 'if', cond: { left: { t: 'counter', name: firstCounter() }, op: 'more', right: { t: 'num', v: 0 } } as Cond, then: [], else: [] }) },
+    { id: 'repeat', group: g('rep'), label: 'Repeat a number of times', hint: 'Do the same steps again and again.', icon: I.rep, syn: ['loop', 'again', 'times', 'many'], make: () => ({ k: 'repeat', count: { t: 'num', v: 3 }, body: [] }) },
   ];
-  interface Recipe { label: string; hint: string; icon: string; need?: string; make(): Step[] }
+  interface Recipe { label: string; hint: string; icon: string; syn: string[]; need?: string; make(): Step[] }
   const RECIPES: Recipe[] = [
-    { label: 'Count up each tap', hint: 'Adds 1 to a counter and shows it.', icon: I.count, make: () => { const c = firstCounter(); return [{ k: 'addTo', counter: c, value: { t: 'num', v: 1 } }, { k: 'answer', value: { t: 'counter', name: c } }]; } },
-    { label: 'Go to the next card', hint: 'One step.', icon: I.next, make: () => [{ k: 'go', dir: 'next' }] },
-    { label: 'Show a message', hint: 'A box with your words.', icon: I.msg, make: () => [{ k: 'answer', value: { t: 'text', v: 'Hello!' } }] },
-    { label: 'Copy all answers', hint: 'Copies every field on this card as lines of text.', icon: I.copy, make: () => [{ k: 'copy', value: { t: 'allfields' } }] },
-    { label: 'Clear a field', hint: 'Empties the first field.', icon: I.clear, need: 'Add a field to this card first.', make: () => { const f = firstField() as { name: string }; return [{ k: 'setText', obj: { kind: 'field', name: f.name }, value: { t: 'text', v: '' } }]; } },
-    { label: 'Add the number in a field to a total', hint: 'Reads the first field and adds it.', icon: I.total, need: 'Add a field to this card first.', make: () => { const f = firstField() as { name: string }; return [{ k: 'addTo', counter: 'total', value: { t: 'field', name: f.name } }]; } },
+    { label: 'Count up each tap', hint: 'Adds 1 to a counter and shows it.', icon: I.count, syn: ['counter', 'increase', 'score', 'tally'], make: () => { const c = firstCounter(); return [{ k: 'addTo', counter: c, value: { t: 'num', v: 1 } }, { k: 'answer', value: { t: 'counter', name: c } }]; } },
+    { label: 'Go to the next card', hint: 'One step.', icon: I.next, syn: ['next', 'forward', 'skip'], make: () => [{ k: 'go', dir: 'next' }] },
+    { label: 'Show a message', hint: 'A box with your words.', icon: I.msg, syn: ['say', 'alert', 'tell', 'hello'], make: () => [{ k: 'answer', value: { t: 'text', v: 'Hello!' } }] },
+    { label: 'Copy all answers', hint: 'Copies every field on this card as lines of text.', icon: I.copy, syn: ['clipboard', 'share', 'fields'], make: () => [{ k: 'copy', value: { t: 'allfields' } }] },
+    { label: 'Clear a field', hint: 'Empties the first field.', icon: I.clear, syn: ['empty', 'erase', 'reset', 'blank'], need: 'Add a field to this card first.', make: () => { const f = firstField() as { name: string }; return [{ k: 'setText', obj: { kind: 'field', name: f.name }, value: { t: 'text', v: '' } }]; } },
+    { label: 'Add the number in a field to a total', hint: 'Reads the first field and adds it.', icon: I.total, syn: ['sum', 'plus', 'total', 'add up'], need: 'Add a field to this card first.', make: () => { const f = firstField() as { name: string }; return [{ k: 'addTo', counter: 'total', value: { t: 'field', name: f.name } }]; } },
   ];
-  let sheet: HTMLDialogElement | null = null; let sheetBody: HTMLElement;
+  let sheet: HTMLDialogElement | null = null; let sheetBody: HTMLElement; let sbox: SearchBox; let sheetGo: (query: string) => void = () => {}; let sheetFirst: () => void = () => {};
   function buildSheet() {
     const d = mk('dialog', 'pick act-sheet'); d.setAttribute('aria-label', 'Add a step');
-    sheetBody = mk('div', 'pick-list'); sheetBody.setAttribute('role', 'group'); sheetBody.setAttribute('aria-label', 'Steps you can add');
+    sheetBody = mk('div', 'pick-list'); sheetBody.id = 'actSheetList'; sheetBody.setAttribute('role', 'group'); sheetBody.setAttribute('aria-label', 'Steps you can add');
+    sbox = makeSearchBox({
+      label: 'Search steps', listId: 'actSheetList', onInput: (t) => sheetGo(t), onEnter: () => sheetFirst(),
+      onDown: () => { const f = d.querySelector<HTMLElement>('.act-opt:not(:disabled)'); if (f) f.focus(); }, onEscape: () => false,
+    });
     const foot = mk('div', 'act-sheet-foot'); const cancel = mk('button', 'btn'); cancel.type = 'button'; cancel.textContent = 'Cancel'; cancel.addEventListener('click', () => d.close()); foot.appendChild(cancel);
-    d.append(mk('div', 'pick-head', 'Add a step'), sheetBody, foot); document.body.appendChild(d); ctx.wire(d); sheet = d;
+    d.append(mk('div', 'pick-head', 'Add a step'), sbox.el, sheetBody, foot); document.body.appendChild(d); ctx.wire(d); sheet = d;
     d.addEventListener('keydown', (e) => {
       const ev = e as KeyboardEvent; if (ev.key !== 'ArrowDown' && ev.key !== 'ArrowUp') return;
-      const bs = Array.from(d.querySelectorAll<HTMLButtonElement>('.act-opt:not(:disabled)')); const i = bs.indexOf(document.activeElement as HTMLButtonElement); if (i < 0) return;
-      ev.preventDefault(); bs[(i + (ev.key === 'ArrowDown' ? 1 : bs.length - 1)) % bs.length].focus();
+      const bs = Array.from(d.querySelectorAll<HTMLButtonElement>('.act-opt:not(:disabled)')); const i = bs.indexOf(document.activeElement as HTMLButtonElement);
+      if (i < 0) return; // in the search box: the box's own keys handle it
+      ev.preventDefault();
+      if (i === 0 && ev.key === 'ArrowUp') { sbox.input.focus(); return; }
+      bs[(i + (ev.key === 'ArrowDown' ? 1 : bs.length - 1)) % bs.length].focus();
     });
   }
+  interface Row { label: string; group: string; hint: string; syn: string[]; icon: string; need?: string; run(): void }
   function openSheet(list: Step[], depth: number, from: HTMLElement) {
     if (!sheet) buildSheet();
-    const d = sheet as HTMLDialogElement; sheetBody.textContent = '';
-    const section = (title: string) => { const h = mk('div', 'act-group', title); h.setAttribute('role', 'presentation'); sheetBody.appendChild(h); };
-    const opt = (label: string, hint: string, ic: string, dis: string | undefined, on: () => void) => {
-      const b = mk('button', 'btn pick-opt act-opt'); b.type = 'button'; b.disabled = !!dis;
-      const v = mk('span', 'pick-vis'); v.appendChild(icon(ic)); const t = mk('span', 'choice-text'); t.append(mk('span', 'choice-label', label), document.createTextNode(' '), mk('small', 'choice-hint', dis || hint));
-      b.append(v, t); b.addEventListener('click', () => { d.close(); on(); }); sheetBody.appendChild(b);
-    };
+    const d = sheet as HTMLDialogElement;
     const add = (made2: Step[]) => { list.push(...made2); const last = made2[made2.length - 1]; change('s' + idOf(last) + 'D'); focusFirstIn('s' + idOf(made2[0])); };
-    section('Recipes');
-    for (const r of RECIPES) opt(r.label, r.hint, r.icon, r.need && !firstField() ? r.need : undefined, () => add(r.make()));
-    let cur = '';
-    for (const k of KINDS) { if (depth >= 3 && (k.id === 'if' || k.id === 'repeat')) continue; if (k.group !== cur) { cur = k.group; section(cur); } opt(k.label, k.hint, k.icon, undefined, () => add([k.make()])); }
+    const rows: Row[] = [];
+    for (const r of RECIPES) rows.push({ label: r.label, group: 'Recipes', hint: r.hint, syn: r.syn, icon: r.icon, need: r.need && !firstField() ? r.need : undefined, run: () => add(r.make()) });
+    for (const k of KINDS) { if (depth >= 3 && (k.id === 'if' || k.id === 'repeat')) continue; rows.push({ label: k.label, group: k.group, hint: k.hint, syn: k.syn, icon: k.icon, run: () => add([k.make()]) }); }
+    let first: Row | null = null;
+    const paint = (query: string) => {
+      sheetBody.textContent = ''; first = null;
+      const q = query.trim();
+      const shown = q ? rankItems(rows, q) : rows;
+      sbox.setCount(shown.length, !!q);
+      sheetBody.setAttribute('role', q ? 'listbox' : 'group');
+      const opt = (r: Row) => {
+        const b = mk('button', 'btn pick-opt act-opt'); b.type = 'button'; b.disabled = !!r.need; if (q) b.setAttribute('role', 'option');
+        const v = mk('span', 'pick-vis'); v.appendChild(icon(r.icon)); const t = mk('span', 'choice-text');
+        t.append(mk('span', 'choice-label', r.label), document.createTextNode(' '), mk('small', 'choice-hint', r.need || r.hint));
+        b.append(v, t);
+        if (q) { const tag = mk('span', 'act-tag', r.group); b.appendChild(tag); }
+        b.addEventListener('click', () => { d.close(); r.run(); }); sheetBody.appendChild(b);
+        if (!first && !r.need) first = r;
+      };
+      if (q) {
+        if (!shown.length) { const e = mk('div', 'pick-none'); e.appendChild(mk('p', undefined, 'Nothing matches. Try another word.')); const c = mk('button', 'btn'); c.type = 'button'; c.textContent = 'Clear search'; c.addEventListener('click', () => { sbox.clear(); paint(''); sbox.input.focus(); }); e.appendChild(c); sheetBody.appendChild(e); }
+        shown.forEach(opt);
+      } else {
+        let cur = '';
+        for (const r of shown) { if (r.group !== cur) { cur = r.group; const h = mk('div', 'act-group', cur); h.setAttribute('role', 'presentation'); sheetBody.appendChild(h); } opt(r); }
+      }
+    };
+    sheetGo = paint; sheetFirst = () => { const f = first as Row | null; if (f) { d.close(); f.run(); } };
+    sbox.clear(); paint('');
+    // a phone's keyboard covers half the screen: keep the sheet inside what is left
+    const vv = window.visualViewport; const fit = () => { d.style.maxHeight = vv ? Math.max(240, Math.floor(vv.height * 0.92)) + 'px' : ''; };
+    if (vv) { vv.addEventListener('resize', fit); fit(); }
     ctx.open(d);
-    (sheetBody.querySelector('.act-opt:not(:disabled)') as HTMLElement).focus();
-    d.addEventListener('close', () => { setTimeout(() => { if (!area.contains(document.activeElement as Node) && from.isConnected) from.focus(); }, 0); }, { once: true });
+    if (canAutofocus()) sbox.input.focus(); else (sheetBody.querySelector('.act-opt:not(:disabled)') as HTMLElement).focus(); // no autofocus on touch: the keyboard would pop up
+    d.addEventListener('close', () => { if (vv) vv.removeEventListener('resize', fit); d.style.maxHeight = ''; setTimeout(() => { if (!area.contains(document.activeElement as Node) && from.isConnected) from.focus(); }, 0); }, { once: true });
   }
 
   // ----- the whole area -----

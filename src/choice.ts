@@ -6,6 +6,8 @@
 //   'segmented' side by side buttons for 5 choices or fewer.
 // The list is a <dialog>, so it uses the app's dialog stack: Escape, tap outside and Android Back close only this list.
 
+import { canAutofocus, makeSearchBox, rankItems, type SearchBox } from './stepsearch';
+
 export const SVG_NS = 'http://www.w3.org/2000/svg';
 export function icon(paths: string): SVGElement {
   const s = document.createElementNS(SVG_NS, 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); s.setAttribute('focusable', 'false');
@@ -62,6 +64,7 @@ export interface ChoiceConfig {
   variant?: 'menu' | 'segmented';
   onChange: (value: string) => void;
   host?: ChoiceHost;                   // needed for 'menu'
+  search?: boolean;                    // 'menu' only: show a search box in the list when it has more than 8 rows
 }
 export interface Choice { el: HTMLElement; set(value: string): void; setOptions(options: ChoiceOption[], value?: string): void; setDisabled(d: boolean): void; close(): void; dispose(): void }
 
@@ -122,17 +125,22 @@ export function makeChoice(cfg: ChoiceConfig): Choice {
   };
 
   let dlg: HTMLDialogElement | null = null, list: HTMLElement | null = null, rows: HTMLElement[] = [], active = -1, typed = '', typedAt = 0;
+  let shown = opts, query = '', sbox: SearchBox | null = null; // shown: the rows now on screen (all of them, or the ones the search keeps)
+  const searching = () => !!cfg.search && opts.length > 8;
   const focusRow = (i: number) => { if (i < 0 || !rows[i]) return; active = i; rows.forEach((r, k) => { r.tabIndex = k === i ? 0 : -1; }); rows[i].focus(); rows[i].scrollIntoView({ block: 'nearest' }); };
   const choose = (i: number) => {
-    if (!enabledAt(opts, i)) return;
-    value = opts[i].value; paintTrigger();
+    if (!enabledAt(shown, i)) return;
+    value = shown[i].value; paintTrigger();
     if (dlg) dlg.close();
     cfg.onChange(value); // fires even when the value is unchanged, so an action row (like "New...") works
   };
   const buildList = () => {
     if (!dlg) return;
     const l = list as HTMLElement; l.textContent = ''; rows = [];
-    opts.forEach((o, i) => {
+    shown = query ? rankItems(opts, query) : opts;
+    if (sbox) { sbox.el.hidden = !searching(); sbox.setCount(shown.length, !!query); }
+    if (!shown.length) { const e = mk('div', 'pick-none'); e.append(mk('p', undefined, 'Nothing matches. Try another word.')); const b = mk('button', 'btn'); b.type = 'button'; b.textContent = 'Clear search'; b.addEventListener('click', () => { if (sbox) { sbox.clear(); query = ''; buildList(); sbox.input.focus(); } }); e.appendChild(b); l.appendChild(e); return; }
+    shown.forEach((o, i) => {
       const r = mk('div', 'btn pick-opt'); r.setAttribute('role', 'option'); r.id = 'pick-' + Math.random().toString(36).slice(2, 8) + i;
       r.setAttribute('aria-selected', String(o.value === value)); if (o.disabled) r.setAttribute('aria-disabled', 'true');
       const v = visual(o); if (v) { const w = mk('span', 'pick-vis'); w.appendChild(v); r.appendChild(w); }
@@ -161,16 +169,21 @@ export function makeChoice(cfg: ChoiceConfig): Choice {
     const d = mk('dialog', 'pick'); d.setAttribute('aria-label', cfg.label);
     const head = mk('div', 'pick-head', cfg.label);
     list = mk('div', 'pick-list'); list.setAttribute('role', 'listbox'); list.setAttribute('aria-label', cfg.label);
-    d.append(head, list); document.body.appendChild(d);
+    if (cfg.search) {
+      list.id = 'pl-' + Math.random().toString(36).slice(2, 8);
+      sbox = makeSearchBox({ label: 'Search ' + cfg.label.toLowerCase(), listId: list.id, onInput: (t) => { query = t; buildList(); }, onEnter: () => { const k = shown.findIndex((o) => !o.disabled); if (k >= 0) choose(k); }, onDown: () => focusRow(edgeIndex(shown, 'first')), onEscape: () => false });
+      d.append(head, sbox.el, list);
+    } else d.append(head, list);
+    document.body.appendChild(d);
     host.wire(d);
     list.addEventListener('keydown', (e) => {
       const ev = e as KeyboardEvent;
       if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); choose(active); return; }
-      const j = keyIndex(opts, active, ev.key);
+      const j = keyIndex(shown, active, ev.key);
       if (j !== null) { ev.preventDefault(); focusRow(j); return; }
-      if (ev.key.length === 1 && !ev.ctrlKey && !ev.metaKey && !ev.altKey) {
+      if (!cfg.search && ev.key.length === 1 && !ev.ctrlKey && !ev.metaKey && !ev.altKey) {
         const now = Date.now(); typed = now - typedAt > 700 ? ev.key : typed + ev.key; typedAt = now;
-        const k = typeAhead(opts, typed, active); if (k >= 0) { ev.preventDefault(); focusRow(k); }
+        const k = typeAhead(shown, typed, active); if (k >= 0) { ev.preventDefault(); focusRow(k); }
       }
     });
     d.addEventListener('close', () => { trigger.setAttribute('aria-expanded', 'false'); trigger.focus(); setTimeout(() => { const a = document.activeElement; if (a === document.body || a === d || (a && d.contains(a)) || a === trigger.closest('dialog')) trigger.focus(); }, 0); }); // some browsers restore focus a moment later
@@ -179,9 +192,10 @@ export function makeChoice(cfg: ChoiceConfig): Choice {
   const open = () => {
     if (disabled) return;
     if (!dlg) make();
-    buildList(); trigger.setAttribute('aria-expanded', 'true'); typed = '';
+    query = ''; if (sbox) sbox.clear(); buildList(); trigger.setAttribute('aria-expanded', 'true'); typed = '';
     host.open(dlg as HTMLDialogElement); place();
-    const c = cur(); focusRow(c >= 0 && enabledAt(opts, c) ? c : edgeIndex(opts, 'first'));
+    if (sbox && searching() && canAutofocus()) { sbox.input.focus(); return; }
+    const c = shown.findIndex((o) => o.value === value); focusRow(c >= 0 && enabledAt(shown, c) ? c : edgeIndex(shown, 'first'));
   };
   trigger.addEventListener('click', open);
   trigger.addEventListener('keydown', (e) => { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); open(); } });

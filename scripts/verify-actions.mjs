@@ -161,6 +161,11 @@ export async function verifyActions({ engine, mk, url, errors, root }) {
       await openProps(page);
       for (const p of await audit(page)) problems.push(look + ' ' + scheme + ': ' + p);
       if (look === 'retro' || look === 'neon') await shot(page, 'looks-' + look + '-' + scheme);
+      // the step sheet with its search box, in this look: targets, contrast of the typed text, no sideways scroll
+      await page.locator('#pActions > .act-list > .act-add').click(); await page.waitForSelector('dialog.act-sheet[open]');
+      await page.locator('input[aria-label="Search steps"]').fill('co');
+      problems.push(...(await page.evaluate((l) => { const d = document.querySelector('dialog.act-sheet'), o = []; for (const e of d.querySelectorAll('.act-search input, .act-search button:not([hidden]), .act-opt')) { const r = e.getBoundingClientRect(); if (r.height < 43.5 || (e.tagName !== 'INPUT' && r.width < 43.5)) o.push(l + ' sheet small ' + (e.className || e.tagName)); } if (d.scrollWidth > d.clientWidth + 1) o.push(l + ' sheet sideways'); const i = d.querySelector('.act-search-in'), cs = getComputedStyle(i); if (cs.color === cs.backgroundColor) o.push(l + ' search text invisible'); return o; }, look + ' ' + scheme)));
+      await page.keyboard.press('Escape'); await page.keyboard.press('Escape'); await page.waitForFunction(() => !document.querySelector('dialog.act-sheet[open]')); await page.waitForTimeout(150);
       await closeDlgs(page);
     }
     assert.deepEqual(problems, [], 'Actions area in 15 looks:\n' + problems.join('\n'));
@@ -341,6 +346,70 @@ export async function verifyActions({ engine, mk, url, errors, root }) {
     await ctx.close();
     console.log('actions share ok (link asks first, bad link refused, copy: modern, old way and the box; 15 looks)');
   }
+
+  // ---------- 7. search in the step sheet: initials, junk, Enter, Escape, axe; and in a long object picker ----------
+  for (const width of [360, 390]) for (const look of ['retro', 'warm', 'neon']) {
+    const ctx = await mk({ viewport: { width, height: 800 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
+    const page = await ctx.newPage(); watch(page, 'actions search ' + look + ' ' + width);
+    await page.goto(url); await page.waitForSelector('.obj'); await page.addScriptTag({ content: AXE });
+    await setLook(page, look);
+    await page.click('#modeBtn');
+    if (look === 'retro') for (let i = 0; i < 9; i++) await page.click('[data-add=text]'); // a long list of things to pick from
+    await page.click('[data-add=button]'); await openProps(page);
+    const box = page.locator('input[aria-label="Search steps"]');
+    const open = async () => { await page.locator('#pActions > .act-list > .act-add').click(); await page.waitForSelector('dialog.act-sheet[open]'); };
+    await open();
+    // the search box is at the top, it is a 44 px target, and the list is not covered
+    const b = await box.boundingBox(); assert.ok(b.height >= 43.5, 'search box is 44 px tall');
+    assert.equal(await page.locator('.act-sheet .act-group').count() > 0, true, 'groups show with no search');
+    // every step is found by its full label and by its initials
+    const labels = await page.locator('.act-sheet .act-opt .choice-label').allTextContents();
+    assert.ok(labels.length >= 20, 'sheet lists recipes and steps');
+    if (look === 'retro' && width === 360) {
+      for (const l of new Set(labels)) {
+        await box.fill(l); assert.ok((await page.locator('.act-sheet .act-opt .choice-label').allTextContents()).includes(l), 'label found: ' + l);
+        const ini = l.split(/[^A-Za-z0-9]+/).filter(Boolean).map((w) => w[0]).join('');
+        await box.fill(ini); assert.ok((await page.locator('.act-sheet .act-opt .choice-label').allTextContents()).includes(l), 'initials ' + ini + ' find: ' + l);
+      }
+    }
+    await box.fill('sm');
+    assert.equal((await page.locator('.act-sheet .act-opt .choice-label').first().textContent()).trim(), 'Show a message', 'sm finds Show a message first');
+    assert.equal(await page.locator('.act-sheet .act-group').count(), 0, 'no group headings while searching');
+    assert.ok(await page.locator('.act-sheet .act-opt .act-tag').first().isVisible(), 'the group shows as a small tag');
+    assert.match(await page.textContent('.act-sheet [role=status]'), /\d+ steps? found/);
+    await scanAxe(page, 'step sheet with a search ' + look);
+    await shot(page, 'search-' + look + '-' + width);
+    await box.press('Enter');
+    await page.waitForFunction(() => !document.querySelector('dialog.act-sheet[open]'));
+    await page.waitForSelector('#pActions .act-step[data-step="answer"]');
+    // junk: the empty state, then clear
+    await open(); await box.fill('zzqq');
+    assert.match(await page.textContent('.act-sheet .pick-none'), /Nothing matches\. Try another word\./);
+    await page.click('.act-sheet .pick-none .btn'); assert.equal(await box.inputValue(), ''); assert.ok(await page.locator('.act-sheet .act-opt').count() >= 20);
+    // Escape clears the text first, closes the sheet the second time
+    await box.fill('abc'); await box.press('Escape'); assert.equal(await box.inputValue(), ''); assert.ok(await page.isVisible('dialog.act-sheet[open]'), 'first Escape keeps the sheet');
+    await box.press('Escape'); await page.waitForFunction(() => !document.querySelector('dialog.act-sheet[open]'));
+    // ArrowDown moves into the list; the clear button works
+    await open(); await box.fill('go'); await box.press('ArrowDown');
+    assert.ok(await page.evaluate(() => document.activeElement.classList.contains('act-opt')), 'ArrowDown moves into the list');
+    await page.click('.act-search-x'); assert.equal(await box.inputValue(), '');
+    await page.keyboard.press('Escape'); await page.waitForTimeout(200);
+    if (look === 'retro') {
+      // a picker with more than 8 things gets its own search box
+      await addStep(page, 'Show something');
+      await page.click('.act-step[data-step="show"] .act-pick .choice-btn'); await page.waitForSelector('dialog.pick[open] .act-search-in');
+      assert.ok(await page.locator('dialog.pick[open] .pick-list .pick-opt').count() > 8);
+      await page.locator('dialog.pick[open] .act-search-in').fill('zzqq'); assert.match(await page.textContent('dialog.pick[open] .pick-none'), /Nothing matches/);
+      await page.locator('dialog.pick[open] .act-search-in').fill('text'); assert.ok(await page.locator('dialog.pick[open] .pick-list .pick-opt').count() > 0);
+      await page.keyboard.press('Escape'); assert.ok(await page.isVisible('dialog.pick[open]'), 'first Escape only clears the search'); await page.keyboard.press('Escape'); await page.waitForTimeout(200);
+      await page.click('.act-step[data-step="answer"] .act-val .choice-btn'); // a short list (4 kinds of value) has no search box
+      assert.equal(await page.locator('dialog.pick[open] .act-search-in:visible').count(), 0, 'short pickers have no search box');
+      await page.keyboard.press('Escape'); await page.waitForTimeout(200);
+    }
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no sideways scroll');
+    await ctx.close();
+  }
+  console.log('actions search ok (3 looks x 2 widths, axe on the open picker)');
 }
 
 // Standalone: PLAYWRIGHT_CORE=... CHROME=... node scripts/verify-actions.mjs

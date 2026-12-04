@@ -347,3 +347,13 @@ dialog.act-sheet { z-index: 5; }
 .act-opt .pick-vis svg { width: 24px; height: 24px; }
 .no-flex-gap .act-sentence > * + *, .no-flex-gap .act-val > * + *, .no-flex-gap .act-tools > * + * { margin-left: 6px; }
 .no-flex-gap .act-list > * + *, .no-flex-gap .act-steps > * + *, .no-flex-gap .actions > * + * { margin-top: 8px; }
+
+/* Search box in the step sheet and in long pickers (src/stepsearch.ts). It stays at the top while the list scrolls. */
+.act-search { flex: none; position: relative; display: flex; align-items: center; gap: 6px; padding: 8px; border-bottom: var(--bar-line); background: var(--dlg-fill); }
+.act-search-ic { position: absolute; left: 18px; width: 20px; height: 20px; fill: none; stroke: var(--ink-soft); stroke-width: 2; stroke-linecap: round; pointer-events: none; }
+.act-search input.act-search-in { flex: 1 1 auto; min-width: 0; width: auto; padding-left: 38px; }
+.act-search-x svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; width: 22px; height: 22px; }
+.act-tag { margin-left: auto; flex: none; padding: 2px 8px; font: 700 11px var(--font-ui); text-transform: none; letter-spacing: 0; border: 1px solid currentColor; border-radius: var(--radius-field); }
+.pick-none { padding: 14px 8px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; font-weight: 600; }
+.pick-none p { margin: 0; }
+.no-flex-gap .act-search > * + * { margin-left: 6px; }

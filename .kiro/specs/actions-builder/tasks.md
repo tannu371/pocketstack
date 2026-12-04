@@ -20,3 +20,4 @@
   - [x] 3.5 Two screenshots in `docs/screenshots`
 - [x] 4. Submission docs: devpost, kiro-usage, README, demo script
 - [x] 5. Share and open (R6): `open link`, `copy`, `all fields` in `src/script.ts`; steps and recipe in the builder; confirm and copy box in `src/app.ts`; tests in `test/actions.test.ts`; `scripts/verify-actions.mjs` part 6; docs and the security note
+- [x] 6. Search (R7): `src/stepsearch.ts` matcher and search box, synonyms for every step, sheet and long-picker integration, `test/stepsearch.test.ts`, `scripts/verify-actions.mjs` part 7, docs and help line

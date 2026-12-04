@@ -54,5 +54,14 @@ User request: "Writing script for non-technical people will be difficult. Can we
 5. WHEN either command runs from a card opening THE SYSTEM SHALL stop with a plain error (only a tap may start them).
 6. THE SYSTEM SHALL offer the steps "Open a web link" and "Copy my answers to the clipboard" in a "Share and open" group, and the recipe "Copy all answers".
 
+### R7. Search the steps (added 2026-12-04, during the work, from user feedback)
+1. WHEN the person types in the search box of the "Add a step" sheet THE SYSTEM SHALL filter the steps and recipes live, ignoring case, by label, group, hint and synonyms.
+2. THE SYSTEM SHALL also match initials (`sm`, `gtn`, `aac`) and the start of a word (`cou`).
+3. THE SYSTEM SHALL rank: label starts with the text, initials, start of a word, inside the text, synonym; and SHALL keep a stable order for equal ranks.
+4. WHILE a search is typed THE SYSTEM SHALL show a flat list with the group as a small tag; IF nothing matches THEN it SHALL show "Nothing matches. Try another word." and a Clear search button.
+5. THE SYSTEM SHALL say "N steps found" in a live region; Enter SHALL add the first result; Down arrow SHALL move into the list; the first Escape SHALL clear the text and the second SHALL close the sheet.
+6. THE SYSTEM SHALL NOT focus the box automatically on touch devices, SHALL keep it at the top of the sheet, and SHALL keep the sheet inside the visible area when the keyboard is open.
+7. THE SYSTEM SHALL show the same box in a step's picker when it has more than 8 entries.
+
 ## Out of scope
 New script commands, changing sizes or positions by step, arithmetic other than "add", comments in steps, the Kiro IDE spec review flow.
