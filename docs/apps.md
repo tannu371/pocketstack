@@ -14,7 +14,7 @@ Shows: counters per person, math, random, live text.
 
 ## Real Monthly Cost (property)
 Idea: four dealbreaker fields, then each home shows its real cost = rent + commute minutes x 2 x 22 days x your hour value. Homes that fail are greyed with a reason. Star two for a compare table and "Best for you".
-Try: 1) Try it, Show my homes. 2) Star Elm St and Pine Ct. 3) Tap Stars.
+Try: 1) Try it, Show my homes. 2) Star Elm St and Pine Ct. 3) Tap Best.
 Shows: Fields, nested if, repeat (rounding), grey picture swap.
 
 ## Safe Ride Code (ride)

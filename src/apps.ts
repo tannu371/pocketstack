@@ -206,7 +206,7 @@ function realMonthlyCost(): Stack {
     rules, homes, short,
     idea(k, 'A cheap home far away can cost more. We add the cost of your commute time.\nHomes that break a dealbreaker are greyed out with the reason.'),
   ];
-  return frame(k, 'Real Monthly Cost', [['\u2302 Home', 'Home'], ['\u2699 Rules', 'Rules'], ['\u25A3 List', 'Homes'], ['\u2605 Stars', 'Shortlist']], cards,
+  return frame(k, 'Real Monthly Cost', [['\u2302 Home', 'Home'], ['\u2699 Rules', 'Rules'], ['\u25A3 List', 'Homes'], ['\u2605 Best', 'Shortlist']], cards,
     { maxrent: 1500, minbeds: 1, maxcom: 55, tv: 15, sa: 0, sb: 0, y: 0, c: 0, why: 'ok', cc1: 0, cc2: 0, cc3: 0, cc4: 0, cc5: 0, true1: 0, true2: 0, true3: 0, true4: 0, true5: 0, na: 'none', nb: 'none', ra: 0, rb: 0, ca: 0, cb: 0, ta: 0, tb: 0 });
 }
 

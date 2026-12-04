@@ -71,7 +71,7 @@ for (const engine of ENGINES) {
       await ctx.close();
     };
     const ALL = ['retro', 'boxes', 'grid', 'warm', 'gadget', 'glow', 'glass', 'neon', 'chunky', 'toy', 'sketch', 'collage', 'shiny', 'terminal', 'cinema'];
-    await run(390, '', ALL);
+    await run(390, '', process.env.LOOKS ? process.env.LOOKS.split(',') : ALL);
     if (LEVEL === 'full') { await run(360, '', ['retro', 'warm', 'neon']); await run(390, 'Tomato', ALL); await run(390, 'Ocean', ALL); }
   } finally { await browser.close(); }
   console.log(engine + ' (' + LEVEL + '): ' + stacks + ' stack openings, ' + checks + ' card checks, ' + texts + ' texts measured (' + artifacts + ' symbol-glyph texts not measurable), ' + problems.size + ' problems');
