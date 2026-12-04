@@ -1,5 +1,6 @@
 // Browser checks for the Backdrop flow, at 390x844. Called from verify-ui.mjs for each engine.
 //  - new wording is on screen (and the old wording is gone), the info guide opens
+//  - the card arrows sit in the exact center of the bottom bar (edit and play); the toggle is on the left, no check mark
 //  - 'What am I editing?' toggle sits in the bottom bar and switches layers (mouse and keyboard); no banner, no Done
 //  - faded things are not selectable, tapping one offers the Edit backdrop shortcut, delete moves cards to another backdrop
 //  - in all 15 looks, light and dark, at 360 and 390: no sideways scroll, no overflow, targets >= 44px
@@ -61,7 +62,10 @@ export async function verifyBackdrop({ engine, page, root }) {
   await page.click(seg + ':nth-child(2)'); await page.click(seg + ':nth-child(1)');
   assert.equal(await page.getAttribute(seg + ':nth-child(1)', 'aria-checked'), 'true', 'the same toggle returns to the card');
   assert.ok(await page.locator('.obj.from-bd').count() >= 1);
-  assert.equal(await page.locator(seg + '[aria-checked=true] .choice-check').evaluate((e) => getComputedStyle(e).display !== 'none'), true, 'the chosen option shows a check mark');
+  assert.equal(await page.locator('#layerSeg .choice-check').count(), 0, 'no check mark in the toggle');
+  const st = (n) => page.locator(seg + ':nth-child(' + n + ')').evaluate((e) => { const c = getComputedStyle(e), l = getComputedStyle(e.querySelector('.choice-label')); return { fw: c.fontWeight, sh: c.boxShadow, ul: l.textDecorationLine, bg: c.backgroundColor, ink: c.color }; });
+  const on = await st(1), off = await st(2);
+  assert.ok(on.fw !== off.fw && on.sh !== off.sh && on.ul !== off.ul, 'chosen option differs in weight, ring and underline');
 
   // ---- menu: picker wording, used-by line, diagram, info guide ----
   await page.click('#menuBtn'); await page.waitForSelector('#menuDlg[open]');
@@ -110,7 +114,16 @@ export async function verifyBackdrop({ engine, page, root }) {
     const box = (sel) => { const e = document.querySelector(sel); if (!e || e.hidden) return null; const r = e.getBoundingClientRect(); return { w: r.width, h: r.height, l: r.left, r: r.right }; };
     const bar = document.querySelector('nav.bottom');
     return { over: document.documentElement.scrollWidth > innerWidth + 1, barOver: bar.scrollWidth > bar.clientWidth + 1, vw: innerWidth,
-      seg1: box('#layerSeg [role=radio]:nth-child(1)'), seg2: box('#layerSeg [role=radio]:nth-child(2)'), prev: box('#prevBtn'), next: box('#nextBtn'), counter: box('#counter'), seg: box('#layerSeg'),
+      seg1: box('#layerSeg [role=radio]:nth-child(1)'), seg2: box('#layerSeg [role=radio]:nth-child(2)'), prev: box('#prevBtn'), next: box('#nextBtn'), counter: box('#counter'), seg: box('#layerSeg'), nav: box('.cardnav'),
+      navMid: (() => { const n = document.querySelector('.cardnav').getBoundingClientRect(); return (n.left + n.right) / 2 - (bar.getBoundingClientRect().left + bar.getBoundingClientRect().right) / 2; })(),
+      sty: [1, 2].map((i) => {
+        const e = document.querySelector('#layerSeg [role=radio]:nth-child(' + i + ')'); if (!e) return null;
+        // the fill you see: the first ancestor color that is not see-through, with the see-through ones laid over it
+        const stack = []; for (let n = e; n; n = n.parentElement) { const v = (getComputedStyle(n).backgroundColor.match(/[\d.]+/g) || [0, 0, 0, 0]).map(Number); const a = v.length > 3 ? v[3] : 1; stack.push([v[0], v[1], v[2], a]); if (a >= 1) break; }
+        let bg = [255, 255, 255]; for (const [r, g, b, a] of stack.reverse()) bg = [r * a + bg[0] * (1 - a), g * a + bg[1] * (1 - a), b * a + bg[2] * (1 - a)];
+        const sh = getComputedStyle(e).boxShadow, ring = sh && sh !== 'none' && !sh.includes('inset') ? (sh.match(/rgba?\([^)]*\)/) || [null])[0] : null;
+        return { bg: 'rgb(' + bg.join(',') + ')', ink: getComputedStyle(e).color, on: e.getAttribute('aria-checked') === 'true', ring };
+      }),
       segClip: [...document.querySelectorAll('#layerSeg .choice-label')].some((e) => e.scrollWidth > e.clientWidth + 1) };
   });
   for (const width of [360, 390]) {
@@ -118,13 +131,24 @@ export async function verifyBackdrop({ engine, page, root }) {
     for (const id of ids) for (const scheme of ['light', 'dark']) {
       await setLook(id, scheme); await settle(page);
       const tag = id + '/' + scheme + '/' + width;
+      // play mode: the toggle is hidden and the navigator is still centered
+      await page.click('#modeBtn'); await settle(page);
+      const pm = await probe();
+      if (Math.abs(pm.navMid) > 2) bad.push(tag + ': play mode navigator is ' + pm.navMid.toFixed(1) + 'px off center');
+      await page.click('#modeBtn'); await settle(page);
       for (const which of [1, 2]) {
         await page.click(seg + ':nth-child(' + which + ')'); await settle(page);
         const m = await probe();
         if (m.over) bad.push(tag + ': page scrolls sideways'); if (m.barOver) bad.push(tag + ': the bottom bar overflows'); if (m.segClip) bad.push(tag + ': a toggle label is cut off');
         for (const k of ['seg1', 'seg2', 'prev', 'next']) if (!m[k] || m[k].h < 43.5 || m[k].w < 43.5) bad.push(tag + ': ' + k + ' is smaller than 44px');
         if (m.seg && (m.seg.r > width + 0.5 || m.seg.l < -0.5)) bad.push(tag + ': the toggle leaves the screen');
-        if (m.seg && m.next && m.seg.l < m.next.r - 0.5) bad.push(tag + ': the toggle overlaps the next button');
+        if (m.seg && m.nav && m.seg.r > m.nav.l - 2) bad.push(tag + ': the toggle touches the card arrows');
+        if (Math.abs(m.navMid) > 2) bad.push(tag + ': edit mode navigator is ' + m.navMid.toFixed(1) + 'px off center');
+        const [a, b] = m.sty, o = a.on ? a : b, u = a.on ? b : a;
+        // the chosen one must stand out by at least 3:1: by its fill, or by its outer ring (the bar's text color) against the other segment
+        const fillR = ratio(num(o.bg), num(u.bg)), ringR = o.ring ? ratio(num(o.ring), num(u.bg)) : 0;
+        if (Math.max(fillR, ringR) < 3) bad.push(tag + ': chosen vs other segment ' + fillR.toFixed(2) + ':1 fill, ' + ringR.toFixed(2) + ':1 ring');
+        if (ratio(num(o.ink), num(o.bg)) < 4.5 || ratio(num(u.ink), num(u.bg)) < 4.5) bad.push(tag + ': toggle label contrast under 4.5:1');
         if (m.counter && m.next && m.counter.r > m.next.l + 0.5) bad.push(tag + ': the counter overlaps the next button');
       }
       if (width === 390 && ['retro', 'toy', 'terminal'].includes(id) && scheme === 'light') {
