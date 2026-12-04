@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { verifyMulti, verifyPickers } from './verify-pickers.mjs';
+import { verifyBackdrop } from './verify-backdrop.mjs';
 
 const lum = (rgb) => { const [r, g, b] = rgb.map((v) => { const c = v / 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
 const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
@@ -21,7 +22,7 @@ export async function verifyUi({ engine, mk, url, errors, root }) {
 
   // ---- Help and the first-run chip: shown once, never blocking ----
   assert.ok(await page.isVisible('#helpChip'), 'first-run chip shows on the first visit');
-  assert.equal(await page.locator('#helpList li').count(), 8, 'help has 8 steps');
+  assert.equal(await page.locator('#helpList li').count(), 9, 'help has 9 steps');
   assert.ok(await page.locator('#helpBtn').isVisible(), '? button in the top bar');
   await page.click('#helpChipX'); await gone(page, '#helpChip');
   await page.reload(); await page.waitForSelector('.obj');
@@ -190,5 +191,6 @@ export async function verifyUi({ engine, mk, url, errors, root }) {
   }
   await verifyPickers({ engine, page, mk, url, errors, root });
   await verifyMulti({ engine, page, root });
+  await verifyBackdrop({ engine, page, root });
   await ctx.close();
 }

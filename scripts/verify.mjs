@@ -72,7 +72,7 @@ await sample(page, 'Tiny Adventure');
 assert.equal(await page.textContent('#title'), 'Tiny Adventure');
 await page.click('.o-button:has-text("Tell me your name")');
 await page.waitForSelector('#msgDlg[open]'); await page.fill('#msgInput', 'Zed'); await page.click('#msgOk');
-await page.waitForFunction(() => document.querySelector('.o-text').textContent.includes('Welcome, Zed'));
+await page.waitForFunction(() => [...document.querySelectorAll('.o-text')].some((e) => e.textContent.includes('Welcome, Zed')));
 await shot(page, '03-adventure');
 await page.click('.o-button:has-text("Take the cave path")');
 assert.equal(await page.textContent('#counter'), '2 / 4');

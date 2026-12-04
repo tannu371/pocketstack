@@ -1,5 +1,5 @@
 // Browser checks for the themed picker and for rounded corners. Called from verify-ui.mjs (same page, 390x844) for each engine.
-//  - the Shared background picker works end to end (keyboard, type-ahead, Escape, tap outside, Back, focus return, new / rename / delete)
+//  - the Backdrop picker works end to end (keyboard, type-ahead, Escape, tap outside, Back, focus return, new / rename / delete)
 //  - in all 15 looks, light and dark: the open picker has no overflow, rows >= 44px, option text >= 4.5:1, a check mark and the accent on the chosen row
 //  - rounded corners: border, pseudo-elements, children and clipped shapes follow the radius of their element, in every look
 import assert from 'node:assert/strict';
@@ -69,15 +69,15 @@ export async function verifyPickers({ engine, page, mk, url, errors, root }) {
   assert.ok(!(await page.locator('select').count()), 'no native select in the page');
   assert.ok((await trig.getAttribute('aria-label')).includes('Tap to change'));
   await openPick();
-  assert.equal(await page.getAttribute('dialog.pick', 'aria-label'), 'Background layer of this card');
+  assert.equal(await page.getAttribute('dialog.pick', 'aria-label'), 'Backdrop of this card');
   const labels = await page.locator('dialog.pick [role=option] .choice-label').allTextContents();
-  assert.equal(labels[0], 'Card only'); assert.ok(labels.includes('New shared background')); assert.ok(labels.length >= 4, 'real options: ' + labels.join(' | '));
+  assert.equal(labels[0], 'Just this card'); assert.ok(labels.includes('Make a new backdrop')); assert.ok(labels.length >= 4, 'real options: ' + labels.join(' | '));
   assert.equal(await page.locator('dialog.pick [role=option][aria-selected=true]').count(), 1);
   assert.equal(await page.evaluate(() => document.activeElement.getAttribute('aria-selected')), 'true', 'focus starts on the chosen row');
   // keyboard: arrows wrap, Home/End, type-ahead, Escape closes only the picker and focus returns
   await page.keyboard.press('End'); assert.equal(await page.evaluate(() => document.activeElement.querySelector('.choice-label').textContent), labels[labels.length - 1]);
   await page.keyboard.press('ArrowDown'); assert.equal(await page.evaluate(() => document.activeElement.querySelector('.choice-label').textContent), labels[0], 'wraps');
-  await page.keyboard.press('Home'); await page.keyboard.type('new'); assert.ok((await page.evaluate(() => document.activeElement.querySelector('.choice-label').textContent)).startsWith('New'), 'type-ahead');
+  await page.keyboard.press('Home'); await page.keyboard.type('make'); assert.ok((await page.evaluate(() => document.activeElement.querySelector('.choice-label').textContent)).startsWith('Make'), 'type-ahead');
   await page.keyboard.press('Escape'); await settle(page);
   assert.equal(await pickOpen(page), 0); assert.ok(await page.isVisible('#menuDlg'), 'Escape closes only the picker');
   assert.equal(await page.evaluate(() => document.activeElement.className.includes('choice-btn')), true, 'focus returns to the button');
@@ -85,13 +85,13 @@ export async function verifyPickers({ engine, page, mk, url, errors, root }) {
   // tap outside and Back
   await page.mouse.click(4, 4); await settle(page); assert.equal(await pickOpen(page), 0, 'tap outside closes'); assert.ok(await page.isVisible('#menuDlg'));
   await openPick(); await page.goBack(); await settle(page); assert.equal(await pickOpen(page), 0, 'Back closes the picker'); assert.ok(await page.isVisible('#menuDlg'), 'Back keeps the menu');
-  // choose Card only
-  await openPick(); await page.click('dialog.pick [role=option]:has-text("Card only")'); await settle(page);
-  assert.ok((await trig.textContent()).includes('Card only'));
+  // choose Just this card
+  await openPick(); await page.click('dialog.pick [role=option]:has-text("Just this card")'); await settle(page);
+  assert.ok((await trig.textContent()).includes('Just this card'));
   assert.equal(await page.isDisabled('#renBgBtn'), true); assert.equal(await page.isDisabled('#delBgBtn'), true);
   assert.ok(await page.isVisible('#menuDlg'), 'menu stays open after choosing');
-  // new shared background (empty), named; then a second one from a copy
-  for (const [row, nm] of [['New shared background', 'Chapter 1'], ['New one, copied', 'Chapter 2']]) {
+  // new backdrop (empty), named; then a second one from a copy
+  for (const [row, nm] of [['Make a new backdrop', 'Chapter 1'], ["Copy this card's backdrop", 'Chapter 2']]) {
     await openPick(); await page.click('dialog.pick [role=option]:has-text("' + row + '")');
     await page.waitForSelector('#msgDlg[open]'); await page.fill('#msgInput', nm); await page.click('#msgOk'); await gone(page, '#msgDlg'); await settle(page);
     assert.ok((await trig.textContent()).includes(nm), 'new background is chosen: ' + nm);
@@ -148,7 +148,7 @@ export async function verifyPickers({ engine, page, mk, url, errors, root }) {
         if (r.bg.slice(0, 3).join() !== r.accent.slice(0, 3).join()) bad.push(tag + ': chosen row is not accent colored (' + r.bg.slice(0, 3) + ' vs ' + r.accent.slice(0, 3) + ')');
       }
     }
-    if (id === 'retro' || id === 'toy' || id === 'terminal') if (scheme === 'light') await shot(page, 'shared-layer-picker-' + id);
+    if (id === 'retro' || id === 'toy' || id === 'terminal') if (scheme === 'light') await shot(page, 'backdrop-picker-' + id);
     if (scheme === 'dark') { // closes every way in this look too
       await page.keyboard.press('Escape'); await settle(page); if (await pickOpen(page)) bad.push(tag + ': Escape did not close');
       await openPick(); await page.mouse.click(4, 4); await settle(page); if (await pickOpen(page)) bad.push(tag + ': tap outside did not close');
@@ -169,7 +169,7 @@ export async function verifyPickers({ engine, page, mk, url, errors, root }) {
   assert.equal(bad.length, 0, 'pickers and corners:\n' + [...new Set(bad)].slice(0, 40).join('\n'));
   await setLook(page, 'retro', 'light');
 
-  // one generic picker (the Shared background one) in three looks, plus zoomed corners (3x) in three looks
+  // one generic picker (the Backdrop one) in three looks, plus zoomed corners (3x) in three looks
   if (engine === 'chromium') {
     const zctx = await mk({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true, reducedMotion: 'reduce', colorScheme: 'light' });
     const z = await zctx.newPage(); z.on('pageerror', (e) => errors.push('corners ' + e.message));
