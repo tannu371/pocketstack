@@ -1,12 +1,12 @@
-import test from 'node:test';
+import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import { SAMPLES } from '../src/samples.js';
-import { validateStack } from '../src/format.js';
-import { parseScript, runHandler } from '../src/script.js';
+import { SAMPLES } from '../src/samples';
+import { validateStack } from '../src/format';
+import { parseScript, runHandler } from '../src/script';
 
 // Minimal player: same object lookup and navigation rules as src/app.js.
 function player(stack) {
-  const P = { stack, cur: 0, vars: {}, alerts: [] };
+  const P: any = { stack, cur: 0, vars: {}, alerts: [] };
   const card = () => P.stack.cards[P.cur];
   const objs = () => P.stack.backgrounds.find((b) => b.id === card().bg).objects.concat(card().objects);
   const find = (kind, name) => {

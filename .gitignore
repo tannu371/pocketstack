@@ -1,2 +1,3 @@
 node_modules/
 shots/exported.html
+shots/*.json

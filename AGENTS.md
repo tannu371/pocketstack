@@ -3,9 +3,9 @@
 A HyperCard-style runtime + editor in the browser. A stack ships as ONE self-contained `.html` file that opens offline on a phone.
 
 ## Stack and layout
-- Vanilla JS (ES modules, no framework, no runtime dependencies). Node >= 18 for tooling only.
-- `src/format.js` stack format, `src/script.js` PocketTalk interpreter, `src/samples.js`, `src/app.js` UI, `src/style.css`, `src/index.html` template.
-- `scripts/build.mjs` concatenates the modules (strips `import`/`export`) and inlines CSS + JS into `dist/pocketstack.html`.
+- Vanilla TypeScript (ES modules, plain DOM; no React, Zustand or Tailwind, no runtime dependencies). Dev tools only: Vite, vite-plugin-singlefile, Vitest, fast-check, TypeScript. Node >= 18.
+- `src/format.ts` stack format, `src/script.ts` PocketTalk interpreter, `src/samples.ts`, `src/app.ts` UI, `src/style.css`, `src/pocketstack.html` template.
+- `npm run build` runs Vite with vite-plugin-singlefile (`vite.config.ts`) to inline CSS + JS into `dist/pocketstack.html`, then `scripts/check-dist.mjs` fails if the file is not alone in `dist/`, is over 500 KB, or has external references.
 - `docs/` is the project memory. Search it: `npm run search -- "your question"`. Read `docs/stack-format.md` before touching the format and `docs/script-language.md` before touching the interpreter.
 
 ## Hard rules
@@ -15,10 +15,9 @@ A HyperCard-style runtime + editor in the browser. A stack ships as ONE self-con
 - Accessibility: real `<button>`/`<input>` in play mode, visible focus ring, aria labels, AA contrast, honor `prefers-reduced-motion` and `prefers-color-scheme`.
 - Colors, spacing and fonts come from CSS variables in `src/style.css`.
 - Never use `innerHTML` with user data; use `textContent`. Stack JSON embedded in HTML goes through `jsonForHtml`.
-- Source files are concatenated into one scope: keep top-level names unique across `src/*.js`, and keep `export` forms simple (`export function|const|class`).
 - Stack format changes bump `FORMAT_VERSION` and update `docs/stack-format.md` and its tests.
 
 ## Workflow
-- `npm run lint`, `npm test`, `npm run build`; `npm run check` runs all three.
+- `npm run lint` (tsc --noEmit on src strict and test relaxed, plus the no-network scan), `npm test` (vitest run), `npm run build`; `npm run check` runs all three.
 - Browser check: `PLAYWRIGHT_CORE=<path> npm run verify` (needs playwright-core and Chrome; not a dependency).
-- New logic gets a test in `test/`. Keep changes small; no new dependencies.
+- New logic gets a test in `test/*.test.ts` (Vitest; fast-check for properties). Keep changes small; no new dependencies.

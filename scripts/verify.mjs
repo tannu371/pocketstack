@@ -79,6 +79,49 @@ assert.equal(await page.locator('.obj', { hasText: 'Hop home' }).count(), 0);
 await page.reload(); await page.waitForSelector('.obj');
 assert.equal(await page.textContent('#title'), 'Tiny Adventure');
 
+
+// Reading Log: running total across cards, saved with the stack
+await page.click('#menuBtn'); await page.selectOption('#sampleSel', 'Reading Log'); 
+assert.equal(await page.textContent('#title'), 'Reading Log');
+await page.fill('input[aria-label="Student"]', 'Ana'); await page.fill('input[aria-label="Book"]', 'Matilda'); await page.fill('input[aria-label="Pages"]', '30');
+await page.click('.o-button:has-text("Add entry")');
+await page.fill('input[aria-label="Book"]', 'BFG'); await page.fill('input[aria-label="Pages"]', '20');
+await page.click('.o-button:has-text("Add entry")');
+assert.ok((await page.textContent('.o-text:has-text("Saved. Total pages")')).includes('50'));
+await page.click('.o-button:has-text("Summary")');
+assert.ok(await page.isVisible('.o-text:has-text("Total pages: 50")'));
+assert.ok(await page.isVisible('.o-text:has-text("Average: 25 pages")'));
+await shot(page, '08-reading-log-summary');
+await page.reload(); await page.waitForSelector('.obj');
+assert.equal(await page.textContent('#title'), 'Reading Log');
+assert.ok(await page.isVisible('.o-text:has-text("Total pages: 50")'), 'variables saved with the stack');
+assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'overflow reading log');
+
+// Clinic Triage: 6 cards, scripted risk result
+await page.click('#menuBtn'); await page.selectOption('#sampleSel', 'Clinic Triage');
+assert.equal(await page.textContent('#counter'), '1 / 6');
+await page.fill('input[aria-label="Name"]', 'Raj'); await page.fill('input[aria-label="Age"]', '4');
+await page.click('.o-button:has-text("Start")');
+await page.click('.o-button:has-text("Yes")'); await page.click('.o-button:has-text("Yes")'); await page.click('.o-button:has-text("No")');
+assert.equal(await page.textContent('#counter'), '5 / 6');
+assert.ok(await page.isVisible('.o-text:has-text("HIGH RISK: fever with hard breathing")'));
+await shot(page, '09-clinic-result');
+await page.click('.o-button:has-text("Advice")');
+assert.ok(await page.isVisible('.o-text:has-text("hospital")'));
+await page.click('.o-button:has-text("New patient")');
+assert.equal(await page.textContent('#counter'), '1 / 6');
+assert.equal(await page.inputValue('input[aria-label="Name"]'), '');
+
+// JSON export and import round trip
+await page.click('#menuBtn');
+const [jd] = await Promise.all([page.waitForEvent('download'), page.click('#exportJsonBtn')]);
+const jpath = join(root, 'shots', 'clinic.stack.json'); await jd.saveAs(jpath);
+assert.ok(jd.suggestedFilename().endsWith('.stack.json'));
+await page.click('#menuBtn'); await page.selectOption('#sampleSel', 'Flashcards');
+await page.click('#menuBtn'); await page.setInputFiles('#importFile', jpath);
+await page.waitForFunction(() => document.getElementById('title').textContent === 'Clinic Triage');
+await page.click('#menuBtn'); await page.selectOption('#sampleSel', 'Tiny Adventure');
+
 // export -> open exported file offline
 await page.click('#menuBtn');
 const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#exportBtn')]);

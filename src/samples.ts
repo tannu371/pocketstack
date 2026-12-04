@@ -1,10 +1,12 @@
-import { FORMAT_VERSION } from './format.js';
+import { FORMAT_VERSION, type Card, type ObjectType, type Stack, type StackObject } from './format';
 // Sample stacks. Built with small helpers so they stay readable.
-function mk(type, name, x, y, w, h, text, script, extra) {
-  return Object.assign({ id: 'o' + (mk.n = (mk.n || 0) + 1), type, name, x, y, w, h, text: text || '', src: '', visible: true, script: script || '' }, extra || {});
+let mkCount = 0;
+function mk(type: ObjectType, name: string, x: number, y: number, w: number, h: number, text = '', script = '', extra: Partial<StackObject> = {}): StackObject {
+  mkCount += 1;
+  return { id: 'o' + mkCount, type, name, x, y, w, h, text, src: '', visible: true, script, ...extra };
 }
 
-function flashcards() {
+function flashcards(): Stack {
   const deck = [
     ['Capital of France?', 'Paris'],
     ['7 x 8 = ?', '56'],
@@ -30,9 +32,9 @@ function flashcards() {
   return { v: FORMAT_VERSION, vars: {}, name: 'Flashcards', backgrounds: [bg], cards };
 }
 
-function adventure() {
+function adventure(): Stack {
   const bg = { id: 'bg1', name: 'Parchment', objects: [] };
-  const card = (id, name, text, buttons) => ({
+  const card = (id: string, name: string, text: string, buttons: string[][]): Card => ({
     id, name, bg: 'bg1',
     objects: [mk('text', 'Story', 20, 24, 320, 280, text)].concat(buttons.map((b, i) => mk('button', b[0], 30, 330 + i * 70, 300, 56, b[0], 'on mouseUp\n  go to card "' + b[1] + '"\nend mouseUp'))),
   });
@@ -46,9 +48,9 @@ function adventure() {
   return { v: FORMAT_VERSION, vars: {}, name: 'Tiny Adventure', backgrounds: [bg], cards: [start, cave, river, key] };
 }
 
-const on = (name, body) => 'on ' + name + '\n' + body.map((l) => '  ' + l).join('\n') + '\nend ' + name;
+const on = (name: string, body: string[]): string => 'on ' + name + '\n' + body.map((l) => '  ' + l).join('\n') + '\nend ' + name;
 
-function readingLog() {
+function readingLog(): Stack {
   const bg = {
     id: 'bg1', name: 'Notebook',
     objects: [
@@ -110,9 +112,9 @@ function readingLog() {
   return { v: FORMAT_VERSION, vars: {}, name: 'Reading Log', backgrounds: [bg], cards: [log, summary] };
 }
 
-function clinicTriage() {
+function clinicTriage(): Stack {
   const bg = { id: 'bg1', name: 'Notebook', objects: [mk('text', 'Title', 20, 12, 320, 36, 'Clinic Triage')] };
-  const question = (id, name, q, variable, next) => ({
+  const question = (id: string, name: string, q: string, variable: string, next: string): Card => ({
     id, name, bg: 'bg1',
     objects: [
       mk('text', 'Question', 20, 70, 320, 120, q),
@@ -191,4 +193,4 @@ function clinicTriage() {
   return { v: FORMAT_VERSION, vars: {}, name: 'Clinic Triage', backgrounds: [bg], cards };
 }
 
-export const SAMPLES = { 'Flashcards': flashcards, 'Tiny Adventure': adventure, 'Reading Log': readingLog, 'Clinic Triage': clinicTriage };
+export const SAMPLES: Record<string, () => Stack> = { 'Flashcards': flashcards, 'Tiny Adventure': adventure, 'Reading Log': readingLog, 'Clinic Triage': clinicTriage };

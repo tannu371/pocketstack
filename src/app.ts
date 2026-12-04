@@ -1,40 +1,50 @@
 // PocketStack app: player + editor. Runs fully offline, no network calls.
+import { CARD_W, CARD_H, jsonForHtml, newObject, newStack, normalizeStack, parseStack, uid, type Card, type ObjectType, type Stack, type StackObject } from './format';
+import { SAMPLES } from './samples';
+import { ScriptError, parseScript, runHandler, type Host, type HostRef, type Parsed } from './script';
+
 const PRISTINE = '<!DOCTYPE html>\n' + document.documentElement.outerHTML; // template for "Export HTML"
 const LS_KEY = 'pocketstack.v1';
 const LS_THEME = 'pocketstack.theme';
-const $ = (id) => document.getElementById(id);
+// The template (pocketstack.html) guarantees every id used below exists; elements are typed loosely on purpose.
+const $ = (id: string): any => document.getElementById(id);
 const MIN_SIZE = 44;
 
-const S = { stack: null, cur: 0, mode: 'play', layer: 'card', sel: null, undo: [], redo: [], scale: 1, embedded: false, depth: 0 };
+interface State {
+  stack: Stack; cur: number; mode: 'play' | 'edit'; layer: 'card' | 'bg'; sel: string | null;
+  undo: string[]; redo: string[]; scale: number; embedded: boolean; depth: number;
+  edited: boolean; pendingGo: number | null;
+}
+const S: State = { stack: newStack(), cur: 0, mode: 'play', layer: 'card', sel: null, undo: [], redo: [], scale: 1, embedded: false, depth: 0, edited: false, pendingGo: null };
 
 // ---------- storage ----------
-function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
-function lsSet(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } }
+function lsGet(k: string): string | null { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function lsSet(k: string, v: string): boolean { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } }
 let warnedSave = false;
 function persist() {
   if (S.embedded && !S.edited) return;
   if (!lsSet(LS_KEY, JSON.stringify({ stack: S.stack, cur: S.cur })) && !warnedSave) { warnedSave = true; toast('Could not save in this browser. Use Export to keep your work.'); }
 }
-let toastTimer = 0;
-function toast(msg) {
+let toastTimer: ReturnType<typeof setTimeout> | undefined;
+function toast(msg: string): void {
   const t = $('toast'); t.textContent = msg; t.hidden = false;
   clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 3500);
 }
 
 // ---------- model helpers ----------
 const card = () => S.stack.cards[S.cur];
-const bgOf = (c) => S.stack.backgrounds.find((b) => b.id === c.bg) || S.stack.backgrounds[0];
+const bgOf = (c: Card) => S.stack.backgrounds.find((b) => b.id === c.bg) || S.stack.backgrounds[0];
 const bg = () => bgOf(card());
 const layerObjs = () => (S.layer === 'bg' ? bg().objects : card().objects);
 const allObjs = () => bg().objects.concat(card().objects);
-const findById = (id) => allObjs().find((o) => o.id === id);
+const findById = (id: string | null) => allObjs().find((o) => o.id === id);
 const selObj = () => (S.sel ? findById(S.sel) : null);
 
 function snapshot() { return JSON.stringify(S.stack); }
-function pushUndo(snap) { S.undo.push(snap); if (S.undo.length > 100) S.undo.shift(); S.redo = []; }
-function mutate(fn) { pushUndo(snapshot()); fn(); S.edited = true; persist(); render(); }
-function undo() { if (!S.undo.length) return; S.redo.push(snapshot()); S.stack = JSON.parse(S.undo.pop()); afterHistory(); }
-function redo() { if (!S.redo.length) return; S.undo.push(snapshot()); S.stack = JSON.parse(S.redo.pop()); afterHistory(); }
+function pushUndo(snap: string): void { S.undo.push(snap); if (S.undo.length > 100) S.undo.shift(); S.redo = []; }
+function mutate(fn: () => void): void { pushUndo(snapshot()); fn(); S.edited = true; persist(); render(); }
+function undo() { if (!S.undo.length) return; S.redo.push(snapshot()); S.stack = JSON.parse(S.undo.pop() as string); afterHistory(); }
+function redo() { if (!S.redo.length) return; S.undo.push(snapshot()); S.stack = JSON.parse(S.redo.pop() as string); afterHistory(); }
 function afterHistory() { S.cur = Math.min(S.cur, S.stack.cards.length - 1); if (!findById(S.sel)) S.sel = null; S.edited = true; persist(); render(); }
 
 // ---------- rendering ----------
@@ -47,8 +57,8 @@ function fit() {
   $('stage').style.setProperty('--s', S.scale);
 }
 
-function makeControl(o, editing) {
-  let c;
+function makeControl(o: StackObject, editing: boolean): HTMLElement {
+  let c: any; // one of several element kinds, narrowed by o.type
   if (o.type === 'button') { c = document.createElement('button'); c.type = 'button'; c.className = 'o-button'; c.textContent = o.text; }
   else if (o.type === 'field') {
     c = document.createElement(o.h > 70 ? 'textarea' : 'input'); if (c.tagName === 'INPUT') c.type = 'text';
@@ -61,7 +71,7 @@ function makeControl(o, editing) {
   return c;
 }
 
-function makeObj(o, interactive, dim) {
+function makeObj(o: StackObject, interactive: boolean, dim: boolean): HTMLElement {
   const w = document.createElement('div');
   w.className = 'obj' + (dim ? ' dim' : '') + (S.mode === 'edit' && !o.visible ? ' hidden-obj' : '') + (S.sel === o.id ? ' sel' : '');
   w.dataset.id = o.id;
@@ -73,7 +83,7 @@ function makeObj(o, interactive, dim) {
     bindDrag(w, o);
     if (S.sel === o.id) { const h = document.createElement('div'); h.className = 'handle'; bindResize(h, o, w); w.appendChild(h); }
   } else if (!editing && o.type === 'button') {
-    w.firstChild.addEventListener('click', () => fire(o, 'mouseUp'));
+    w.firstChild?.addEventListener('click', () => fire(o, 'mouseUp'));
   }
   return w;
 }
@@ -101,7 +111,7 @@ function render() {
 }
 
 // ---------- navigation ----------
-function goTo(i, dir) {
+function goTo(i: number, dir?: number): void {
   const n = S.stack.cards.length;
   S.cur = ((i % n) + n) % n; S.sel = null;
   persist(); render();
@@ -109,37 +119,37 @@ function goTo(i, dir) {
   if (dir) { st.classList.remove('slide-next', 'slide-prev'); void st.offsetWidth; st.classList.add(dir > 0 ? 'slide-next' : 'slide-prev'); }
   if (S.mode === 'play') for (const o of allObjs().slice()) if (o.script) fire(o, 'openCard', true);
 }
-const nav = (d) => goTo(S.cur + d, d);
+const nav = (d: number) => goTo(S.cur + d, d);
 
 // ---------- scripting ----------
 const parsedCache = new Map();
-function parsed(src) { let p = parsedCache.get(src); if (!p) { p = parseScript(src); parsedCache.set(src, p); } return p; }
+function parsed(src: string): Parsed { let p = parsedCache.get(src); if (!p) { p = parseScript(src); parsedCache.set(src, p); } return p; }
 
 function beep() {
   try {
-    const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
+    const A = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext; if (!A) return;
     const ctx = new A(); const osc = ctx.createOscillator(); const g = ctx.createGain();
     osc.type = 'square'; osc.frequency.value = 880; g.gain.value = 0.08; osc.connect(g); g.connect(ctx.destination);
     osc.start(); osc.stop(ctx.currentTime + 0.15); osc.onended = () => ctx.close();
   } catch (e) { /* audio unavailable */ }
 }
 
-function makeHost(me) {
-  const find = (ref) => {
-    if (ref.me) return me;
+function makeHost(me: StackObject): Host {
+  const find = (ref: HostRef): StackObject => {
+    if ('me' in ref) return me;
     const n = String(ref.name).toLowerCase();
     const o = allObjs().find((x) => x.type === ref.kind && String(x.name).toLowerCase() === n);
     if (!o) throw new ScriptError('There is no ' + ref.kind + ' named "' + ref.name + '"');
     return o;
   };
-  const map = { left: 'x', top: 'y', width: 'w', height: 'h' };
+  const map: Record<string, 'x' | 'y' | 'w' | 'h'> = { left: 'x', top: 'y', width: 'w', height: 'h' };
   return {
-    get(ref, prop) { const o = find(ref); return o[map[prop] || prop]; },
-    set(ref, prop, v) {
+    get(ref, prop) { const o = find(ref); return o[(map[prop] || prop) as keyof StackObject]; },
+    set(ref, prop, v: unknown) {
       const o = find(ref);
       if (prop === 'visible') o.visible = v === true || String(v).toLowerCase() === 'true';
       else if (map[prop]) { const n = Number(v); if (!Number.isFinite(n)) throw new ScriptError(prop + ' needs a number'); o[map[prop]] = n; }
-      else o[prop] = String(v);
+      else (o as unknown as Record<string, unknown>)[prop] = String(v);
     },
     go(dir, arg) {
       const n = S.stack.cards.length; let i = S.cur;
@@ -162,7 +172,7 @@ function makeHost(me) {
   };
 }
 
-function fire(o, name, quiet) {
+function fire(o: StackObject, name: string, quiet?: boolean): void {
   if (!o.script || S.depth > 8) return;
   const p = parsed(o.script);
   if (p.errors.length) { if (!quiet) toast(o.name + ': ' + p.errors[0].msg + (p.errors[0].msg.startsWith('Line') ? '' : ' (line ' + p.errors[0].line + ')')); return; }
@@ -176,22 +186,22 @@ function fire(o, name, quiet) {
 }
 
 // ---------- edit gestures ----------
-let lastTap = { id: null, t: 0 };
-function select(id) {
+let lastTap: { id: string | null; t: number } = { id: null, t: 0 };
+function select(id: string): void {
   if (S.sel === id) return;
   S.sel = id;
   document.querySelectorAll('.obj.sel').forEach((n) => { n.classList.remove('sel'); const h = n.querySelector('.handle'); if (h) h.remove(); });
   const el = $('stage').querySelector('.obj[data-id="' + id + '"]');
-  if (el) { el.classList.add('sel'); const h = document.createElement('div'); h.className = 'handle'; bindResize(h, findById(id), el); el.appendChild(h); }
+  if (el) { el.classList.add('sel'); const h = document.createElement('div'); h.className = 'handle'; bindResize(h, findById(id) as StackObject, el); el.appendChild(h); }
   $('propsBtn').disabled = $('delBtn').disabled = !id;
 }
 
-function bindDrag(el, o) {
+function bindDrag(el: HTMLElement, o: StackObject): void {
   el.addEventListener('pointerdown', (e) => {
-    if (e.target.classList.contains('handle')) return;
+    if ((e.target as HTMLElement).classList.contains('handle')) return;
     e.preventDefault(); e.stopPropagation(); el.setPointerCapture(e.pointerId); select(o.id);
     const snap = snapshot(); const sx = e.clientX, sy = e.clientY, ox = o.x, oy = o.y; let moved = false;
-    const move = (ev) => {
+    const move = (ev: PointerEvent) => {
       const dx = (ev.clientX - sx) / S.scale, dy = (ev.clientY - sy) / S.scale;
       if (!moved && Math.hypot(dx, dy) * S.scale < 4) return;
       moved = true;
@@ -212,11 +222,11 @@ function bindDrag(el, o) {
   });
 }
 
-function bindResize(h, o, el) {
+function bindResize(h: HTMLElement, o: StackObject, el: HTMLElement): void {
   h.addEventListener('pointerdown', (e) => {
     e.preventDefault(); e.stopPropagation(); h.setPointerCapture(e.pointerId);
     const snap = snapshot(); const sx = e.clientX, sy = e.clientY, ow = o.w, oh = o.h; let moved = false;
-    const move = (ev) => {
+    const move = (ev: PointerEvent) => {
       moved = true;
       o.w = Math.round(Math.max(MIN_SIZE, Math.min(CARD_W - o.x, ow + (ev.clientX - sx) / S.scale)));
       o.h = Math.round(Math.max(MIN_SIZE, Math.min(CARD_H - o.y, oh + (ev.clientY - sy) / S.scale)));
@@ -232,13 +242,13 @@ function bindResize(h, o, el) {
 
 // swipe between cards (play mode) and deselect (edit mode)
 (function bindStage() {
-  const st = $('stage'); let sw = null;
-  st.addEventListener('pointerdown', (e) => {
+  const st = $('stage'); let sw: { x: number; y: number } | null = null;
+  st.addEventListener('pointerdown', (e: PointerEvent) => {
     if (S.mode === 'edit') { if (e.target === st) { S.sel = null; render(); } return; }
-    if (e.target.closest('button,input,textarea')) { sw = null; return; }
+    if ((e.target as Element).closest('button,input,textarea')) { sw = null; return; }
     sw = { x: e.clientX, y: e.clientY };
   });
-  st.addEventListener('pointerup', (e) => {
+  st.addEventListener('pointerup', (e: PointerEvent) => {
     if (!sw || S.mode !== 'play') return;
     const dx = e.clientX - sw.x, dy = e.clientY - sw.y; sw = null;
     if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) nav(dx < 0 ? 1 : -1);
@@ -247,14 +257,14 @@ function bindResize(h, o, el) {
 })();
 
 document.addEventListener('keydown', (e) => {
-  if (e.target.closest('input,textarea,select,dialog')) return;
+  if ((e.target as Element | null)?.closest('input,textarea,select,dialog')) return;
   if (S.mode === 'play') { if (e.key === 'ArrowRight') nav(1); else if (e.key === 'ArrowLeft') nav(-1); }
   else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); }
   else if (e.key === 'Delete' || e.key === 'Backspace') { if (selObj()) deleteSel(); }
 });
 
 // ---------- editing actions ----------
-function addObject(type) {
+function addObject(type: ObjectType): void {
   mutate(() => {
     const n = layerObjs().length % 6;
     const o = newObject(type, { x: 30 + n * 18, y: 60 + n * 24 });
@@ -264,7 +274,7 @@ function addObject(type) {
 }
 function deleteSel() { const o = selObj(); if (!o) return; mutate(() => { for (const l of [card().objects, bg().objects]) { const i = l.indexOf(o); if (i >= 0) l.splice(i, 1); } S.sel = null; }); }
 
-let pendingSrc = null;
+let pendingSrc: string | null = null;
 function openProps() {
   const o = selObj(); if (!o) return;
   pendingSrc = null;
@@ -289,19 +299,19 @@ $('pImg').addEventListener('change', () => {
     img.onload = () => {
       const k = Math.min(1, 800 / Math.max(img.width, img.height));
       const cv = document.createElement('canvas'); cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k);
-      cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+      cv.getContext('2d')?.drawImage(img, 0, 0, cv.width, cv.height);
       pendingSrc = cv.toDataURL(f.type === 'image/png' ? 'image/png' : 'image/jpeg', 0.82);
       toast('Picture ready. Tap Done.');
     };
     img.onerror = () => toast('That file is not a picture I can read.');
-    img.src = r.result;
+    img.src = String(r.result);
   };
   r.readAsDataURL(f);
 });
-$('propsForm').addEventListener('submit', (e) => {
+$('propsForm').addEventListener('submit', (e: Event) => {
   e.preventDefault();
   const o = selObj(); if (!o) { $('propsDlg').close(); return; }
-  const num = (id, d) => { const v = Math.round(Number($(id).value)); return Number.isFinite(v) ? v : d; };
+  const num = (id: string, d: number) => { const v = Math.round(Number($(id).value)); return Number.isFinite(v) ? v : d; };
   mutate(() => {
     o.name = $('pName').value.trim(); if (o.type !== 'image') o.text = $('pText').value;
     o.w = Math.max(MIN_SIZE, Math.min(CARD_W, num('pW', o.w))); o.h = Math.max(MIN_SIZE, Math.min(CARD_H, num('pH', o.h)));
@@ -327,20 +337,20 @@ function openMenu() {
   fillMenu(); $('menuDlg').showModal();
 }
 const closeMenu = () => $('menuDlg').close();
-const clone = (x) => JSON.parse(JSON.stringify(x));
-const reid = (c) => { c.id = uid('c'); c.objects.forEach((o) => { o.id = uid('o'); }); return c; };
+const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x));
+const reid = (c: Card): Card => { c.id = uid('c'); c.objects.forEach((o) => { o.id = uid('o'); }); return c; };
 
-function loadStack(stack, cur) {
+function loadStack(stack: Stack, cur = 0): void {
   pushUndo(snapshot()); S.stack = stack; S.cur = cur || 0; S.sel = null; S.edited = true; persist(); render();
 }
-function download(name, text, type) {
+function download(name: string, text: string, type: string): void {
   const url = URL.createObjectURL(new Blob([text], { type }));
   const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
 const slug = () => (S.stack.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'stack');
 function exportHtml() {
-  const m = /<script[^>]*id="stack-data"[^>]*>/.exec(PRISTINE);
+  const m = /<script[^>]*id="stack-data"[^>]*>/.exec(PRISTINE) as RegExpExecArray;
   const end = PRISTINE.indexOf('<' + '/script>', m.index);
   return PRISTINE.slice(0, m.index + m[0].length) + jsonForHtml(S.stack) + PRISTINE.slice(end);
 }
@@ -354,7 +364,7 @@ $('undoBtn').addEventListener('click', undo);
 $('redoBtn').addEventListener('click', redo);
 $('propsBtn').addEventListener('click', openProps);
 $('delBtn').addEventListener('click', deleteSel);
-document.querySelectorAll('[data-add]').forEach((b) => b.addEventListener('click', () => addObject(b.dataset.add)));
+document.querySelectorAll('[data-add]').forEach((b) => b.addEventListener('click', () => addObject((b as HTMLElement).dataset.add as ObjectType)));
 
 $('stackName').addEventListener('change', () => mutate(() => { S.stack.name = $('stackName').value.trim() || 'Untitled Stack'; }));
 $('addCardBtn').addEventListener('click', () => { closeMenu(); mutate(() => { const c = { id: uid('c'), name: 'Card ' + (S.stack.cards.length + 1), bg: card().bg, objects: [] }; S.stack.cards.splice(S.cur + 1, 0, c); S.cur++; S.sel = null; }); });
@@ -372,7 +382,7 @@ $('exportJsonBtn').addEventListener('click', () => { download(slug() + '.stack.j
 $('importBtn').addEventListener('click', () => $('importFile').click());
 $('importFile').addEventListener('change', () => {
   const f = $('importFile').files[0]; if (!f) return;
-  f.text().then((t) => { loadStack(parseStack(t)); closeMenu(); toast('Imported "' + S.stack.name + '"'); }).catch((e) => toast(e.message)).finally(() => { $('importFile').value = ''; });
+  f.text().then((t: string) => { loadStack(parseStack(t)); closeMenu(); toast('Imported "' + S.stack.name + '"'); }).catch((e: Error) => toast(e.message)).finally(() => { $('importFile').value = ''; });
 });
 (function shareSetup() {
   try { if (navigator.canShare && navigator.canShare({ files: [new File(['x'], 'x.html', { type: 'text/html' })] })) $('shareBtn').hidden = false; } catch (e) { /* no share */ }
@@ -386,12 +396,12 @@ $('sampleSel').insertBefore(Object.assign(document.createElement('option'), { te
 $('sampleSel').value = '';
 $('sampleSel').addEventListener('change', () => { const mk = SAMPLES[$('sampleSel').value]; if (mk) { closeMenu(); loadStack(mk()); } $('sampleSel').value = ''; });
 
-function applyTheme(t) {
+function applyTheme(t: string | null): void {
   if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme;
   $('themeBtn').textContent = 'Theme: ' + (t === 'light' || t === 'dark' ? t : 'auto');
 }
 $('themeBtn').addEventListener('click', () => {
-  const cur = document.documentElement.dataset.theme || 'auto'; const next = { auto: 'light', light: 'dark', dark: 'auto' }[cur];
+  const cur = (document.documentElement.dataset.theme || 'auto') as 'auto' | 'light' | 'dark'; const next = { auto: 'light', light: 'dark', dark: 'auto' }[cur];
   lsSet(LS_THEME, next); applyTheme(next);
 });
 

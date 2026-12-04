@@ -1,8 +1,8 @@
-import test from 'node:test';
+import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import { newStack, newObject, validateStack, parseStack, serializeStack, jsonForHtml } from '../src/format.js';
-import { SAMPLES } from '../src/samples.js';
-import { parseScript } from '../src/script.js';
+import { newStack, newObject, validateStack, parseStack, serializeStack, jsonForHtml } from '../src/format';
+import { SAMPLES } from '../src/samples';
+import { parseScript } from '../src/script';
 
 test('new stack is valid and round-trips', () => {
   const s = newStack('T');
@@ -18,14 +18,14 @@ test('validation catches bad stacks', () => {
   s.cards[0].bg = 'nope';
   assert.match(validateStack(s).errors[0], /unknown background/);
   const t = newStack();
-  t.cards[0].objects.push({ type: 'blob', x: 1, y: 1, w: 1, h: 1 });
+  t.cards[0].objects.push({ type: 'blob', x: 1, y: 1, w: 1, h: 1 } as any);
   assert.match(validateStack(t).errors[0], /unknown type/);
   assert.throws(() => parseStack('{nope'), /bad JSON/);
 });
 
 test('normalize fills defaults', () => {
   const s = newStack();
-  s.cards[0].objects.push({ type: 'text', x: 0, y: 0, w: 10, h: 10 });
+  s.cards[0].objects.push({ type: 'text', x: 0, y: 0, w: 10, h: 10 } as any);
   const o = parseStack(JSON.stringify(s)).cards[0].objects[0];
   assert.equal(o.visible, true);
   assert.equal(o.script, '');
@@ -48,7 +48,7 @@ test('sample stacks are valid and every script parses cleanly', () => {
   }
 });
 
-import { FORMAT_VERSION } from '../src/format.js';
+import { FORMAT_VERSION } from '../src/format';
 
 test('import rejects empty, non-object and structurally empty input', () => {
   assert.throws(() => parseStack(''), /bad JSON/);
@@ -83,16 +83,16 @@ test('round-trip through jsonForHtml keeps hostile text intact', () => {
 
 test('validation reports non-numeric geometry and non-list objects', () => {
   const s = newStack();
-  s.cards[0].objects.push({ type: 'button', x: '1', y: NaN, w: 1, h: 1 });
+  s.cards[0].objects.push({ type: 'button', x: '1', y: NaN, w: 1, h: 1 } as any);
   const errs = validateStack(s).errors;
   assert.ok(errs.some((e) => /x must be a number/.test(e)));
   assert.ok(errs.some((e) => /y must be a number/.test(e)));
-  const t = newStack(); t.cards[0].objects = 'nope';
+  const t = newStack(); (t.cards[0] as any).objects = 'nope';
   assert.match(validateStack(t).errors[0], /objects must be a list/);
 });
 
 test('normalize: blank names get defaults and visible:false is kept', () => {
-  const s = newStack(); s.name = ''; s.cards[0].objects.push({ type: 'text', x: 0, y: 0, w: 1, h: 1, visible: false });
+  const s = newStack(); s.name = ''; s.cards[0].objects.push({ type: 'text', x: 0, y: 0, w: 1, h: 1, visible: false } as any);
   const n = parseStack(JSON.stringify(s));
   assert.equal(n.name, 'Untitled Stack');
   assert.equal(n.cards[0].objects[0].visible, false);

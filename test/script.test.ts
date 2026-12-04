@@ -1,6 +1,6 @@
-import test from 'node:test';
+import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import { parseScript, runHandler, ScriptError } from '../src/script.js';
+import { parseScript, runHandler, ScriptError } from '../src/script';
 
 function mkHost() {
   const log = [];
@@ -40,7 +40,7 @@ test('if/else, comparison, math', () => {
 });
 
 test('repeat and add, variables persist', () => {
-  const vars = {};
+  const vars: any = {};
   run('on mouseUp\n repeat 3 times\n add 2 to total\n end repeat\nend mouseUp', 'mouseUp', mkHost(), vars);
   assert.equal(vars.total, 6);
 });
@@ -69,7 +69,7 @@ test('runtime errors and loop guard', () => {
 
 test('go to card out of range: host error surfaces with the line number', () => {
   const host = mkHost();
-  host.go = (d, a) => { if (a > 5) throw new ScriptError('There is no card "' + a + '"'); };
+  (host as any).go = (d, a) => { if (a > 5) throw new ScriptError('There is no card "' + a + '"'); };
   const p = parseScript('on mouseUp\n beep\n go to card 99\nend mouseUp');
   assert.throws(() => runHandler(p, 'mouseUp', host), /Line 3: There is no card "99"/);
 });
@@ -126,4 +126,11 @@ test('global declares variables that persist across handlers (cards) in one vars
 test('global needs names and rejects junk', () => {
   assert.match(parseScript('on mouseUp\n  global\nend mouseUp').errors[0].msg, /global/);
   assert.match(parseScript('on mouseUp\n  global 3\nend mouseUp').errors[0].msg, /global/);
+});
+
+test('commands that need an object but get none are parse errors, not crashes', () => {
+  for (const cmd of ['hide', 'show', 'set text of', 'put 1 into', 'add 1 to']) {
+    const p = parseScript('on mouseUp\n  ' + cmd + '\nend mouseUp');
+    assert.equal(p.errors.length, 1, cmd);
+  }
 });

@@ -1,4 +1,4 @@
-// Lint: syntax-check every source file and enforce "no network at runtime".
+// Lint (after tsc): syntax-check the scripts and enforce "no network at runtime".
 import { readFileSync, readdirSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
@@ -8,7 +8,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 let bad = 0;
 const fail = (m) => { console.error('lint: ' + m); bad++; };
 
-for (const dir of ['src', 'scripts', 'test']) {
+for (const dir of ['scripts']) {
   for (const f of readdirSync(join(root, dir))) {
     const p = join(root, dir, f);
     if (/\.m?js$/.test(f)) {

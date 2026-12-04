@@ -3,16 +3,29 @@ export const FORMAT_VERSION = 2;
 const OLDEST_VERSION = 1;
 export const CARD_W = 360;
 export const CARD_H = 560;
-export const OBJECT_TYPES = ['button', 'field', 'text', 'image'];
+export const OBJECT_TYPES = ['button', 'field', 'text', 'image'] as const;
+
+export type ObjectType = (typeof OBJECT_TYPES)[number];
+export type VarValue = string | number | boolean;
+export interface StackObject {
+  id: string; type: ObjectType; name: string;
+  x: number; y: number; w: number; h: number;
+  text: string; src: string; visible: boolean; script: string;
+}
+export interface Background { id: string; name: string; objects: StackObject[] }
+export interface Card { id: string; name: string; bg: string; objects: StackObject[] }
+export interface Stack { v: number; name: string; vars: Record<string, VarValue>; backgrounds: Background[]; cards: Card[] }
+// Untrusted input being validated: any shape.
+type Loose = any;
 
 let uidCounter = 0;
-export function uid(prefix) {
+export function uid(prefix: string): string {
   uidCounter += 1;
   return prefix + Date.now().toString(36) + uidCounter.toString(36) + Math.random().toString(36).slice(2, 5);
 }
 
-export function newObject(type, over) {
-  const base = { id: uid('o'), type, name: '', x: 40, y: 40, w: 140, h: 48, text: '', src: '', visible: true, script: '' };
+export function newObject(type: ObjectType, over?: Partial<StackObject>): StackObject {
+  const base: StackObject = { id: uid('o'), type, name: '', x: 40, y: 40, w: 140, h: 48, text: '', src: '', visible: true, script: '' };
   if (type === 'button') { base.text = 'Button'; base.name = 'Button'; }
   if (type === 'field') { base.h = 48; base.w = 240; base.name = 'Field'; }
   if (type === 'text') { base.w = 240; base.h = 60; base.text = 'Some text'; base.name = 'Text'; }
@@ -20,22 +33,23 @@ export function newObject(type, over) {
   return Object.assign(base, over || {});
 }
 
-export function newStack(name) {
+export function newStack(name?: string): Stack {
   const bg = { id: uid('b'), name: 'Background 1', objects: [] };
   const card = { id: uid('c'), name: 'Card 1', bg: bg.id, objects: [] };
   return { v: FORMAT_VERSION, name: name || 'Untitled Stack', vars: {}, backgrounds: [bg], cards: [card] };
 }
 
-const isNum = (n) => typeof n === 'number' && Number.isFinite(n);
+const isNum = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n);
 
-function checkObject(o, where, errors) {
+function checkObject(o: Loose, where: string, errors: string[]): void {
   if (!o || typeof o !== 'object') { errors.push(where + ': object is not an object'); return; }
-  if (!OBJECT_TYPES.includes(o.type)) errors.push(where + ': unknown type ' + JSON.stringify(o.type));
+  if (!(OBJECT_TYPES as readonly string[]).includes(o.type)) errors.push(where + ': unknown type ' + JSON.stringify(o.type));
   for (const k of ['x', 'y', 'w', 'h']) if (!isNum(o[k])) errors.push(where + ': ' + k + ' must be a number');
 }
 
-export function validateStack(s) {
-  const errors = [];
+export function validateStack(input: unknown): { ok: boolean; errors: string[] } {
+  const s: Loose = input;
+  const errors: string[] = [];
   if (!s || typeof s !== 'object') return { ok: false, errors: ['stack is not an object'] };
   if (!Number.isInteger(s.v) || s.v < OLDEST_VERSION || s.v > FORMAT_VERSION) errors.push('unsupported version ' + s.v);
   if (!Array.isArray(s.backgrounds) || s.backgrounds.length === 0) errors.push('needs at least one background');
@@ -45,44 +59,45 @@ export function validateStack(s) {
     else for (const k of Object.keys(s.vars)) if (!['string', 'number', 'boolean'].includes(typeof s.vars[k]) || (typeof s.vars[k] === 'number' && !Number.isFinite(s.vars[k]))) errors.push('variable ' + k + ' must be text, a number or true/false');
   }
   if (errors.length) return { ok: false, errors };
-  const bgIds = new Set();
-  s.backgrounds.forEach((b, i) => {
+  const bgIds = new Set<string>();
+  s.backgrounds.forEach((b: Loose, i: number) => {
     if (!b.id) errors.push('background ' + i + ': missing id');
     bgIds.add(b.id);
     if (!Array.isArray(b.objects)) errors.push('background ' + i + ': objects must be a list');
-    else b.objects.forEach((o, j) => checkObject(o, 'background ' + i + ' object ' + j, errors));
+    else b.objects.forEach((o: Loose, j: number) => checkObject(o, 'background ' + i + ' object ' + j, errors));
   });
-  s.cards.forEach((c, i) => {
+  s.cards.forEach((c: Loose, i: number) => {
     if (!c.id) errors.push('card ' + i + ': missing id');
     if (!bgIds.has(c.bg)) errors.push('card ' + i + ': unknown background');
     if (!Array.isArray(c.objects)) errors.push('card ' + i + ': objects must be a list');
-    else c.objects.forEach((o, j) => checkObject(o, 'card ' + i + ' object ' + j, errors));
+    else c.objects.forEach((o: Loose, j: number) => checkObject(o, 'card ' + i + ' object ' + j, errors));
   });
   return { ok: errors.length === 0, errors };
 }
 
 // Fill defaults on a validated stack. Throws Error listing problems.
-export function normalizeStack(s) {
+export function normalizeStack(input: unknown): Stack {
+  const s: Loose = input;
   const r = validateStack(s);
   if (!r.ok) throw new Error('Invalid stack: ' + r.errors.slice(0, 3).join('; '));
-  const fix = (o) => Object.assign({ id: uid('o'), name: '', text: '', src: '', visible: true, script: '' }, o, { visible: o.visible !== false });
+  const fix = (o: Loose): StackObject => Object.assign({ id: uid('o'), name: '', text: '', src: '', visible: true, script: '' }, o, { visible: o.visible !== false });
   s.v = FORMAT_VERSION; // v1 -> v2: adds stack variables
-  s.vars = Object.assign({}, s.vars);
+  s.vars = Object.fromEntries(Object.entries(s.vars || {})); // own properties only, so a "__proto__" key stays data
   s.name = String(s.name || 'Untitled Stack');
-  s.backgrounds.forEach((b) => { b.name = String(b.name || 'Background'); b.objects = b.objects.map(fix); });
-  s.cards.forEach((c) => { c.name = String(c.name || ''); c.objects = c.objects.map(fix); });
+  s.backgrounds.forEach((b: Loose) => { b.name = String(b.name || 'Background'); b.objects = b.objects.map(fix); });
+  s.cards.forEach((c: Loose) => { c.name = String(c.name || ''); c.objects = c.objects.map(fix); });
   return s;
 }
 
-export function serializeStack(s) { return JSON.stringify(s); }
+export function serializeStack(s: Stack): string { return JSON.stringify(s); }
 
-export function parseStack(text) {
-  let data;
-  try { data = JSON.parse(text); } catch (e) { throw new Error('Not a valid stack file (bad JSON)'); }
+export function parseStack(text: string): Stack {
+  let data: unknown;
+  try { data = JSON.parse(text); } catch { throw new Error('Not a valid stack file (bad JSON)'); }
   return normalizeStack(data);
 }
 
 // JSON safe to put inside a <script type="application/json"> element.
-export function jsonForHtml(s) {
+export function jsonForHtml(s: unknown): string {
   return JSON.stringify(s).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
 }

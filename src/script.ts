@@ -2,11 +2,44 @@
 const MAX_STEPS = 20000;
 
 export class ScriptError extends Error {
-  constructor(msg, line) { super(line ? 'Line ' + line + ': ' + msg : msg); this.line = line; }
+  line?: number;
+  constructor(msg: string, line?: number) { super(line ? 'Line ' + line + ': ' + msg : msg); this.line = line; }
 }
 
-function tokenize(text, line) {
-  const out = [];
+type Tok = { t: 'str' | 'word' | 'op'; v: string; l: string } | { t: 'num'; v: number; l: string }
+export interface Ref { k: 'ref'; me?: boolean; kind?: string; name?: Expr }
+export type Expr =
+  | { k: 'lit'; v: string | number | boolean }
+  | { k: 'var'; n: string }
+  | { k: 'get'; ref: Ref; prop: string }
+  | { k: 'random'; e: Expr }
+  | { k: 'cardcount' }
+  | { k: 'not'; e: Expr }
+  | { k: 'bin'; op: string; l: Expr; r: Expr };
+export type Stmt =
+  | { k: 'go'; dir: string; e?: Expr; line: number }
+  | { k: 'set'; ref: Ref; prop: string; e: Expr; line: number }
+  | { k: 'put' | 'add'; e: Expr; target: { ref?: Ref; v?: string }; line: number }
+  | { k: 'global'; names: string[]; line: number }
+  | { k: 'beep'; line: number }
+  | { k: 'ask' | 'answer'; e: Expr; line: number }
+  | { k: 'if'; cond: Expr; then: Stmt[]; else: Stmt[]; line: number }
+  | { k: 'repeat'; count: Expr; body: Stmt[]; line: number };
+export interface Parsed { handlers: Record<string, Stmt[]>; errors: { line: number; msg: string }[] }
+export type HostRef = { me: true } | { kind: string; name: string };
+export type Vars = Record<string, string | number | boolean>;
+export interface Host {
+  get(ref: HostRef, prop: string): unknown;
+  set(ref: HostRef, prop: string, val: unknown): void;
+  go(dir: string, arg?: unknown): void;
+  beep(): void;
+  ask(q: string): string;
+  answer(m: string): void;
+  cardCount(): number;
+}
+
+function tokenize(text: string, line: number): Tok[] {
+  const out: Tok[] = [];
   let i = 0;
   while (i < text.length) {
     const c = text[i];
@@ -15,20 +48,20 @@ function tokenize(text, line) {
     if (c === '"') {
       const j = text.indexOf('"', i + 1);
       if (j < 0) throw new ScriptError('Missing closing quote', line);
-      out.push({ t: 'str', v: text.slice(i + 1, j) });
+      out.push({ t: 'str', v: text.slice(i + 1, j), l: '' });
       i = j + 1; continue;
     }
     if (/[0-9]/.test(c)) {
-      const m = /^[0-9]+(\.[0-9]+)?/.exec(text.slice(i));
-      out.push({ t: 'num', v: Number(m[0]) }); i += m[0].length; continue;
+      const m = /^[0-9]+(\.[0-9]+)?/.exec(text.slice(i)) as RegExpExecArray;
+      out.push({ t: 'num', v: Number(m[0]), l: '' }); i += m[0].length; continue;
     }
     if (/[A-Za-z_]/.test(c)) {
-      const m = /^[A-Za-z_][A-Za-z0-9_]*/.exec(text.slice(i));
+      const m = /^[A-Za-z_][A-Za-z0-9_]*/.exec(text.slice(i)) as RegExpExecArray;
       out.push({ t: 'word', v: m[0], l: m[0].toLowerCase() }); i += m[0].length; continue;
     }
     const two = text.slice(i, i + 2);
-    if (two === '&&' || two === '<>' || two === '<=' || two === '>=') { out.push({ t: 'op', v: two }); i += 2; continue; }
-    if ('&=<>+-*/(),'.includes(c)) { out.push({ t: 'op', v: c }); i++; continue; }
+    if (two === '&&' || two === '<>' || two === '<=' || two === '>=') { out.push({ t: 'op', v: two, l: '' }); i += 2; continue; }
+    if ('&=<>+-*/(),'.includes(c)) { out.push({ t: 'op', v: c, l: '' }); i++; continue; }
     throw new ScriptError('Unexpected character ' + c, line);
   }
   return out;
@@ -38,48 +71,50 @@ const KINDS = ['button', 'field', 'text', 'image'];
 const PROPS = ['text', 'name', 'visible', 'left', 'top', 'width', 'height'];
 
 class ExprParser {
-  constructor(toks, line) { this.toks = toks; this.p = 0; this.line = line; }
-  peek() { return this.toks[this.p]; }
-  next() { return this.toks[this.p++]; }
-  atEnd() { return this.p >= this.toks.length; }
-  isWord(l) { const t = this.peek(); return t && t.t === 'word' && t.l === l; }
-  isOp(v) { const t = this.peek(); return t && t.t === 'op' && t.v === v; }
-  fail(m) { throw new ScriptError(m, this.line); }
-  expr() { return this.or(); }
-  or() { let l = this.and(); while (this.isWord('or')) { this.next(); l = { k: 'bin', op: 'or', l, r: this.and() }; } return l; }
-  and() { let l = this.not(); while (this.isWord('and')) { this.next(); l = { k: 'bin', op: 'and', l, r: this.not() }; } return l; }
-  not() { if (this.isWord('not')) { this.next(); return { k: 'not', e: this.not() }; } return this.cmp(); }
-  cmp() {
+  toks: Tok[]; p = 0; line: number;
+  constructor(toks: Tok[], line: number) { this.toks = toks; this.line = line; }
+  peek(): Tok | undefined { return this.toks[this.p]; }
+  next(): Tok { return this.toks[this.p++]; }
+  atEnd(): boolean { return this.p >= this.toks.length; }
+  isWord(l: string): boolean { const t = this.peek(); return !!t && t.t === 'word' && t.l === l; }
+  isOp(v: string): boolean { const t = this.peek(); return !!t && t.t === 'op' && t.v === v; }
+  fail(m: string): never { throw new ScriptError(m, this.line); }
+  expr(): Expr { return this.or(); }
+  or(): Expr { let l = this.and(); while (this.isWord('or')) { this.next(); l = { k: 'bin', op: 'or', l, r: this.and() }; } return l; }
+  and(): Expr { let l = this.not(); while (this.isWord('and')) { this.next(); l = { k: 'bin', op: 'and', l, r: this.not() }; } return l; }
+  not(): Expr { if (this.isWord('not')) { this.next(); return { k: 'not', e: this.not() }; } return this.cmp(); }
+  cmp(): Expr {
     const l = this.cat();
     const t = this.peek();
     if (!t) return l;
-    if (t.t === 'op' && ['=', '<>', '<', '>', '<=', '>='].includes(t.v)) { this.next(); return { k: 'bin', op: t.v, l, r: this.cat() }; }
+    if (t.t === 'op' && ['=', '<>', '<', '>', '<=', '>='].includes(t.v as string)) { this.next(); return { k: 'bin', op: String(t.v), l, r: this.cat() }; }
     if (t.t === 'word' && (t.l === 'contains' || t.l === 'is')) { this.next(); return { k: 'bin', op: t.l === 'is' ? '=' : 'contains', l, r: this.cat() }; }
     return l;
   }
-  cat() {
+  cat(): Expr {
     let l = this.add();
-    while (this.isOp('&') || this.isOp('&&')) { const op = this.next().v; l = { k: 'bin', op, l, r: this.add() }; }
+    while (this.isOp('&') || this.isOp('&&')) { const op = String(this.next().v); l = { k: 'bin', op, l, r: this.add() }; }
     return l;
   }
-  add() {
+  add(): Expr {
     let l = this.mul();
-    while (this.isOp('+') || this.isOp('-')) { const op = this.next().v; l = { k: 'bin', op, l, r: this.mul() }; }
+    while (this.isOp('+') || this.isOp('-')) { const op = String(this.next().v); l = { k: 'bin', op, l, r: this.mul() }; }
     return l;
   }
-  mul() {
+  mul(): Expr {
     let l = this.unary();
-    while (this.isOp('*') || this.isOp('/')) { const op = this.next().v; l = { k: 'bin', op, l, r: this.unary() }; }
+    while (this.isOp('*') || this.isOp('/')) { const op = String(this.next().v); l = { k: 'bin', op, l, r: this.unary() }; }
     return l;
   }
-  unary() { if (this.isOp('-')) { this.next(); return { k: 'bin', op: '-', l: { k: 'lit', v: 0 }, r: this.unary() }; } return this.primary(); }
-  ref() {
+  unary(): Expr { if (this.isOp('-')) { this.next(); return { k: 'bin', op: '-', l: { k: 'lit', v: 0 }, r: this.unary() }; } return this.primary(); }
+  ref(): Ref {
+    if (this.atEnd()) this.fail('Expected an object name');
     const t = this.next();
     if (t.l === 'me') return { k: 'ref', me: true };
     if (!KINDS.includes(t.l)) this.fail('Expected an object name');
     return { k: 'ref', kind: t.l, name: this.primary() };
   }
-  primary() {
+  primary(): Expr {
     const t = this.peek();
     if (!t) this.fail('Expected a value');
     if (t.t === 'str' || t.t === 'num') { this.next(); return { k: 'lit', v: t.v }; }
@@ -96,14 +131,14 @@ class ExprParser {
   }
 }
 
-function parseExprAll(toks, line) {
+function parseExprAll(toks: Tok[], line: number): Expr {
   const p = new ExprParser(toks, line);
   const e = p.expr();
-  if (!p.atEnd()) throw new ScriptError('Unexpected "' + (p.peek().v) + '"', line);
+  if (!p.atEnd()) throw new ScriptError('Unexpected "' + (p.peek()?.v) + '"', line);
   return e;
 }
 
-function parseStatement(toks, line) {
+function parseStatement(toks: Tok[], line: number): Stmt {
   const w = toks[0].l;
   const rest = toks.slice(1);
   const sub = () => new ExprParser(rest, line);
@@ -140,10 +175,10 @@ function parseStatement(toks, line) {
       const e = parseExprAll(rest.slice(0, idx), line);
       const tt = rest.slice(idx + 1);
       const tp = new ExprParser(tt, line);
-      let target;
+      let target: { ref?: Ref; v?: string };
       if (tt[0] && tt[0].t === 'word' && (tt[0].l === 'me' || KINDS.includes(tt[0].l))) target = { ref: tp.ref() };
       else if (tt[0] && tt[0].t === 'word' && tt.length === 1) target = { v: tt[0].l };
-      else tp.fail('Put it into a field or a variable');
+      else return tp.fail('Put it into a field or a variable');
       if (target.ref && !tp.atEnd()) tp.fail('Unexpected text');
       return { k: w, e, target, line };
     }
@@ -162,35 +197,35 @@ function parseStatement(toks, line) {
 }
 
 // Returns { handlers: {name: stmts[]}, errors: [{line,msg}] }
-export function parseScript(src) {
+export function parseScript(src: string): Parsed {
   const lines = String(src || '').split('\n');
-  const errors = [];
-  const handlers = {};
+  const errors: Parsed['errors'] = [];
+  const handlers: Parsed['handlers'] = {};
   let i = 0;
 
-  function block(stops, until) {
-    const out = [];
+  function block(stops: string[]): { out: Stmt[]; stop: string | null } {
+    const out: Stmt[] = [];
     while (i < lines.length) {
       const ln = i + 1;
-      let toks;
-      try { toks = tokenize(lines[i], ln); } catch (e) { errors.push({ line: ln, msg: e.message }); i++; continue; }
+      let toks: Tok[];
+      try { toks = tokenize(lines[i], ln); } catch (e) { errors.push({ line: ln, msg: (e as Error).message }); i++; continue; }
       if (!toks.length) { i++; continue; }
       const w = toks[0].t === 'word' ? toks[0].l : '';
-      if (stops.includes(w)) return { out, stop: w, toks };
+      if (stops.includes(w)) return { out, stop: w };
       i++;
       try {
         if (w === 'if') {
           const cond = parseExprAll(toks.slice(1).filter((t, k, a) => !(k === a.length - 1 && t.l === 'then')), ln);
-          const a = block(['else', 'end'], until);
-          let els = [];
+          const a = block(['else', 'end']);
+          let els: Stmt[] = [];
           let cur = a;
-          if (cur && cur.stop === 'else') { i++; const b = block(['end'], until); els = b ? b.out : []; cur = b; }
+          if (cur && cur.stop === 'else') { i++; const b = block(['end']); els = b ? b.out : []; cur = b; }
           if (!cur || cur.stop !== 'end') { errors.push({ line: ln, msg: 'Missing "end if"' }); } else i++;
           out.push({ k: 'if', cond, then: a ? a.out : [], else: els, line: ln });
         } else if (w === 'repeat') {
           const ts = toks.slice(1).filter((t) => !(t.l === 'times'));
           const count = parseExprAll(ts, ln);
-          const a = block(['end'], until);
+          const a = block(['end']);
           if (!a || a.stop !== 'end') errors.push({ line: ln, msg: 'Missing "end repeat"' }); else i++;
           out.push({ k: 'repeat', count, body: a ? a.out : [], line: ln });
         } else if (w === 'on' || w === 'end' || w === 'else') {
@@ -205,37 +240,37 @@ export function parseScript(src) {
 
   while (i < lines.length) {
     const ln = i + 1;
-    let toks;
-    try { toks = tokenize(lines[i], ln); } catch (e) { errors.push({ line: ln, msg: e.message }); i++; continue; }
+    let toks: Tok[];
+    try { toks = tokenize(lines[i], ln); } catch (e) { errors.push({ line: ln, msg: (e as Error).message }); i++; continue; }
     if (!toks.length) { i++; continue; }
     if (toks[0].l !== 'on' || !toks[1] || toks[1].t !== 'word') { errors.push({ line: ln, msg: 'Start with: on mouseUp' }); i++; continue; }
     const name = toks[1].l;
     i++;
-    const b = block(['end'], name);
+    const b = block(['end']);
     if (!b || b.stop !== 'end') errors.push({ line: ln, msg: 'Missing "end ' + toks[1].v + '"' }); else i++;
     handlers[name] = b ? b.out : [];
   }
   return { handlers, errors };
 }
 
-const toStr = (v) => (v === undefined || v === null ? '' : typeof v === 'number' ? String(Math.round(v * 1e9) / 1e9) : String(v));
-const isNumLike = (v) => typeof v === 'number' || (typeof v === 'string' && v.trim() !== '' && Number.isFinite(Number(v)));
-const toNum = (v) => { if (!isNumLike(v)) throw new ScriptError('"' + toStr(v) + '" is not a number'); return Number(v); };
+const toStr = (v: unknown): string => (v === undefined || v === null ? '' : typeof v === 'number' ? String(Math.round(v * 1e9) / 1e9) : String(v));
+const isNumLike = (v: unknown): boolean => typeof v === 'number' || (typeof v === 'string' && v.trim() !== '' && Number.isFinite(Number(v)));
+const toNum = (v: unknown): number => { if (!isNumLike(v)) throw new ScriptError('"' + toStr(v) + '" is not a number'); return Number(v); };
 
 // host: { get(ref,prop), set(ref,prop,val), go(dir,arg), beep(), ask(q), answer(m), cardCount() }
 // ref: {me:true} | {kind,name}. vars: persistent object of variables.
-export function runHandler(parsed, name, host, vars) {
+export function runHandler(parsed: Parsed, name: string, host: Host, vars?: Vars): boolean {
   const stmts = parsed.handlers[String(name).toLowerCase()];
   if (!stmts) return false;
-  vars = vars || {};
+  const V: Vars = vars || {};
   let steps = 0;
-  const tick = (line) => { if (++steps > MAX_STEPS) throw new ScriptError('Script ran too long (loop?)', line); };
+  const tick = (line: number) => { if (++steps > MAX_STEPS) throw new ScriptError('Script ran too long (loop?)', line); };
 
-  const refOf = (r) => (r.me ? { me: true } : { kind: r.kind, name: toStr(ev(r.name)) });
-  function ev(e) {
+  const refOf = (r: Ref): HostRef => (r.me ? { me: true } : { kind: r.kind as string, name: toStr(ev(r.name as Expr)) });
+  function ev(e: Expr): unknown {
     switch (e.k) {
       case 'lit': return e.v;
-      case 'var': return Object.prototype.hasOwnProperty.call(vars, e.n) ? vars[e.n] : (e.n === 'it' ? '' : e.n);
+      case 'var': return Object.prototype.hasOwnProperty.call(V, e.n) ? V[e.n] : (e.n === 'it' ? '' : e.n);
       case 'get': return host.get(refOf(e.ref), e.prop);
       case 'random': return 1 + Math.floor(Math.random() * Math.max(1, toNum(ev(e.e))));
       case 'cardcount': return host.cardCount();
@@ -253,37 +288,37 @@ export function runHandler(parsed, name, host, vars) {
           case '/': { const d = toNum(b); if (d === 0) throw new ScriptError('Divide by zero'); return toNum(a) / d; }
           case 'contains': return toStr(a).toLowerCase().includes(toStr(b).toLowerCase());
           default: {
-            let c;
+            let c: number;
             if (isNumLike(a) && isNumLike(b)) c = Number(a) - Number(b);
             else { const x = toStr(a).toLowerCase(), y = toStr(b).toLowerCase(); c = x < y ? -1 : x > y ? 1 : 0; }
-            return { '=': c === 0, '<>': c !== 0, '<': c < 0, '>': c > 0, '<=': c <= 0, '>=': c >= 0 }[e.op];
+            return { '=': c === 0, '<>': c !== 0, '<': c < 0, '>': c > 0, '<=': c <= 0, '>=': c >= 0 }[e.op] as boolean;
           }
         }
       }
     }
     throw new ScriptError('Bad expression');
   }
-  const truthy = (v) => (typeof v === 'string' ? v.toLowerCase() === 'true' : !!v);
+  const truthy = (v: unknown): boolean => (typeof v === 'string' ? v.toLowerCase() === 'true' : !!v);
 
-  function exec(list) {
+  function exec(list: Stmt[]): void {
     for (const s of list) {
       tick(s.line);
       try { one(s); } catch (e) { if (e instanceof ScriptError && !e.line) throw new ScriptError(e.message, s.line); throw e; }
     }
   }
-  function one(s) {
+  function one(s: Stmt): void {
     switch (s.k) {
       case 'go': host.go(s.dir, s.e ? ev(s.e) : undefined); break;
       case 'set': host.set(refOf(s.ref), s.prop, ev(s.e)); break;
-      case 'put': { const v = ev(s.e); if (s.target.ref) host.set(refOf(s.target.ref), 'text', toStr(v)); else vars[s.target.v] = v; break; }
+      case 'put': { const v = ev(s.e); if (s.target.ref) host.set(refOf(s.target.ref), 'text', toStr(v)); else V[s.target.v as string] = v as Vars[string]; break; }
       case 'add': {
         const n = toNum(ev(s.e));
-        if (s.target.ref) { const r = refOf(s.target.ref); host.set(r, 'text', toStr(toNum(host.get(r, 'text')) + n)); } else vars[s.target.v] = toNum(vars[s.target.v] || 0) + n;
+        if (s.target.ref) { const r = refOf(s.target.ref); host.set(r, 'text', toStr(toNum(host.get(r, 'text')) + n)); } else { const k = s.target.v as string; V[k] = toNum(V[k] || 0) + n; }
         break;
       }
-      case 'global': for (const n of s.names) if (!Object.prototype.hasOwnProperty.call(vars, n)) vars[n] = ''; break;
+      case 'global': for (const n of s.names) if (!Object.prototype.hasOwnProperty.call(V, n)) V[n] = ''; break;
       case 'beep': host.beep(); break;
-      case 'ask': vars.it = toStr(host.ask(toStr(ev(s.e)))); break;
+      case 'ask': V.it = toStr(host.ask(toStr(ev(s.e)))); break;
       case 'answer': host.answer(toStr(ev(s.e))); break;
       case 'if': exec(truthy(ev(s.cond)) ? s.then : s.else); break;
       case 'repeat': { const n = Math.floor(toNum(ev(s.count))); for (let k = 0; k < n; k++) { tick(s.line); exec(s.body); } break; }

@@ -1,18 +1,26 @@
 {
   "name": "pocketstack",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
   "description": "A HyperCard-style stack player and editor that ships as one HTML file.",
   "scripts": {
-    "lint": "node scripts/lint.mjs",
-    "build": "node scripts/build.mjs",
-    "test": "node --test test/",
+    "lint": "tsc --noEmit && tsc --noEmit -p test && node scripts/lint.mjs",
+    "build": "vite build && node scripts/check-dist.mjs",
+    "test": "vitest run",
     "search": "node scripts/search_docs.mjs",
     "check": "npm run lint && npm test && npm run build",
     "verify": "node scripts/verify.mjs"
   },
   "engines": {
     "node": ">=18"
+  },
+  "devDependencies": {
+    "@types/node": "^18.19.130",
+    "fast-check": "^3.23.2",
+    "typescript": "^5.9.3",
+    "vite": "^5.4.21",
+    "vite-plugin-singlefile": "^2.0.3",
+    "vitest": "^2.1.9"
   }
 }
