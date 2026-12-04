@@ -16,8 +16,10 @@ A stack is JSON. Exports embed it in `<script type="application/json" id="stack-
 - Backgrounds hold objects shared by every card that uses them (drawn under card objects). A card can use any shared background, so a stack can have several ("Layers" in the editor, shown as Backdrop). `solo: true` marks the private, empty background of a card set to **Just this card**: it has exactly one card and no objects. `tidyLayers` (run on every load) enforces that: objects found on a solo background move onto its card, a second card on a solo background gets its own, an unused solo background is removed. Backgrounds without `solo` (all of v1 to v4) are shared. Helpers: `useCardOnly`, `useShared`, `createShared`, `renameShared`, `deleteShared` (cards that used it move to another backdrop, or become Just this card) in `src/format.ts`.
 - Object: `{ id, type, name, x, y, w, h, text, src, visible, script }`.
   - `type`: `button` (text = label), `field` (text = current value, editable in play), `text` (static), `image` (`src` = data URI).
+  - `src` must be `''` or a `data:image/(png|jpeg|webp|gif);base64,...` URI. Anything else (a web address, `javascript:`, SVG) is dropped to `''` on load, so opening a file never makes a network request.
   - `x y w h` are numbers; the editor keeps w,h >= 44.
   - `script`: PocketTalk source, see script-language.md.
+- Import limit: `parseStack` rejects text over 12,000,000 characters (`MAX_IMPORT_CHARS`) with a plain message. Cards and backgrounds that are not objects are rejected, not crashed on.
 - Validation (`validateStack`): version is 1, 2, 3, 4 or 5, `vars` (if present) is an object of text/number/boolean values, at least one background and card, each card's `bg` exists, object types known, x/y/w/h numeric. `normalizeStack` fills missing `id/name/text/src/script` and `visible` (default true).
 - Images are downscaled to at most 800px and stored as JPEG/PNG data URIs.
 - Storage: localStorage key `pocketstack.v1` (key name unchanged) holds `{stack, cur}`.

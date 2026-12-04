@@ -53,7 +53,7 @@ export const PRESETS: readonly Preset[] = [
 ];
 export const presetById = (id: unknown): Preset | undefined => PRESETS.find((p) => p.id === id);
 
-const IMG_RE = /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/;
+export const IMG_RE = /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/;
 const HEX = /^#[0-9a-fA-F]{6}$/;
 
 // Untrusted input -> a safe back, or undefined (= None).

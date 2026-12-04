@@ -89,7 +89,7 @@ const obj = fc.record({
   id: fc.string({ minLength: 1 }), type: fc.constantFrom(...OBJECT_TYPES), name: text,
   x: fc.integer({ min: -1000, max: 1000 }), y: fc.integer({ min: -1000, max: 1000 }),
   w: fc.integer({ min: 0, max: 1000 }), h: fc.integer({ min: 0, max: 1000 }),
-  text, src: text, visible: fc.boolean(), script: text,
+  text, src: fc.oneof(fc.constant(''), fc.base64String().map((b) => 'data:image/png;base64,' + (b || 'AAAA'))), visible: fc.boolean(), script: text,
 });
 const varsArb = fc.dictionary(fc.oneof(fc.string(), fc.constant('__proto__')), fc.oneof(text, fc.integer(), fc.double({ noNaN: true, noDefaultInfinity: true }).filter((d) => !Object.is(d, -0)), fc.boolean()));
 const stackArb = fc.record({

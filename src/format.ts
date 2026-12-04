@@ -1,6 +1,6 @@
 // Stack format v5 (v1 to v4 files still load). See docs/stack-format.md.
 import { cleanTheme, type Theme } from './themes';
-import { cleanBack, type Back } from './backs';
+import { IMG_RE, cleanBack, type Back } from './backs';
 export const FORMAT_VERSION = 5;
 const OLDEST_VERSION = 1;
 export const CARD_W = 360;
@@ -67,12 +67,14 @@ export function validateStack(input: unknown): { ok: boolean; errors: string[] }
   if (errors.length) return { ok: false, errors };
   const bgIds = new Set<string>();
   s.backgrounds.forEach((b: Loose, i: number) => {
+    if (!b || typeof b !== 'object') { errors.push('background ' + i + ': is not an object'); return; }
     if (!b.id) errors.push('background ' + i + ': missing id');
     bgIds.add(b.id);
     if (!Array.isArray(b.objects)) errors.push('background ' + i + ': objects must be a list');
     else b.objects.forEach((o: Loose, j: number) => checkObject(o, 'background ' + i + ' object ' + j, errors));
   });
   s.cards.forEach((c: Loose, i: number) => {
+    if (!c || typeof c !== 'object') { errors.push('card ' + i + ': is not an object'); return; }
     if (!c.id) errors.push('card ' + i + ': missing id');
     if (!bgIds.has(c.bg)) errors.push('card ' + i + ': unknown background');
     if (!Array.isArray(c.objects)) errors.push('card ' + i + ': objects must be a list');
@@ -87,12 +89,14 @@ export function normalizeStack(input: unknown): Stack {
   const r = validateStack(s);
   if (!r.ok) throw new Error('Invalid stack: ' + r.errors.slice(0, 3).join('; '));
   const fix = (o: Loose): StackObject => Object.assign({ id: uid('o'), name: '', text: '', src: '', visible: true, script: '' }, o, { visible: o.visible !== false });
+  // A picture is a data: URI or nothing. An imported file must not make the page request a web address (privacy, offline rule).
+  const clean = (o: Loose): StackObject => { const r = fix(o); if (typeof r.src !== 'string' || (r.src !== '' && !IMG_RE.test(r.src))) r.src = ''; return r; };
   s.v = FORMAT_VERSION; // v1 -> v2 added stack variables, v2 -> v3 added the optional theme, v3 -> v4 added the optional card background
   const theme = cleanTheme(s.theme); if (theme) s.theme = theme; else delete s.theme;
   s.vars = Object.fromEntries(Object.entries(s.vars || {})); // own properties only, so a "__proto__" key stays data
   s.name = String(s.name || 'Untitled Stack');
-  s.backgrounds.forEach((b: Loose) => { b.name = String(b.name || 'Backdrop'); b.objects = b.objects.map(fix); if (b.solo === true) b.solo = true; else delete b.solo; });
-  s.cards.forEach((c: Loose) => { c.name = String(c.name || ''); c.objects = c.objects.map(fix); const back = cleanBack(c.back); if (back) c.back = back; else delete c.back; });
+  s.backgrounds.forEach((b: Loose) => { b.name = String(b.name || 'Backdrop'); b.objects = b.objects.map(clean); if (b.solo === true) b.solo = true; else delete b.solo; });
+  s.cards.forEach((c: Loose) => { c.name = String(c.name || ''); c.objects = c.objects.map(clean); const back = cleanBack(c.back); if (back) c.back = back; else delete c.back; });
   tidyLayers(s);
   return s;
 }
@@ -147,7 +151,11 @@ export function deleteShared(s: Stack, bgId: string): void {
 
 export function serializeStack(s: Stack): string { return JSON.stringify(s); }
 
+// shortcut: a flat character limit, not a memory budget; raise it if real stacks with many pictures need more (localStorage holds about 5 MB anyway).
+export const MAX_IMPORT_CHARS = 12_000_000;
+
 export function parseStack(text: string): Stack {
+  if (text.length > MAX_IMPORT_CHARS) throw new Error('This file is too big for PocketStack (over 12 MB). Your current stack was not changed.');
   let data: unknown;
   try { data = JSON.parse(text); } catch { throw new Error('Not a valid stack file (bad JSON)'); }
   return normalizeStack(data);
