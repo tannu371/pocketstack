@@ -146,22 +146,27 @@ html[data-look="retro"], [data-look="retro"] body { cursor: url("data:image/svg+
 /* ---- 7. Floating Glass: frosted panels over a vivid gradient, light-bending edges ---- */
 [data-look="glass"] {
   --bw: 1px; --radius: 16px; --radius-field: 12px; --radius-lg: 26px; --press-t: scale(.97);
-  --blur: blur(20px) saturate(1.6);
+  --blur: blur(22px) saturate(1.5) brightness(1.06);
   --shadow: inset 1px 1px 0 rgba(255, 255, 255, .7), inset -1px -1px 0 rgba(255, 255, 255, .25), -1px 0 0 rgba(0, 255, 255, .35), 1px 0 0 rgba(255, 0, 190, .3), 0 8px 20px rgba(40, 20, 120, .22);
   --shadow-press: inset 0 2px 8px rgba(40, 20, 120, .3);
   --stage-shadow: inset 1px 1px 0 rgba(255, 255, 255, .75), inset -1px -1px 0 rgba(255, 255, 255, .3), -2px 0 0 rgba(0, 255, 255, .3), 2px 0 0 rgba(255, 0, 190, .25), 0 20px 50px rgba(40, 20, 120, .3);
   --dlg-shadow: inset 1px 1px 0 rgba(255, 255, 255, .7), -2px 0 0 rgba(0, 255, 255, .3), 2px 0 0 rgba(255, 0, 190, .25), 0 24px 60px rgba(20, 10, 80, .5); --field-shadow: inset 0 1px 4px rgba(40, 20, 120, .2);
-  --font-title: var(--font-ui); --font-btn: var(--font-ui); --font-text: var(--font-ui); --title-ls: .02em; --bar-line: 1px solid var(--edge);
+  --font-title: var(--font-ui); --font-btn: var(--font-ui); --font-text: var(--font-ui); --title-ls: .02em; --bar-line: 1px solid var(--edge); --text-shadow: 0 1px 8px rgba(255, 255, 255, .5);
 }
 [data-look="glass"] .btn, [data-look="glass"] .o-button { font-weight: 600; }
 [data-look="glass"][data-scheme="light"] { --paper: #c8b8ff; --paper-2: #ffffff; --surface: #ffffff; --ink: #14123a; --ink-soft: #35305f; --edge: rgba(255, 255, 255, .85); --shade: #28146e; --accent: #5a3bd9; --on-accent: #ffffff; --bar-ink: #14123a; --danger: #9b1c3c; --focus: #2b1fa8;
   --fill: color-mix(in srgb, var(--surface) 56%, transparent); --bar-fill: color-mix(in srgb, var(--surface) 52%, transparent); --dlg-fill: color-mix(in srgb, var(--surface) 90%, transparent);
   --btn-bg: color-mix(in srgb, var(--surface) 55%, transparent); --field-bg: color-mix(in srgb, var(--surface) 66%, transparent);
-  --page-bg: radial-gradient(circle at 12% 12%, #ff9ad5, transparent 45%), radial-gradient(circle at 88% 20%, #5ee0ff, transparent 45%), radial-gradient(circle at 70% 92%, #ffd36b, transparent 45%), linear-gradient(160deg, #8f7bff, #c06bff); }
-[data-look="glass"][data-scheme="dark"] { --paper: #1a1250; --paper-2: #231a66; --surface: #1c1650; --ink: #f7f5ff; --ink-soft: #d3cff5; --edge: rgba(255, 255, 255, .35); --shade: #000000; --accent: #9fe6ff; --on-accent: #06162a; --bar-ink: #f7f5ff; --danger: #ffb0c4; --focus: #bfeaff;
+  --page-bg: radial-gradient(circle at 18% 14%, #ff5fb8 0 9%, transparent 9.4%), radial-gradient(circle at 86% 30%, #27d3ff 0 12%, transparent 12.4%), radial-gradient(circle at 24% 64%, #ffd24a 0 8%, transparent 8.4%), radial-gradient(circle at 80% 84%, #7cff9e 0 10%, transparent 10.4%), radial-gradient(circle at 12% 12%, #ff9ad5, transparent 45%), radial-gradient(circle at 88% 20%, #5ee0ff, transparent 45%), radial-gradient(circle at 70% 92%, #ffd36b, transparent 45%), linear-gradient(160deg, #8f7bff, #c06bff); }
+[data-look="glass"][data-scheme="dark"] { --paper: #1a1250; --paper-2: #231a66; --surface: #1c1650; --ink: #f7f5ff; --ink-soft: #d3cff5; --edge: rgba(255, 255, 255, .35); --shade: #000000; --accent: #9fe6ff; --on-accent: #06162a; --bar-ink: #f7f5ff; --danger: #ffb0c4; --focus: #bfeaff; --text-shadow: 0 1px 8px rgba(10, 5, 50, .7);
   --fill: color-mix(in srgb, var(--surface) 62%, transparent); --bar-fill: color-mix(in srgb, var(--surface) 58%, transparent); --dlg-fill: color-mix(in srgb, var(--surface) 94%, transparent);
   --btn-bg: color-mix(in srgb, var(--surface) 55%, transparent); --field-bg: color-mix(in srgb, var(--surface) 70%, transparent);
-  --page-bg: radial-gradient(circle at 12% 12%, #b2127a, transparent 45%), radial-gradient(circle at 88% 20%, #0a8fb8, transparent 45%), radial-gradient(circle at 70% 92%, #b8741a, transparent 45%), linear-gradient(160deg, #2a1a8f, #5a1a8f); }
+  --page-bg: radial-gradient(circle at 18% 14%, #ff2fa0 0 9%, transparent 9.4%), radial-gradient(circle at 86% 30%, #19b4ff 0 12%, transparent 12.4%), radial-gradient(circle at 24% 64%, #ff9d2e 0 8%, transparent 8.4%), radial-gradient(circle at 80% 84%, #35e0a0 0 10%, transparent 10.4%), radial-gradient(circle at 12% 12%, #b2127a, transparent 45%), radial-gradient(circle at 88% 20%, #0a8fb8, transparent 45%), radial-gradient(circle at 70% 92%, #b8741a, transparent 45%), linear-gradient(160deg, #2a1a8f, #5a1a8f); }
+/* specular sheen: a soft diagonal highlight on every glass surface (drawn inside each element's own radius) */
+[data-look="glass"] .btn, [data-look="glass"] .o-button, [data-look="glass"] .bar, [data-look="glass"] dialog { background-image: linear-gradient(135deg, rgba(255, 255, 255, .5) 0, rgba(255, 255, 255, .08) 38%, rgba(255, 255, 255, 0) 60%, rgba(255, 255, 255, .14) 100%); }
+[data-look="glass"][data-scheme="dark"] .btn, [data-look="glass"][data-scheme="dark"] .o-button, [data-look="glass"][data-scheme="dark"] .bar, [data-look="glass"][data-scheme="dark"] dialog { background-image: linear-gradient(135deg, rgba(255, 255, 255, .24) 0, rgba(255, 255, 255, .04) 38%, rgba(255, 255, 255, 0) 60%, rgba(255, 255, 255, .08) 100%); }
+[data-look="glass"] .stage::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: -1; background: linear-gradient(125deg, rgba(255, 255, 255, .42) 0, rgba(255, 255, 255, .06) 30%, rgba(255, 255, 255, 0) 55%, rgba(255, 255, 255, .12) 100%); }
+[data-look="glass"] .btn:active, [data-look="glass"] .o-button:active { filter: brightness(1.15); }
 /* no backdrop-filter: the panels become nearly solid so text stays readable */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   [data-look="glass"][data-scheme="light"] { --fill: color-mix(in srgb, var(--surface) 90%, transparent); --bar-fill: color-mix(in srgb, var(--surface) 90%, transparent); --btn-bg: color-mix(in srgb, var(--surface) 85%, transparent); --field-bg: #ffffff; }
