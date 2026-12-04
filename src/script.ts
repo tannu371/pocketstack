@@ -33,8 +33,8 @@ export interface Host {
   set(ref: HostRef, prop: string, val: unknown): void;
   go(dir: string, arg?: unknown): void;
   beep(): void;
-  ask(q: string): string;
-  answer(m: string): void;
+  ask(q: string): string | Promise<string>;
+  answer(m: string): unknown; // may return a promise; runHandlerAsync waits for it
   cardCount(): number;
 }
 
@@ -259,9 +259,12 @@ const toNum = (v: unknown): number => { if (!isNumLike(v)) throw new ScriptError
 
 // host: { get(ref,prop), set(ref,prop,val), go(dir,arg), beep(), ask(q), answer(m), cardCount() }
 // ref: {me:true} | {kind,name}. vars: persistent object of variables.
-export function runHandler(parsed: Parsed, name: string, host: Host, vars?: Vars): boolean {
+// The script runs as a generator that pauses at ask/answer, so the host can show an in-page dialog (async) or answer at once (sync).
+type Pause = { ask: string } | { answer: string };
+type Steps = Generator<Pause, void, string>;
+function handlerSteps(parsed: Parsed, name: string, host: Host, vars?: Vars): Steps | null {
   const stmts = parsed.handlers[String(name).toLowerCase()];
-  if (!stmts) return false;
+  if (!stmts) return null;
   const V: Vars = vars || {};
   let steps = 0;
   const tick = (line: number) => { if (++steps > MAX_STEPS) throw new ScriptError('Script ran too long (loop?)', line); };
@@ -300,13 +303,13 @@ export function runHandler(parsed: Parsed, name: string, host: Host, vars?: Vars
   }
   const truthy = (v: unknown): boolean => (typeof v === 'string' ? v.toLowerCase() === 'true' : !!v);
 
-  function exec(list: Stmt[]): void {
+  function* exec(list: Stmt[]): Steps {
     for (const s of list) {
       tick(s.line);
-      try { one(s); } catch (e) { if (e instanceof ScriptError && !e.line) throw new ScriptError(e.message, s.line); throw e; }
+      try { yield* one(s); } catch (e) { if (e instanceof ScriptError && !e.line) throw new ScriptError(e.message, s.line); throw e; }
     }
   }
-  function one(s: Stmt): void {
+  function* one(s: Stmt): Steps {
     switch (s.k) {
       case 'go': host.go(s.dir, s.e ? ev(s.e) : undefined); break;
       case 'set': host.set(refOf(s.ref), s.prop, ev(s.e)); break;
@@ -318,12 +321,40 @@ export function runHandler(parsed: Parsed, name: string, host: Host, vars?: Vars
       }
       case 'global': for (const n of s.names) if (!Object.prototype.hasOwnProperty.call(V, n)) V[n] = ''; break;
       case 'beep': host.beep(); break;
-      case 'ask': V.it = toStr(host.ask(toStr(ev(s.e)))); break;
-      case 'answer': host.answer(toStr(ev(s.e))); break;
-      case 'if': exec(truthy(ev(s.cond)) ? s.then : s.else); break;
-      case 'repeat': { const n = Math.floor(toNum(ev(s.count))); for (let k = 0; k < n; k++) { tick(s.line); exec(s.body); } break; }
+      case 'ask': V.it = toStr(yield { ask: toStr(ev(s.e)) }); break;
+      case 'answer': yield { answer: toStr(ev(s.e)) }; break;
+      case 'if': yield* exec(truthy(ev(s.cond)) ? s.then : s.else); break;
+      case 'repeat': { const n = Math.floor(toNum(ev(s.count))); for (let k = 0; k < n; k++) { tick(s.line); yield* exec(s.body); } break; }
     }
   }
-  exec(stmts);
+  return exec(stmts);
+}
+
+// Synchronous run: the host must answer ask/answer at once (tests, simple hosts).
+export function runHandler(parsed: Parsed, name: string, host: Host, vars?: Vars): boolean {
+  const g = handlerSteps(parsed, name, host, vars);
+  if (!g) return false;
+  let r = g.next();
+  while (!r.done) {
+    const p = r.value as Pause;
+    let v: unknown = '';
+    if ('ask' in p) v = host.ask(p.ask); else host.answer(p.answer);
+    if (typeof v !== 'string') throw new ScriptError('This host answers later; use runHandlerAsync');
+    r = g.next(v);
+  }
+  return true;
+}
+
+// Async run: ask/answer may return promises (an in-page dialog).
+export async function runHandlerAsync(parsed: Parsed, name: string, host: Host, vars?: Vars): Promise<boolean> {
+  const g = handlerSteps(parsed, name, host, vars);
+  if (!g) return false;
+  let r = g.next();
+  while (!r.done) {
+    const p = r.value as Pause;
+    let v = '';
+    if ('ask' in p) v = (await host.ask(p.ask)) || ''; else await host.answer(p.answer);
+    r = g.next(v);
+  }
   return true;
 }

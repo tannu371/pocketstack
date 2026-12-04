@@ -34,7 +34,56 @@ Looks are CSS-variable packs in `src/looks.css`: root `data-look="<id>"` plus `d
 | Neon Control Room | neon | Cyberpunk HUD |
 | Floating Layers | layers | Spatial / organic depth |
 
-Known weak spots: Clean Paper, Flat Color and Cards & Shadows are close cousins; Frosted Glass, Water Drops and Northern Lights differ mostly in page background. Text contrast is tested for the hex tokens only; translucent fills are not measured.
+What sets the six near-neighbours apart:
+
+- **Clean Paper**: airy. 1px light hairlines, wider spacing (`--space` 14px, bar and dialog padding 14-20px), serif italic titles and card text over sans buttons, transparent buttons, one accent (red, only on primary buttons).
+- **Flat Color**: solid saturated fills (blue page, green bar, yellow buttons), no shadows, no borders, 2px corners, heavy uppercase type.
+- **Cards & Shadows**: white cards with layered shadows, 8px corners, uppercase buttons, and the "+ Button" tool becomes a round floating action button (56px, bottom right) in edit mode.
+- **Frosted Glass**: 18px blur with 38-50% translucent panels and 1px light borders. No gloss, no heavy shadows.
+- **Water Drops**: pill shapes (999px), a white specular oval at the top of every button, and a cyan and pink inner glow.
+- **Northern Lights**: always dark. Three blurred color bands drift behind everything (`body::before`, transform animation, still under `prefers-reduced-motion: reduce`). Panels and buttons have accent-colored glowing edges.
+
+## Disabled controls
+A disabled button has no fill, no shadow and a 2px dashed border in the text color, so it reads as "not available" by shape, not by fading. Text keeps at least 3:1 (it uses `--ink-soft`, or `--bar-ink` inside bars). Opacity is not used.
+
+## Measured text contrast
+`npm run verify` (`scripts/contrast-audit.mjs`) measures the real rendered contrast of every piece of text in every look and scheme at 390x844: it hides all text, takes a screenshot, samples the pixels under each text box (translucent panels, gradients, blur and highlights included), and compares them with the real text color (alpha and opacity applied; the worst 2% of pixels are ignored for anti-aliasing). Views: play, edit (disabled tools), menu (scrolled and not), look sheet. It fails below 4.5:1 for body text and 3:1 for large text (24px, or 18.66px bold) and disabled controls. Objects dimmed on purpose in edit mode (`.dim`, `.hidden-obj`) are skipped. Numbers below come from Chromium; the same audit runs in each installed engine (see `docs/browser-support.md`).
+
+| Look | Scheme | Lowest body text | Lowest large text / disabled | Weakest element |
+|---|---|---|---|---|
+| Paper & Ink | light | 8.26:1 | 6.36:1 | menu button.btn "Close" |
+| Paper & Ink | dark | 8.59:1 | 7:1 | menu button.btn "Close" |
+| Squishy | light | 7.09:1 | 4.82:1 | menu button.btn "Close" |
+| Squishy | dark | 6.87:1 | 5.94:1 | menu h3 "Cards and backgrounds" |
+| Bold Blocks | light | 5.52:1 | 6.75:1 | menu button.btn "Close" |
+| Bold Blocks | dark | 5.49:1 | 6.12:1 | play #modeBtn "Edit" |
+| Soft Pillow | light | 5.62:1 | 4.03:1 | menu button.btn "Close" |
+| Soft Pillow | dark | 7.04:1 | 6.08:1 | menu h3 "Cards and backgrounds" |
+| Real Life | light | 7.07:1 | 5.79:1 | menu button.btn "Close" |
+| Real Life | dark | 7.23:1 | 6.53:1 | menu #exportJsonBtn "Export JSON (.stack.json" |
+| Clean Paper | light | 6.2:1 | 6.41:1 | menu button.btn "Close" |
+| Clean Paper | dark | 7.6:1 | 7.99:1 | menu button.btn "Close" |
+| Tidy Boxes | light | 6.02:1 | 5.71:1 | menu button.btn "Close" |
+| Tidy Boxes | dark | 7.61:1 | 7.62:1 | menu button.btn "Close" |
+| Flat Color | light | 5.27:1 | 5.27:1 | play #title "Reading Log" |
+| Flat Color | dark | 6.88:1 | 6.81:1 | play #title "Reading Log" |
+| Cards & Shadows | light | 7.05:1 | 5.79:1 | menu h3 "Cards and backgrounds" |
+| Cards & Shadows | dark | 7.88:1 | 7.4:1 | menu h3 "Cards and backgrounds" |
+| Frosted Glass | light | 5.71:1 | 6.03:1 | menu button.btn "Close" |
+| Frosted Glass | dark | 7.83:1 | 6.21:1 | menu p.help "Edit mode: tap an object" |
+| Water Drops | light | 5.11:1 | 5.58:1 | menu button.btn "Close" |
+| Water Drops | dark | 4.65:1 | 6.93:1 | menu (scrolled) #exportJsonBtn "Export JSON (.stack.json" |
+| Northern Lights | dark | 11.07:1 | 8.65:1 | look sheet h3 "Look" |
+| Midnight | dark | 8:1 | 8.87:1 | menu button.btn "Close" |
+| Chunky Outline | light | 5.14:1 | 8.52:1 | menu button.btn "Close" |
+| Chunky Outline | dark | 6.27:1 | 6.27:1 | play #title "Reading Log" |
+| Shiny 2000 | light | 5.79:1 | 5.93:1 | menu button.btn "Close" |
+| Shiny 2000 | dark | 5.91:1 | 7.5:1 | menu #exportJsonBtn "Export JSON (.stack.json" |
+| Neon Control Room | dark | 11.48:1 | 8.56:1 | menu h3 "Cards and backgrounds" |
+| Floating Layers | light | 6.14:1 | 5.54:1 | menu button.btn "Close" |
+| Floating Layers | dark | 6.88:1 | 7.28:1 | menu button.btn "Close" |
+
+Body text is 4.5:1 or better everywhere; large text and disabled controls are 3:1 or better. Pure helper functions are tested in `test/contrast.test.ts`.
 
 ## Tokens (CSS variables, `:root`)
 `--paper --paper-2 --surface --ink --ink-soft --accent --on-accent --focus --border --shadow --radius --touch --space --font-ui --font-display --font-mono`

@@ -4,7 +4,9 @@ import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { mkdirSync, readFileSync } from 'node:fs';
+import { writeFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
+import { auditContrast } from './contrast-audit.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_CORE || 'playwright-core');
@@ -214,6 +216,14 @@ await cs.setViewportSize({ width: 1500, height: 900 });
 await cs.setContent('<style>body{margin:0;background:#222;color:#fff;font:600 16px system-ui}div{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;padding:10px}figure{margin:0}img{width:100%;display:block;border-radius:6px}figcaption{padding:4px 2px}</style><div>' + cells + '</div>');
 await cs.screenshot({ path: join(lookDir, 'all.png'), fullPage: true });
 console.log('looks ok: ' + LOOKS.length);
+// ---- Real rendered text contrast of every look (screenshot pixels under the text), fails below 4.5:1 (3:1 for large text and disabled controls) ----
+const themeSrc = readFileSync(join(root, 'src', 'themes.ts'), 'utf8');
+const lookDefs = [...themeSrc.matchAll(/id: '(\w+)', name: '([^']+)'[^}]*?(dark: true)?\s*\}/g)].map((m) => ({ id: m[1], name: m[2], dark: !!m[3] }));
+assert.equal(lookDefs.length, 17);
+const audit = await auditContrast(browser, url, lookDefs);
+writeFileSync(join(root, 'shots', 'contrast.json'), JSON.stringify(audit.rows, null, 1));
+console.log('contrast: ' + audit.rows.length + ' look/scheme pairs, lowest body text ' + Math.min(...audit.rows.map((r) => r.body ?? 99)) + ':1');
+assert.deepEqual(audit.failures, [], 'text contrast below the limit');
 await browser.close();
 assert.deepEqual(requests, [], 'network requests: ' + requests.join(','));
 assert.deepEqual(errors, [], 'page errors');

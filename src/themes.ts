@@ -14,7 +14,7 @@ export const LOOKS: readonly Look[] = [
   { id: 'cards', name: 'Cards & Shadows', about: 'Cards that float above the page.' },
   { id: 'frosted', name: 'Frosted Glass', about: 'See-through, blurry panels.' },
   { id: 'drops', name: 'Water Drops', about: 'Round, glassy, shiny drops.' },
-  { id: 'aurora', name: 'Northern Lights', about: 'A slow, glowing color sky.' },
+  { id: 'aurora', name: 'Northern Lights', about: 'A slow, glowing color sky.', dark: true },
   { id: 'midnight', name: 'Midnight', about: 'Pure black. Easy on the eyes.', dark: true },
   { id: 'chunky', name: 'Chunky Outline', about: 'Thick black lines and loud colors.' },
   { id: 'shiny', name: 'Shiny 2000', about: 'Chrome, bubbles and pill buttons.' },

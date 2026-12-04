@@ -56,7 +56,7 @@ function readingLog(): Stack {
     objects: [
       mk('text', 'Title', 20, 16, 320, 40, 'Reading Log'),
       mk('button', 'Log tab', 20, 488, 100, 52, 'Log', on('mouseUp', ['go to card "Log"'])),
-      mk('button', 'Summary tab', 240, 488, 100, 52, 'Summary', on('mouseUp', ['go to card "Summary"'])),
+      mk('button', 'Summary tab', 220, 488, 120, 52, 'Summary', on('mouseUp', ['go to card "Summary"'])),
     ],
   };
   const add = on('mouseUp', [

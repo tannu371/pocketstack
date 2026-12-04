@@ -33,7 +33,7 @@ test('there are 17 looks with unique ids and plain names, and every id is a know
     if (l.id !== 'paper') assert.ok(css.includes('[data-look="' + l.id + '"]'), 'no CSS pack for ' + l.id);
   }
   assert.equal(isLookId('nope'), false);
-  assert.deepEqual(LOOKS.filter((l) => l.dark).map((l) => l.id), ['midnight', 'neon']);
+  assert.deepEqual(LOOKS.filter((l) => l.dark).map((l) => l.id), ['aurora', 'midnight', 'neon']);
 });
 
 test('theme field round-trips through export and import; bad themes are cleaned; old stacks still load', () => {

@@ -41,7 +41,12 @@ body {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
 }
 .btn:active:not(:disabled) { transform: var(--press-t); box-shadow: var(--shadow-press); }
-.btn:disabled { opacity: .55; cursor: default; }
+.btn:disabled {
+  cursor: not-allowed; color: var(--ink-soft); background: transparent; box-shadow: none; font-weight: 500;
+  border: 2px dashed currentColor; -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+.bar .btn:disabled { color: var(--bar-ink); }
+.btn:disabled::after { display: none; }
 .btn.primary { background: var(--accent); color: var(--on-accent); }
 .btn.on { background: var(--ink); color: var(--surface); }
 .counter { font: 700 14px var(--font-title); min-width: 74px; text-align: center; }
@@ -69,7 +74,7 @@ body {
 .obj.hidden-obj { opacity: .35; outline: 1px dashed var(--ink-soft); }
 .o-button {
   font: 700 15px var(--font-btn); color: var(--ink); background: var(--btn-bg); border: var(--border);
-  border-radius: var(--radius); box-shadow: var(--shadow); cursor: pointer; padding: 4px 8px; overflow: hidden;
+  border-radius: var(--radius); box-shadow: var(--shadow); cursor: pointer; padding: 4px 8px; overflow: hidden; line-height: 1.15;
   -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
 }
 .o-button:active { transform: var(--press-t); box-shadow: var(--shadow-press); }
@@ -106,7 +111,7 @@ dialog form { display: flex; flex-direction: column; max-height: 92dvh; }
 .dlg-foot { padding: 10px 14px; border-top: var(--bar-line); display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
 .dlg-body h3 { margin: 6px 0 0; font: 700 12px var(--font-title); letter-spacing: var(--title-ls); text-transform: var(--title-tx); color: var(--ink-soft); }
 .row { display: flex; gap: 8px; flex-wrap: wrap; }
-.row > .btn { flex: 1 1 130px; }
+.row > .btn { flex: 1 1 130px; white-space: normal; text-align: center; line-height: 1.2; padding-top: 4px; padding-bottom: 4px; }
 label { display: flex; flex-direction: column; gap: 3px; font-size: 13px; font-weight: 600; }
 label.inline { flex-direction: row; align-items: center; gap: 8px; min-height: var(--touch); }
 input[type=text], input[type=number], select, textarea {
